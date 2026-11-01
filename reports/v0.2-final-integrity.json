@@ -1,0 +1,123 @@
+{
+  "old_run_files": 2534,
+  "old_run_modified_or_missing": [],
+  "old_run_added_files": [],
+  "frozen_source_modified_or_missing": [],
+  "archive_modified_or_missing": [],
+  "same_runtime_source_hashes": true,
+  "common_input_hashes": {
+    "input/system.md": [
+      "d065c2b399ad82d737422a5df13c8c11cfb012ffcae99a1624503a335d65c941",
+      "d065c2b399ad82d737422a5df13c8c11cfb012ffcae99a1624503a335d65c941",
+      "d065c2b399ad82d737422a5df13c8c11cfb012ffcae99a1624503a335d65c941"
+    ],
+    "input/runner.md": [
+      "082132fb7ec834451234f56b7f3fe4a43e0696185ed3fa56331c61c2e3857d50",
+      "082132fb7ec834451234f56b7f3fe4a43e0696185ed3fa56331c61c2e3857d50",
+      "082132fb7ec834451234f56b7f3fe4a43e0696185ed3fa56331c61c2e3857d50"
+    ],
+    "input/dispatch.md": [
+      "202a0f9b20c393718bebdbe916280e0afacf035245f13371c8e10b77a385992a",
+      "202a0f9b20c393718bebdbe916280e0afacf035245f13371c8e10b77a385992a",
+      "202a0f9b20c393718bebdbe916280e0afacf035245f13371c8e10b77a385992a"
+    ],
+    "input/api.md": [
+      "c5f992f444b3157de5c715f44b7a56c7fa8038debf8e8be38b9fd5543df109c6",
+      "c5f992f444b3157de5c715f44b7a56c7fa8038debf8e8be38b9fd5543df109c6",
+      "c5f992f444b3157de5c715f44b7a56c7fa8038debf8e8be38b9fd5543df109c6"
+    ]
+  },
+  "same_dispatch_template": true,
+  "native_dispatch_text_hashes_valid": true,
+  "runs": [
+    {
+      "run": "runs/libero5-v0.2.0-r1",
+      "actor_version": "0.2.0",
+      "record_protocol": 2,
+      "task": {
+        "benchmark": "libero-pro",
+        "dev_seeds": [
+          51,
+          52
+        ],
+        "expected_name": "push_the_plate_to_the_front_of_the_stove",
+        "init_mode": "seeded",
+        "suite": "libero_goal_swap",
+        "task_id": 5
+      },
+      "empty_prior_experience": true,
+      "meta_guidance_null": true,
+      "source_and_evidence_integrity": true,
+      "native_model_contexts": [
+        {
+          "effort": "high",
+          "model": "gpt-6-astra"
+        }
+      ],
+      "excluded_path_mentions": [],
+      "other_run_path_mentions_in_tool_inputs": [],
+      "pending_reviews": [],
+      "pending_feedback": null
+    },
+    {
+      "run": "runs/libero0-v0.2.0-r1",
+      "actor_version": "0.2.0",
+      "record_protocol": 2,
+      "task": {
+        "benchmark": "libero-pro",
+        "dev_seeds": [
+          51,
+          52
+        ],
+        "expected_name": "open_the_middle_drawer_of_the_cabinet",
+        "init_mode": "seeded",
+        "suite": "libero_goal_swap",
+        "task_id": 0
+      },
+      "empty_prior_experience": true,
+      "meta_guidance_null": true,
+      "source_and_evidence_integrity": true,
+      "native_model_contexts": [
+        {
+          "effort": "high",
+          "model": "gpt-6-astra"
+        }
+      ],
+      "excluded_path_mentions": [],
+      "other_run_path_mentions_in_tool_inputs": [],
+      "pending_reviews": [],
+      "pending_feedback": null
+    },
+    {
+      "run": "runs/libero7-v0.2.0-r1",
+      "actor_version": "0.2.0",
+      "record_protocol": 2,
+      "task": {
+        "benchmark": "libero-pro",
+        "dev_seeds": [
+          51,
+          52
+        ],
+        "expected_name": "turn_on_the_stove",
+        "init_mode": "seeded",
+        "suite": "libero_goal_swap",
+        "task_id": 7
+      },
+      "empty_prior_experience": true,
+      "meta_guidance_null": true,
+      "source_and_evidence_integrity": true,
+      "native_model_contexts": [
+        {
+          "effort": "high",
+          "model": "gpt-6-astra"
+        }
+      ],
+      "excluded_path_mentions": [],
+      "other_run_path_mentions_in_tool_inputs": [],
+      "pending_reviews": [],
+      "pending_feedback": null
+    }
+  ],
+  "same_common_inputs": true,
+  "passed": true
+}

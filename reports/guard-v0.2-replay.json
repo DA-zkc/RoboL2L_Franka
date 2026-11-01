@@ -1,0 +1,278 @@
+{
+  "scope": "offline replay of real positive and empty-grasp evidence; not a new physical trial",
+  "candidate_score_rule": 0.5,
+  "records": [
+    {
+      "attempt_id": "positive_51",
+      "original_assessment": "unknown",
+      "replayed_guard": {
+        "assessment": "supported",
+        "reason": "uncropped target displacement and measured hand displacement",
+        "object_median_before": 0.019000066156176054,
+        "object_median_after": 0.24862857217652914,
+        "object_dz": 0.2296285060203531,
+        "hand_dz": 0.2300973374175913,
+        "displacement_difference": 0.00046883139723821743,
+        "points_before": 1906,
+        "points_after": 3022,
+        "scene": 1,
+        "camera": "agentview",
+        "frame": "robot_base"
+      },
+      "sources": [
+        {
+          "observation": "0041-tool-output.json",
+          "segmentation": "0043-tool-output.json",
+          "rgb": "d0a4423133fd15c886fdd14dff283f98cb41b953a39623ee5866efc003459c00.png",
+          "depth": {
+            "dtype": "float64",
+            "file": "6a7a76387fd779fff2190c182862abd494c57007b7742bb8ab97073f83c99df5.npy",
+            "sha256": "dc0968b764a5067b43db413ef3468d18a829cada092dc9ebd875368082e8a5c2",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "mask": {
+            "dtype": "bool",
+            "file": "44218bfe196601c0ed035a96e224ed935007868fa0a61689d4af0071fbb70f7b.npy",
+            "sha256": "09c51c87e16858c095535313c3132fd66fcf0198d1d8e7c869d70f9130136960",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "score": 0.78125
+        },
+        {
+          "observation": "0051-tool-output.json",
+          "segmentation": "0053-tool-output.json",
+          "rgb": "ad12c79c0e021719a47283ae6024fa88c79c5090cfa668e8158829a0ef5502a5.png",
+          "depth": {
+            "dtype": "float64",
+            "file": "5d9f2a70c9911650b9707611cbbbce8af87525513e9d0d18864a9829d2738c4f.npy",
+            "sha256": "3fea51d9c5b4441d6e620b9efb1e811508bea63c31d588377be6129f6c59c1e2",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "mask": {
+            "dtype": "bool",
+            "file": "2f80229389ecc82b8b99bbe699b209dc9187bd8648e5ffdda774094aef7103d9.npy",
+            "sha256": "d2ca73abfe268d11c43adaf4a53686db80524da158072b8374693e56260778cb",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "score": 0.91015625
+        }
+      ]
+    },
+    {
+      "attempt_id": "positive_52",
+      "original_assessment": "unknown",
+      "replayed_guard": {
+        "assessment": "supported",
+        "reason": "uncropped target displacement and measured hand displacement",
+        "object_median_before": 0.019226035324184876,
+        "object_median_after": 0.2483530571942747,
+        "object_dz": 0.22912702187008982,
+        "hand_dz": 0.23019137779651588,
+        "displacement_difference": 0.0010643559264260638,
+        "points_before": 1907,
+        "points_after": 3038,
+        "scene": 2,
+        "camera": "agentview",
+        "frame": "robot_base"
+      },
+      "sources": [
+        {
+          "observation": "0041-tool-output.json",
+          "segmentation": "0043-tool-output.json",
+          "rgb": "d2afe9192c875279481dcc4930a3f0009d0a23c97f3e8258f1faf501011b1e1c.png",
+          "depth": {
+            "dtype": "float64",
+            "file": "1736a4cbd4c7b641fc1f7f7c99c5e5fb08721f55b7939666a83f40fe85bb3e3c.npy",
+            "sha256": "066ad7b8127e12f54eb6422af4e2992614785b43497b220f2ac41ecdb5bae6a9",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "mask": {
+            "dtype": "bool",
+            "file": "3dc8a20beea3c8433b74e03859148d17495880fc1339a134ab8c3ff0d395b117.npy",
+            "sha256": "322d41159a9f3408f6ce63dc1846992ae723af436222b5f6939dcd4e11db0d6e",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "score": 0.875
+        },
+        {
+          "observation": "0051-tool-output.json",
+          "segmentation": "0053-tool-output.json",
+          "rgb": "4c9c35edea0cee6ec59c02fa2d37b78d92da83067fc97b478df02c5fa0f28c99.png",
+          "depth": {
+            "dtype": "float64",
+            "file": "a02db1ff5bbcebf4e942dd332a41342126adc8e47e5f18c8aaec57cdeb21332c.npy",
+            "sha256": "ba35051ed42994b13759023cac617a2dc013b9787ef6ff3bb928254f91607ec7",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "mask": {
+            "dtype": "bool",
+            "file": "7bd89e8211dd94fb1454aa3bec39e612a123a312e0d9b18701935479c4e7cf03.npy",
+            "sha256": "00cb9df9d1ce6b29b107471d3a2cdda6ce8429263196c008f712fab7b65856e8",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "score": 0.9140625
+        }
+      ]
+    },
+    {
+      "attempt_id": "empty_51",
+      "original_assessment": "unknown",
+      "replayed_guard": {
+        "assessment": "not_supported",
+        "reason": "uncropped target displacement and measured hand displacement",
+        "object_median_before": 0.017754137225813482,
+        "object_median_after": 0.017741025740401373,
+        "object_dz": -1.3111485412109491e-05,
+        "hand_dz": 0.12417888975842017,
+        "displacement_difference": 0.12419200124383228,
+        "points_before": 2740,
+        "points_after": 2739,
+        "scene": 3,
+        "camera": "agentview",
+        "frame": "robot_base"
+      },
+      "sources": [
+        {
+          "observation": "0009-tool-output.json",
+          "segmentation": "0011-tool-output.json",
+          "rgb": "03dfa1ed346f016157f1b09abbbc04fecd9ef97bbae6a03b0b62b0f6ba72ff06.png",
+          "depth": {
+            "dtype": "float64",
+            "file": "66e90caa8c2365b9b0f75dee3f963cf7b4440073ea7f5e0b911d5d7906e90d3f.npy",
+            "sha256": "9853217a581005bae6f460bf95128490aa3a49d5492faedae6b844254d698932",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "mask": {
+            "dtype": "bool",
+            "file": "43c65095ef79322286d4b4bae0c4308282b6dff7bc783569307a0a65b02e5ace.npy",
+            "sha256": "f7851a5194b722960ce2165991b074fe3c03641d2bb5aa8edbf72f306aba8878",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "score": 0.8984375
+        },
+        {
+          "observation": "0017-tool-output.json",
+          "segmentation": "0019-tool-output.json",
+          "rgb": "8c96c211d83f3e8bb1681eac852773babb62878a82dbdc02825bdf3a360cf3cb.png",
+          "depth": {
+            "dtype": "float64",
+            "file": "2edc3b283629d307bc37631f1b0f9865a8c05bda8ac378be1a280e1092e55836.npy",
+            "sha256": "8522b425c00bf2eeef7092fadcaa1b4d28f235998b71b038cd0769c4d09b61fb",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "mask": {
+            "dtype": "bool",
+            "file": "d13a70367eb461e26c5b4db46b552e2dfaf9f26978706f20ed055073dbf3295c.npy",
+            "sha256": "16b174c999e63f944db5a6b651152c020ccb98beacb7ea646a04c7bcf4c96b34",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "score": 0.90234375
+        }
+      ]
+    },
+    {
+      "attempt_id": "empty_52",
+      "original_assessment": "unknown",
+      "replayed_guard": {
+        "assessment": "not_supported",
+        "reason": "uncropped target displacement and measured hand displacement",
+        "object_median_before": 0.01785059676039119,
+        "object_median_after": 0.01785059676039119,
+        "object_dz": 0.0,
+        "hand_dz": 0.12450068656118507,
+        "displacement_difference": 0.12450068656118507,
+        "points_before": 2718,
+        "points_after": 2720,
+        "scene": 4,
+        "camera": "agentview",
+        "frame": "robot_base"
+      },
+      "sources": [
+        {
+          "observation": "0009-tool-output.json",
+          "segmentation": "0011-tool-output.json",
+          "rgb": "4b1d28e7f329c4236f9acaf4eec9265b4c758ce1a7393dcac4cd10e0cc9bf3f7.png",
+          "depth": {
+            "dtype": "float64",
+            "file": "1804e04885adbcbacaa3c5e5a2586bd7871d1d04cde403ab2dac0adc25a88180.npy",
+            "sha256": "2e4bd842ef11378d611f46baf7f63e436f78462dc613b78149eef6614bf46765",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "mask": {
+            "dtype": "bool",
+            "file": "5d19f5337265616237b632f04e20130482c36ec4d0542b15a031da377c3105ef.npy",
+            "sha256": "850e14f0ce1c24d01f460550c1123cfa5f0b78f071c523dc6096d5e5578f4b7b",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "score": 0.9140625
+        },
+        {
+          "observation": "0017-tool-output.json",
+          "segmentation": "0019-tool-output.json",
+          "rgb": "55b309e7d2d523685ce0278e15d0d2e032a47a5edf303cec456f314f06471837.png",
+          "depth": {
+            "dtype": "float64",
+            "file": "b6bcbdb6dd5101a87f4e53897849e48f7579d91c8b86adaf9fa63360d0d997f2.npy",
+            "sha256": "d546816e887da560b99aa2d65e7cb4fab0e613abd1e17aaa0feccafb3f18a847",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "mask": {
+            "dtype": "bool",
+            "file": "bbc0555fe48f786a32d48993cb9c31261022fc20cd7ba78f375b6b88bdf6420f.npy",
+            "sha256": "e349e6eb66da3f9c5e2f86b07a98eee8059606da4893b0942f514f578f3629e5",
+            "shape": [
+              480,
+              640
+            ]
+          },
+          "score": 0.921875
+        }
+      ]
+    }
+  ]
+}

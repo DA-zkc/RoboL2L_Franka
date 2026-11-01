@@ -1,0 +1,33 @@
+test_analysis_does_not_need_an_episode (test_actor.ActorTests.test_analysis_does_not_need_an_episode) ... ok
+test_direct_execution_requires_no_probe (test_actor.ActorTests.test_direct_execution_requires_no_probe) ... ok
+test_episode_limit_cannot_be_reset_by_new_attempt (test_actor.ActorTests.test_episode_limit_cannot_be_reset_by_new_attempt) ... ok
+test_evidence_and_config_cannot_be_silently_changed (test_actor.ActorTests.test_evidence_and_config_cannot_be_silently_changed) ... ok
+test_failure_feedback_repair_and_continue (test_actor.ActorTests.test_failure_feedback_repair_and_continue) ... ok
+test_metering_preserves_nested_environment_contract (test_actor.ActorTests.test_metering_preserves_nested_environment_contract) ... ok
+test_probe_exhaustion_does_not_block_normal_mixed_execution (test_actor.ActorTests.test_probe_exhaustion_does_not_block_normal_mixed_execution) ... ok
+test_probe_information_without_success_and_ambiguous_cause (test_actor.ActorTests.test_probe_information_without_success_and_ambiguous_cause) ... ok
+test_recovery_preserves_uncertain_cost_without_replay (test_actor.ActorTests.test_recovery_preserves_uncertain_cost_without_replay) ... ok
+test_reset_invalidates_state_not_experience (test_actor.ActorTests.test_reset_invalidates_state_not_experience) ... ok
+test_same_request_is_idempotent (test_actor.ActorTests.test_same_request_is_idempotent) ... ok
+test_service_failure_is_environment_blocked (test_actor.ActorTests.test_service_failure_is_environment_blocked) ... ok
+test_submission_freezes_dependencies_and_validates_two_seeds (test_actor.ActorTests.test_submission_freezes_dependencies_and_validates_two_seeds) ... ok
+test_validation_reserve_is_not_learning_budget (test_actor.ActorTests.test_validation_reserve_is_not_learning_budget) ... ok
+test_cap_branch_return_and_new_namespace (test_actor.RuntimeTests.test_cap_branch_return_and_new_namespace) ... ok
+test_typed_array_contract_roundtrip (test_actor.RuntimeTests.test_typed_array_contract_roundtrip) ... ok
+test_cap_worker_receives_typed_feedback_and_returns_early (test_execution_boundary.BoundaryTests.test_cap_worker_receives_typed_feedback_and_returns_early) ... ok
+test_offline_python_has_arrays_but_no_host_files_or_network (test_execution_boundary.BoundaryTests.test_offline_python_has_arrays_but_no_host_files_or_network) ... ok
+test_sigterm_reaps_worker_and_releases_run_lock (test_lifecycle.LifecycleTests.test_sigterm_reaps_worker_and_releases_run_lock) ... ok
+test_lift_and_empty_grasp (test_v2.GuardTests.test_lift_and_empty_grasp) ... ok
+test_missing_empty_old_scene_and_ambiguous_identity (test_v2.GuardTests.test_missing_empty_old_scene_and_ambiguous_identity) ... ok
+test_old_self_proof_and_background_outliers (test_v2.GuardTests.test_old_self_proof_and_background_outliers) ... ok
+test_analysis_receipt_script_snapshot_and_reference (test_v2.V2Tests.test_analysis_receipt_script_snapshot_and_reference) ... ok
+test_contradiction_supersession_and_submission_review (test_v2.V2Tests.test_contradiction_supersession_and_submission_review) ... ok
+test_failed_update_has_no_partial_write (test_v2.V2Tests.test_failed_update_has_no_partial_write) ... ok
+test_link_requires_review_even_if_program_returns (test_v2.V2Tests.test_link_requires_review_even_if_program_returns) ... ok
+test_recover_completed_receipt_before_state_save (test_v2.V2Tests.test_recover_completed_receipt_before_state_save) ... ok
+test_snapshot_and_version (test_v2.V2Tests.test_snapshot_and_version) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 7.491s
+
+OK

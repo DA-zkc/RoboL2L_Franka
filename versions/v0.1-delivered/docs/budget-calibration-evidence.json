@@ -1,0 +1,36 @@
+{
+  "session": "/home/solution/.codex/sessions/2026/11/01/rollout-2026-11-01T15-19-36-01a195fa-5f6f-7790-84ce-2d1e7f7cbf4b.jsonl",
+  "metadata": {
+    "id": "01a195fa-5f6f-7790-84ce-2d1e7f7cbf4b",
+    "source": {
+      "subagent": {
+        "thread_spawn": {
+          "parent_thread_id": "01a195f1-ee74-7380-8daa-0b0fb73ba2b9",
+          "depth": 1,
+          "agent_path": "/root/drawer_worker",
+          "agent_nickname": "Helmholtz",
+          "agent_role": null
+        }
+      }
+    }
+  },
+  "contexts": [
+    {
+      "model": "gpt-6-astra",
+      "effort": "xhigh"
+    }
+  ],
+  "responses": 104,
+  "output_tokens": 45280,
+  "input_tokens": 10568084,
+  "cached_input_tokens": 10452224,
+  "reasoning_output_tokens_subset": 16804,
+  "response_window_seconds": 2292.396,
+  "development_cost": {
+    "source": "/home/solution/ASPIRE/outputs/runs/2026-11-01_15-19-20_local5090-middle-drawer/coach_review/2026-11-01_16-47-13/cost_summary.json",
+    "versions": 7,
+    "episodes": 105,
+    "recorded_ticks": 31178
+  },
+  "interpretation": "Magnitude calibration only. Prior xhigh Actor had historical skills and used recorded rather than reset-inclusive native ticks. Neither old task policies nor experience are Actor inputs."
+}

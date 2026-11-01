@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "cap_root": "/home/solution/ASPIRE",
+  "gpu": 0,
+  "model": {
+    "id": "gpt-6-astra",
+    "reasoning_effort": "high"
+  },
+  "task": {
+    "benchmark": "libero-pro",
+    "suite": "libero_goal_swap",
+    "task_id": 5,
+    "expected_name": "push_the_plate_to_the_front_of_the_stove",
+    "init_mode": "seeded",
+    "dev_seeds": [
+      51,
+      52
+    ]
+  },
+  "budget": {
+    "max_episodes": 64,
+    "max_control_ticks": 60000,
+    "max_ticks_per_episode": 1000,
+    "max_probe_episodes": 12,
+    "max_probe_ticks": 12000,
+    "reserve_episodes": 2,
+    "reserve_ticks": 2000,
+    "max_responses": 160,
+    "max_output_tokens": 80000,
+    "max_input_tokens": 20000000,
+    "max_wall_seconds": 7200
+  },
+  "attempt_timeout_seconds": 600,
+  "reset_timeout_seconds": 180,
+  "actor_version": "0.2.0"
+}

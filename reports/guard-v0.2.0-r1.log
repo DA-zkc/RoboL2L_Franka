@@ -1,0 +1,14 @@
+[info] Using default task order for benchmark 'libero_goal_swap' (10 tasks).
+/home/solution/ASPIRE/third_party/LIBERO-PRO/libero/libero/benchmark/__init__.py:273: UserWarning: Environment variable TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD detected, since the`weights_only` argument was not explicitly passed to `torch.load`, forcing weights_only=False.
+  init_states = torch.load(init_states_path)
+[robosuite WARNING] No private macro file found! (__init__.py:7)
+[robosuite WARNING] It is recommended to use a private macro file (__init__.py:8)
+[robosuite WARNING] To setup, run: python /home/solution/ASPIRE/third_party/robosuite/robosuite/scripts/setup_macros.py (__init__.py:9)
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+{"id": "positive_51", "status": "completed", "program_ok": true, "result": {"stage": "lift_guard_stopped", "guard": {"assessment": "unknown", "reason": "missing or invalid evidence"}}, "error": null, "ticks": 418}
+{"id": "positive_52", "status": "completed", "program_ok": true, "result": {"stage": "lift_guard_stopped", "guard": {"assessment": "unknown", "reason": "missing or invalid evidence"}}, "error": null, "ticks": 836}
+{"id": "empty_51", "status": "completed", "program_ok": true, "result": {"stage": "empty_grasp_check", "guard": {"assessment": "unknown", "reason": "missing or invalid evidence"}, "hand_motion_ok": true}, "error": null, "ticks": 974}
+{"id": "empty_52", "status": "completed", "program_ok": true, "result": {"stage": "empty_grasp_check", "guard": {"assessment": "unknown", "reason": "missing or invalid evidence"}, "hand_motion_ok": true}, "error": null, "ticks": 1110}
+{"validation_passed": false, "outcomes": [{"id": "validation_51", "status": "completed", "program_ok": true, "task_success": false, "result": {"stage": "lift_guard_stopped", "guard": {"assessment": "unknown", "reason": "missing or invalid evidence"}}, "error": null}, {"id": "validation_52", "status": "completed", "program_ok": true, "task_success": false, "result": {"stage": "lift_guard_stopped", "guard": {"assessment": "unknown", "reason": "missing or invalid evidence"}}, "error": null}]}
