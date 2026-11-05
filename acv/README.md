@@ -1,6 +1,6 @@
 # Assistant Coach: P → AC → P
 
-这是合作者 `player/` 之外的经验交接层。Player 仍使用官方 ASPIRE worker 和原有 PRE-A → code → PRE-B → run → POST 门控、版本规则、unseen 检查与任务反思。此包不修改 `player/` 或 `actor/`，也不合入另一套 Actor 执行协议。
+这是合作者 `player/` 之外的经验交接层。Player 仍使用官方 ASPIRE worker 和原有 PRE-A → code → PRE-B → run → POST 门控、版本规则、unseen 检查与任务反思。此包通过现有接口使用 `player/`，不修改 Player 的执行协议。`player/` 是 main 中唯一的 P 实现。
 
 一个循环由以下步骤组成：
 

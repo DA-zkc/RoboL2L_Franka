@@ -1,4 +1,4 @@
-"""Small immutable handoff records, independent of the Actor package."""
+"""Small immutable handoff records for the Player and Assistant Coach."""
 import json
 import os
 from pathlib import Path

@@ -6,7 +6,7 @@ The Player is a thin, enforced analysis layer over the official ASPIRE worker. T
 2. two gates that refuse to launch or advance a version unless that record exists,
 3. a task reflection written after the task is finished.
 
-Its outputs are raw material for an Assistant Coach and a Coach. The Player does not synthesise strategic or tactical skills itself. It is independent of the `actor/` package: nothing here imports or modifies it.
+Its outputs are raw material for an Assistant Coach and a Coach. The Player does not synthesise strategic or tactical skills itself. This is the sole Player implementation on main; Assistant Coach handoff uses its existing records and prompt-staging interface.
 
 ## The loop
 
@@ -89,4 +89,4 @@ This runs the official `dispatch.py worker` unchanged and appends `player.md` an
 
 ## Tests
 
-`python -m unittest discover -s tests` runs the Player's tests against a fake `cap-harness`; no simulator is used. The gate flow, refusals, bypass audit, lint rules (including parity with the real ASPIRE runtime when the checkout is present), record parsing, ledger views, the CLI and prompt staging are covered. Existing actor tests need `cap_harness` importable (`PYTHONPATH=../ASPIRE/src`); two of them fail on macOS temp-path symlinks on `main` as well.
+`python -m unittest discover -s tests` runs the Player's tests against a fake `cap-harness`; no simulator is used. The gate flow, refusals, bypass audit, lint rules (including parity with the real ASPIRE runtime when the checkout is present), record parsing, ledger views, the CLI and prompt staging are covered. Assistant Coach handoff tests use the same fake worker; real-runtime lint parity checks require the sibling ASPIRE checkout.
