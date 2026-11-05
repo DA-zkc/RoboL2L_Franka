@@ -10,9 +10,11 @@ requires-python = ">=3.11"
 
 [project.scripts]
 robol2l-actor = "actor.cli:main"
+robol2l-player = "player.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["actor*"]
+include = ["actor*", "player*"]
 
 [tool.setuptools.package-data]
 actor = ["prompts/*.md"]
+player = ["prompts/*.md"]
