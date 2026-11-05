@@ -8,7 +8,9 @@ runs/
 # Private experiment/deployment outputs are never framework source.
 /cycles/
 /experiments/
-/dashboards/
+/dashboards/*
+!/dashboards/1105-loop.html
+/.test-temp/
 /.env
 /.env.*
 *.key

@@ -1,8 +1,24 @@
 # RoboL2L Player
 
-本项目以 zhenyi 开发的 `player/` 作为唯一的 **P（Player）**：在官方 ASPIRE worker 上增加分析记录、强制执行门控和任务反思。`acv/` 在其外层提供 **P → AC → 全新 P** 的经验交接。
+本项目以 zhenyi 开发的 `player/` 作为唯一的 **P（Player）**：在官方 ASPIRE worker 上增加分析记录、强制执行门控和任务反思。`acv/` 在其外层提供 **P → AC → 全新 P → Naive V**，以及同任务族的 **A2A 修订、AC 库 → C → Meta → TG** 外循环。
 
 Player 继续使用官方 ASPIRE 的任务学习、程序执行和验证流程；Python 包负责记录、检查与提示词准备，不自动派发模型。
+
+## 1105 版本：A2A 与 Meta→TG
+
+[1105 交互看板](dashboards/1105-loop.html) · [完整协议与 CLI](docs/1105-loop.md) · [A2B 归档](docs/archive/1105-a2b.md)。基于 main `f98f603` 开发的 1105 A2A 版本，代码、协议与看板一同纳入版本管理。
+
+一个 **T 是固定任务类型、目标和物品的 15-seed 任务族**，seed 仅带来小幅位姿变化。纯 P 只运行一次。AC₁产生经验；无改善时 AC₂读取上一轮 P+AC 日志、父版经验和原始基线作修订。每轮新 guided Player 都做同一个 T，并与同一个原始 P 比较。最多五轮；第五轮仍无改善丢弃分支、不入库，保留证据。
+
+V 按达到成功所需的学习迭代次数比较；双方预算耗尽仍未解出时看最后完整轮的成功率。严格改善才入库，相等也修订。中断或结果不完整保持待处理。
+
+每次入库原子创建 C 待办。C 根据新 admission、AC 库快照和上一版 Meta 进行版本化整理；发布后，TG 选择读取的 Meta 文档，沿原 TG 分支的“覆盖分析→任务提议→选择”三阶段决定停止或生成下一任务族。生成与真实环境注册完成后才准备下一次纯 P。C/TG 失败可恢复；Meta/选择理由不进入 Player 输入。
+
+```bash
+python -m acv loop --help
+```
+
+模型和原生环境构建仍由现有宿主执行；本包实现持久编排、prompt、输入输出校验、Player 交接与归档，不伪装已完成真实模型/仿真实验。A2B 仅归档，不提供启用开关；旧 A2B 运行库须保留，另建 A2A store。
 
 ## Player 的学习与记录
 
@@ -45,7 +61,7 @@ python -m player --aspire-root /absolute/path/to/ASPIRE \
 
 五版 AC prompt 均保留，当前默认第三版。新 Player 不继承基线程序；两边仍使用相同的官方基础技能。候选重建、诊断、审计和预测不作为新 Player 的输入。
 
-当前入口不实现外层 V、C、TG 或两级经验库，也不自动运行模型、复验或追加预算。报告区分学习结果与 unseen 结果，不把交接完成当作经验有效。完整操作见 [AC 框架说明](acv/README.md)。
+原单轮入口仍只负责经验交接；新增 `acv loop` 提供 Naive V、A2A 五轮编排、AC 库、C/Meta 和 TG 三阶段交接。两类入口均使用现有宿主执行模型和仿真，不自动增加 Player 预算。报告区分学习结果与 unseen 结果，不把交接完成当作经验有效。完整操作见 [AC 框架说明](acv/README.md)。
 
 ## 检查
 
@@ -59,6 +75,8 @@ python -m unittest discover -s tests -v
 
 - `player/`：唯一 P 实现，保留 zhenyi 的原始代码与 prompt。
 - `acv/`：AC 经验交接、五版 prompt 与不可变来源记录。
+- `acv/loop.py`、`verifier.py`：A2A 状态机与 Naive V；`outer.py`：C/Meta/TG；`task_family.py`：15-seed 契约。
+- `acv/revision.md`：默认第三版 prompt 之外的同任务族修订协议；原五版 prompt 不变。
 - `docs/player-design.md`：Player 协议及使用说明。
 - `tests/`：Player 与 AC 的离线测试。
 

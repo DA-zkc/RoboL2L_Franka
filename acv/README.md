@@ -1,5 +1,7 @@
 # Assistant Coach: P → AC → P
 
+**1105 更新：** 本文下方说明保留的单轮接口。新的 `python -m acv loop` 在它外面增加 Naive V、最多五轮的同任务族 A2A 修订，以及持久 AC 库、C/Meta→TG 外循环，见 [1105 协议](../docs/1105-loop.md) 和 [交互看板](../dashboards/1105-loop.html)。原五版 prompt 与 Player 实现保持不变。
+
 这是合作者 `player/` 之外的经验交接层。Player 仍使用官方 ASPIRE worker 和原有 PRE-A → code → PRE-B → run → POST 门控、版本规则、unseen 检查与任务反思。此包通过现有接口使用 `player/`，不修改 Player 的执行协议。`player/` 是 main 中唯一的 P 实现。
 
 一个循环由以下步骤组成：
@@ -10,7 +12,7 @@
 4. `stage` 封存候选，只取 `guidance.strategic` 和 `guidance.tactical`，通过原有 `dispatch worker --note` 接口准备新 Player。
 5. 调用方使用相同模型和推理深度，在新的 Agent 会话执行第二个 Player；`report` 只读取结果。
 
-没有新增外层 V Agent、自动复验、自动重跑或预算追加。上游 Player/ASPIRE 自身的检查与版本政策仍由上游负责；此包不会调用 `player run`、`probe`、`validate` 或派发模型。上游模板中的协调器验证、技能晋升等说明不构成本包自动执行这些动作的授权。
+上述单轮接口没有外层 V Agent、自动复验、自动重跑或预算追加；新的 loop 入口使用确定性 Naive V。上游 Player/ASPIRE 自身的检查与版本政策仍由上游负责；此包不会调用 `player run`、`probe`、`validate` 或派发模型。上游模板中的协调器验证、技能晋升等说明不构成本包自动执行这些动作的授权。
 
 ## Prompt
 

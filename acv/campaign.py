@@ -105,10 +105,8 @@ def summary(ctx):
             "note": "Result counts are not a physical cost ledger; missing results may still have consumed work. Coordinator held-out validation is not counted here."}
 
 
-def index(root, verify_only=False):
-    """Read the Player's final audit and index public learning records for AC."""
-    root = Path(root).resolve()
-    data, ctx = contract(root)
+def collect_history(ctx):
+    """Audit and index either Player, without writing or launching anything."""
     ledger = Ledger(ctx.task_dir, ctx.meta)
     problems, warnings = check.audit(ctx, ledger, final=True)
     if problems or warnings:
@@ -151,6 +149,14 @@ def index(root, verify_only=False):
                         add(directory / "source/program-result.json")
     history = {"task": ctx.meta, "task_dir": str(ctx.task_dir), "files": files,
                "ledger_head": events[-1]["hash"], "summary": summary(ctx)}
+    return history
+
+
+def index(root, verify_only=False):
+    """Read the Player's final audit and index public learning records for AC."""
+    root = Path(root).resolve()
+    data, ctx = contract(root)
+    history = collect_history(ctx)
     if verify_only:
         if read(root / "history.json") != history:
             raise ValueError("sealed baseline history changed")

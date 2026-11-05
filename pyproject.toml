@@ -10,11 +10,11 @@ requires-python = ">=3.11"
 
 [project.scripts]
 robol2l-player = "player.cli:main"
-robol2l-acv = "acv.campaign:main"
+robol2l-acv = "acv.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["player*", "acv*"]
 
 [tool.setuptools.package-data]
 player = ["prompts/*.md"]
-acv = ["prompts/*.md"]
+acv = ["prompts/*.md", "revision.md", "outer_prompts/*.md"]
