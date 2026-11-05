@@ -1,0 +1,93 @@
+"""The task a Player works on: the same facts the official dispatch step fills into the worker prompt."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+_NAME = re.compile(r"^[A-Za-z0-9_-]+$")
+# Defaults the official campaign.py uses when a run root has no campaign.json.
+_DEV = tuple(range(51, 66))
+_UNSEEN = tuple(range(66, 81))
+
+
+class ContextError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class TaskContext:
+    aspire_root: Path
+    run_root: Path
+    benchmark: str
+    suite: str
+    task_id: int
+    gpu: str
+    dev_seeds: tuple[int, ...]
+    unseen_seeds: tuple[int, ...]
+    heldout_count: int
+    task_dir: Path
+
+    @property
+    def meta(self) -> dict:
+        return {"benchmark": self.benchmark, "suite": self.suite, "task_id": self.task_id}
+
+    @property
+    def first_seed(self) -> int:
+        return self.dev_seeds[0]
+
+
+def read_campaign(run_root: Path) -> dict:
+    settings = {"heldout_count": 50, "dev_seeds": list(_DEV), "unseen_seeds": list(_UNSEEN)}
+    path = Path(run_root) / "campaign.json"
+    if path.is_file():
+        try:
+            settings.update(json.loads(path.read_text()))
+        except (OSError, ValueError) as exc:
+            raise ContextError(f"unreadable {path}: {exc}") from exc
+    return settings
+
+
+def build(
+    *,
+    aspire_root,
+    run_root,
+    benchmark: str,
+    suite: str,
+    task_id: int,
+    gpu: str = "",
+    task_dir=None,
+) -> TaskContext:
+    for label, value in (("benchmark", benchmark), ("suite", suite)):
+        if not isinstance(value, str) or not _NAME.match(value):
+            raise ContextError(f"invalid {label}: {value!r}")
+    if not isinstance(task_id, int) or task_id < 0:
+        raise ContextError(f"invalid task id: {task_id!r}")
+    run_root = Path(run_root).expanduser().resolve()
+    campaign = read_campaign(run_root)
+    dev = tuple(int(s) for s in campaign["dev_seeds"])
+    unseen = tuple(int(s) for s in campaign["unseen_seeds"])
+    if not dev or not unseen or set(dev) & set(unseen):
+        raise ContextError("campaign.json must hold disjoint, non-empty dev_seeds and unseen_seeds")
+    directory = Path(task_dir).resolve() if task_dir else run_root / benchmark / suite / f"task_{task_id}"
+    return TaskContext(
+        aspire_root=Path(aspire_root).expanduser().resolve(),
+        run_root=run_root,
+        benchmark=benchmark,
+        suite=suite,
+        task_id=task_id,
+        gpu=str(gpu),
+        dev_seeds=dev,
+        unseen_seeds=unseen,
+        heldout_count=int(campaign["heldout_count"]),
+        task_dir=directory,
+    )
+
+
+def seeds_arg(seeds) -> str:
+    """The compact form the official commands use: 51-65, or 51,53,60."""
+    ordered = sorted(seeds)
+    if len(ordered) > 1 and ordered == list(range(ordered[0], ordered[-1] + 1)):
+        return f"{ordered[0]}-{ordered[-1]}"
+    return ",".join(str(s) for s in ordered)

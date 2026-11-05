@@ -6,6 +6,8 @@
 
 核心问题是：*Learn not just from trial and error, but how to design trials that reveal what the robot needs to know.*
 
+另有独立的 **Player**：官方 ASPIRE worker 之上的分析记录层（PRE-A / PRE-B / POST、两道强制门、任务反思），与下面的 Actor 互不依赖。见 [docs/player-design.md](docs/player-design.md)。
+
 首版沿用 Codex Desktop 宿主的订阅 Agent，明确配置 `gpt-6-astra / high`。Python 包只负责确定性执行、预算和记录，不实现另一套模型平台。每个任务使用全新 Agent，任务内保持同一会话。所有运行时 prompts 均为英文。
 
 首轮真实仿真已完成：`libero_goal_swap:8` 在冻结程序后通过 seeds `[51, 52]` 的 2/2 开发验证；13 次 attempts、6 个 episodes、3312 ticks。交付版 19 项测试通过。证据、学习过程、运行恢复及适用限制见 [验收报告](/home/solution/RoboL2L/reports/acceptance-20261101.md)。这不是独立测试或跨任务泛化成绩。
