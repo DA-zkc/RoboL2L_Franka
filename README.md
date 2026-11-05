@@ -12,6 +12,10 @@
 
 首轮真实仿真已完成：`libero_goal_swap:8` 在冻结程序后通过 seeds `[51, 52]` 的 2/2 开发验证；13 次 attempts、6 个 episodes、3312 ticks。交付版 19 项测试通过。证据、学习过程、运行恢复及适用限制见 [验收报告](/home/solution/RoboL2L/reports/acceptance-20261101.md)。这不是独立测试或跨任务泛化成绩。
 
+## Assistant Coach 交接
+
+`acv/` 在上述 Player 外层提供 **P → AC → 新 P** 的来源封存和经验交接，使用 Player 现有账本与 `dispatch --note` 接口。五版 AC prompt 均保留，当前默认第三版；第二个 Player 只新增 strategic / tactical 两段经验，不继承基线程序。此入口只准备提示词、审计已有记录，不自动运行模型、仿真或额外验证。见 [AC 框架说明](acv/README.md)。
+
 ## 运行
 
 当前接入 `/home/solution/ASPIRE` 的既有 LIBERO 环境；参考仓库保持只读。无需升级驱动、安装模型或重启共享服务。

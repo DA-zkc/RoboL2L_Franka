@@ -1,0 +1,272 @@
+"""Stage one P -> AC -> fresh P cycle using the upstream Player unchanged.
+
+These commands prepare prompts and read records. They never launch agents,
+simulation, held-out validation, skill verification, or automatic retries.
+"""
+import argparse
+from pathlib import Path
+
+from player import check, context
+from player.cli import stage_worker, workflow
+from player.journal import Ledger, assemble, file_ref, probes
+
+from .storage import canonical, digest, read, seal, seal_bytes, sha256_file
+
+PACKAGE = Path(__file__).resolve().parent
+DEFAULT_PROMPT = PACKAGE / "prompts/03-branch.md"
+
+
+def describe(ctx):
+    return {"aspire_root": str(ctx.aspire_root), "run_root": str(ctx.run_root),
+            **ctx.meta, "gpu": ctx.gpu}
+
+
+def sources(ctx):
+    """Detect changes to the Player, ASPIRE runtime, workflow and shared skills."""
+    player_root = Path(check.__file__).parent
+    result = {}
+    for label, root, suffixes in [("player", player_root, {".py", ".md"}),
+                                  ("aspire_workflow", workflow(ctx.aspire_root), {".py", ".md"}),
+                                  ("aspire_runtime", ctx.aspire_root / "src/cap_harness", {".py"})]:
+        for p in sorted(root.rglob("*")):
+            if p.is_file() and p.suffix in suffixes:
+                result[label + "/" + p.relative_to(root).as_posix()] = sha256_file(p)
+    return result
+
+
+def fresh_task(ctx):
+    """An initialised campaign may exist, but this task must have no prior files."""
+    if ctx.task_dir.exists() and any(p.is_file() or p.is_symlink() for p in ctx.task_dir.rglob("*")):
+        raise ValueError("Player task is not fresh; use a new campaign/task directory")
+
+
+def freeze(root, ctx, model, effort):
+    root = Path(root).resolve()
+    if not model.strip() or effort not in {"none", "minimal", "low", "medium", "high", "xhigh"}:
+        raise ValueError("explicit model and reasoning effort are required")
+    if root.is_relative_to(ctx.run_root) or ctx.run_root.is_relative_to(root):
+        raise ValueError("keep the private AC directory outside the Player campaign")
+    task_list = ctx.run_root / "tasks.json"
+    tasks = [t for t in read(task_list) if all(t.get(k) == v for k, v in ctx.meta.items())] if task_list.exists() else [ctx.meta]
+    if len(tasks) != 1:
+        raise ValueError("campaign task list must identify this task exactly once")
+    value = {"schema_version": 1, "flow": ["P", "AC", "P"], "player": describe(ctx),
+             "campaign": context.read_campaign(ctx.run_root), "tasks": tasks,
+             "model_contract": {"id": model, "reasoning_effort": effort},
+             "sources": sources(ctx), "prompt": "03-branch",
+             "prompt_sha256": sha256_file(DEFAULT_PROMPT), "automatic_execution": False}
+    if not (root / "protocol.json").exists():
+        fresh_task(ctx)
+    seal(root / "protocol.json", value)
+    seal_bytes(root / "coach/prompt.md", DEFAULT_PROMPT.read_bytes())
+    receipt = root / "baseline-handoff.json"
+    if not receipt.exists():
+        package = stage_worker(ctx, "worker")
+        seal(receipt, {"package": str(package), "package_sha256": sha256_file(package),
+                       "model_contract": value["model_contract"], "fresh_agent_session_required": True})
+    handoff = read(receipt)
+    if sha256_file(handoff["package"]) != handoff["package_sha256"]:
+        raise ValueError("baseline staged prompt changed")
+    return {"baseline_task": str(ctx.task_dir), **handoff,
+            "next": "Launch a fresh agent with this package and model contract through your existing host."}
+
+
+def contract(root):
+    root = Path(root).resolve()
+    data = read(root / "protocol.json")
+    ctx = context.build(**data["player"])
+    baseline_handoff = read(root / "baseline-handoff.json")
+    if sha256_file(baseline_handoff["package"]) != baseline_handoff["package_sha256"]:
+        raise ValueError("baseline staged prompt changed")
+    if sha256_file(root / "coach/prompt.md") != data["prompt_sha256"]:
+        raise ValueError("AC prompt changed")
+    if context.read_campaign(ctx.run_root) != data["campaign"]:
+        raise ValueError("baseline campaign settings changed")
+    if sources(ctx) != data["sources"]:
+        raise ValueError("Player, ASPIRE runtime or shared skills changed during the cycle")
+    return data, ctx
+
+
+def summary(ctx):
+    events = Ledger(ctx.task_dir, ctx.meta).read()
+    counts = {"learning_episode_results": 0, "unseen_episode_results": 0,
+              "requested_version_episodes": 0, "missing_episode_results": 0,
+              "probe_episode_directories": sum(len(p["run_dirs"]) for p in probes(events))}
+    for a in assemble(events).values():
+        for run in a["runs"]:
+            counts["requested_version_episodes"] += len(run["seeds"])
+            end = run["end"]
+            outcome = end["outcome"] if end else {}
+            key = "unseen_episode_results" if a["version"] == "unseen" else "learning_episode_results"
+            counts[key] += outcome.get("seeds_total", 0)
+            counts["missing_episode_results"] += len(run["seeds"]) - outcome.get("seeds_total", 0)
+    counts["learning_episode_results"] += counts["probe_episode_directories"]
+    return {**check.summary(events), **counts,
+            "note": "Result counts are not a physical cost ledger; missing results may still have consumed work. Coordinator held-out validation is not counted here."}
+
+
+def index(root, verify_only=False):
+    """Read the Player's final audit and index public learning records for AC."""
+    root = Path(root).resolve()
+    data, ctx = contract(root)
+    ledger = Ledger(ctx.task_dir, ctx.meta)
+    problems, warnings = check.audit(ctx, ledger, final=True)
+    if problems or warnings:
+        raise ValueError("baseline Player audit is incomplete: " + "; ".join(problems + warnings))
+    events = ledger.read()
+    if any(a["status"] not in {"closed", "void-run", "blocked-by-lint"} for a in assemble(events).values()):
+        raise ValueError("baseline has unfinished Player records")
+    files = {}
+
+    def add(name, expected=None):
+        ref = file_ref(ctx.task_dir, name)
+        if expected is not None and ref["sha256"] != expected:
+            raise ValueError("recorded source evidence changed: " + ref["path"])
+        files[ref["path"]] = ref["sha256"]
+
+    def references(value):
+        if isinstance(value, dict):
+            if isinstance(value.get("path"), str) and isinstance(value.get("sha256"), str):
+                add(value["path"], value["sha256"])
+            for item in value.values():
+                references(item)
+        elif isinstance(value, list):
+            for item in value:
+                references(item)
+
+    for name in ("player_events.jsonl", "learning_journal.md", "attempts.jsonl", "task_reflection.md",
+                 "findings.md", "skill_report.json", "fix_code.py"):
+        add(name)
+    references(events)
+    for attempt in assemble(events).values():
+        for run in attempt["runs"]:
+            if (ctx.task_dir / run["results_jsonl"]).exists():
+                add(run["results_jsonl"])
+            end = run["end"]
+            if end:
+                for row in end["outcome"]["per_seed"]:
+                    if row["run_dir"]:
+                        directory = Path(row["run_dir"])
+                        add(directory / "outcome.json")
+                        add(directory / "source/program-result.json")
+    history = {"task": ctx.meta, "task_dir": str(ctx.task_dir), "files": files,
+               "ledger_head": events[-1]["hash"], "summary": summary(ctx)}
+    if verify_only:
+        if read(root / "history.json") != history:
+            raise ValueError("sealed baseline history changed")
+        return history
+    seal(root / "history.json", history)
+    seal(root / "coach/assignment.json", {
+        "task": ctx.meta, "history_index": str(root / "history.json"),
+        "allowed_inputs": "coach/prompt.md and files listed by history_index only",
+        "output": "candidate.json", "robot_execution": False,
+        "handoff": "Only guidance.strategic and guidance.tactical reach the fresh Player."})
+    return history
+
+
+def validate_candidate(value):
+    required = {"guidance", "reconstruction", "diagnosis", "audit", "predictions"}
+    if not isinstance(value, dict) or not required <= value.keys():
+        raise ValueError("candidate requires guidance, reconstruction, diagnosis, audit and predictions")
+    g = value["guidance"]
+    if not isinstance(g, dict) or set(g) != {"strategic", "tactical"} or any(
+            not isinstance(v, str) or not v.strip() for v in g.values()):
+        raise ValueError("guidance must contain exactly two nonempty strategic/tactical strings")
+    if any(not value[k] for k in required - {"guidance"}):
+        raise ValueError("candidate evidence and audit must be nonempty")
+    predictions = value["predictions"]
+    if not isinstance(predictions, list) or len(predictions) != 2 or any(
+            not isinstance(p, dict) or any(not p.get(k) for k in ("trigger", "behavior", "evidence"))
+            for p in predictions):
+        raise ValueError("exactly two trigger/behavior/evidence predictions are required")
+
+
+def stage(root, candidate_path, run_root, gpu=None):
+    """Create a new campaign and append just the two skills via Player --note."""
+    root, run_root = Path(root).resolve(), Path(run_root).resolve()
+    data, baseline = contract(root)
+    history = index(root)
+    candidate = read(candidate_path)
+    validate_candidate(candidate)
+    if any(run_root.is_relative_to(p) or p.is_relative_to(run_root) for p in (root, baseline.run_root)):
+        raise ValueError("guided campaign must be separate from baseline and private AC records")
+    if run_root.exists():
+        raise ValueError("guided campaign must be new; existing campaigns are never overwritten or relaunched")
+    text = ("# Assistant Coach guidance\n\nRead both skills before your first PRE-A. "
+            "Apply them conditionally using your own observations; the Player gates remain authoritative. "
+            "These two skills are the authorised additional input for this cycle. Do not read the source "
+            "Player's task directory, programs, Coach audit, or sibling runs. Develop your own task program.\n\n"
+            "## Strategic meta-skill\n\n" + candidate["guidance"]["strategic"] +
+            "\n\n## Tactical meta-skill\n\n" + candidate["guidance"]["tactical"] + "\n")
+    seal(root / "coach/candidate.json", candidate)
+    seal_bytes(root / "guidance.md", text.encode())
+    seal(root / "lineage.json", {"history_sha256": digest(canonical(history)),
+          "candidate_sha256": digest(canonical(candidate)), "guidance_sha256": digest(text.encode()),
+          "prompt_sha256": data["prompt_sha256"], "guided_run_root": str(run_root),
+          "model_contract": data["model_contract"], "source_programs_copied": False})
+    run_root.mkdir(parents=True, exist_ok=False)
+    seal(run_root / "campaign.json", data["campaign"])
+    seal(run_root / "tasks.json", data["tasks"])
+    ctx = context.build(**{**data["player"], "run_root": run_root,
+                           "gpu": baseline.gpu if gpu is None else gpu})
+    ctx.task_dir.mkdir(parents=True)
+    (ctx.task_dir / "code").mkdir()
+    note = ctx.task_dir / "meta_guidance.md"
+    seal_bytes(note, text.encode())
+    # Uses the collaborator's staging code as-is; no model or simulation launch.
+    package = stage_worker(ctx, "worker", note)
+    result = {"player": describe(ctx), "package": str(package), "package_sha256": sha256_file(package),
+              "model_contract": data["model_contract"], "fresh_agent_session_required": True,
+              "actual_agent_session_verified": False}
+    seal(root / "handoff.json", result)
+    return result
+
+
+def report(root):
+    """Read existing records; never invoke an additional verification experiment."""
+    root = Path(root).resolve()
+    data, baseline = contract(root)
+    result = {"flow": data["flow"], "baseline": summary(baseline), "guided": None}
+    if (root / "history.json").exists():
+        index(root, verify_only=True)
+    if (root / "handoff.json").exists():
+        handoff = read(root / "handoff.json")
+        ctx = context.build(**handoff["player"])
+        lineage = read(root / "lineage.json")
+        if (sha256_file(handoff["package"]) != handoff["package_sha256"] or
+                sha256_file(ctx.task_dir / "meta_guidance.md") != lineage["guidance_sha256"] or
+                context.read_campaign(ctx.run_root) != data["campaign"]):
+            raise ValueError("guided Player handoff changed")
+        result["guided"] = summary(ctx)
+        result["agent_session_audit"] = "Caller must provide separate fresh sessions and enforce the frozen model contract."
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, required=True, help="private AC cycle directory, outside both Player campaigns")
+    commands = parser.add_subparsers(dest="command", required=True)
+    freeze_parser = commands.add_parser("freeze")
+    for name in ("aspire-root", "run-root", "benchmark", "suite", "gpu", "model", "reasoning-effort"):
+        freeze_parser.add_argument("--" + name, required=True)
+    freeze_parser.add_argument("--task-id", type=int, required=True)
+    commands.add_parser("index")
+    stage_parser = commands.add_parser("stage")
+    stage_parser.add_argument("--candidate", type=Path, required=True)
+    stage_parser.add_argument("--run-root", type=Path, required=True)
+    stage_parser.add_argument("--gpu")
+    commands.add_parser("report")
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "freeze":
+            ctx = context.build(aspire_root=args.aspire_root, run_root=args.run_root, benchmark=args.benchmark,
+                                suite=args.suite, task_id=args.task_id, gpu=args.gpu)
+            result = freeze(args.root, ctx, args.model, args.reasoning_effort)
+        elif args.command == "stage":
+            result = stage(args.root, args.candidate, args.run_root, args.gpu)
+        else:
+            result = {"index": index, "report": report}[args.command](args.root)
+        print(canonical(result).decode())
+        return 0
+    except (ValueError, OSError) as exc:
+        parser.exit(2, str(exc) + "\n")

@@ -4,3 +4,11 @@ __pycache__/
 *.egg-info/
 runs/
 .venv/
+
+# Private experiment/deployment outputs are never framework source.
+/cycles/
+/experiments/
+/dashboards/
+/.env
+/.env.*
+*.key
