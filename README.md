@@ -29,7 +29,7 @@ python -m acv loop --help
 - PRE 门要求记录齐全、程序 hash 匹配且静态检查通过，才允许启动官方 `cap-harness run-batch`。
 - POST 门要求上一轮完成结果复核，才允许继续下一版。
 - 首次 `run` 或 `probe` 前在 `task_analysis.md` 保存初始分析与学习路线图，重大修订写入 PRE-A/POST 并引用证据；计划是记录约定，不新增执行门控或探索额度。
-- 直接从 `v00` 开始，至 `v07` 共八版，每版运行全部开发 seeds；取消首 seed 调试与复制晋升。保留 PRE/POST、unseen 检查及首版全部成功后的消融要求，任务结束后写任务反思。
+- 直接从 `v00` 开始，至 `v07` 共八版，每版运行全部开发 seeds；取消首 seed 调试、复制晋升及按失败类别的三次上限，每次尝试仍需证据支持。开发轮全部 seeds 同时 `task_success`、`program_ok`，或八版完整执行且 POST 闭合后，才允许一次 unseen；未解不能提前进入，unseen 启动后不能补开发版。基础设施阻塞、缺结果或无有意义可执行程序应如实报告 incomplete，不为凑版数做无意义试验。保留成功后的消融要求，任务结束后写任务反思。
 - `player_events.jsonl` 是带 hash 链的原始账本；`learning_journal.md`、`attempts.jsonl` 是派生视图，`task_reflection.md` 保存任务反思。
 - `player check --final` 审计程序、账本、结果、unseen 检查及最终材料；记录门控本身不证明经验有效。
 

@@ -18,7 +18,7 @@ v07    the eighth and final development version
 unseen run (once) → POST
 ```
 
-Version names use ASPIRE's `v00_initial.py`, `v01_<slug>.py` scheme. New runs start directly at `v00`; every version runs all development seeds and counts toward the eight-version budget. There is no first-seed training phase or byte-identical copy promotion. The worker and coordinator overlays explicitly override the upstream first-seed instruction. The official per-mode limit and successful-first-version ablation requirement remain in force within that budget.
+Version names use ASPIRE's `v00_initial.py`, `v01_<slug>.py` scheme. New runs start directly at `v00`; every version runs all development seeds and counts toward the eight-version budget. There is no first-seed training phase or byte-identical copy promotion. The worker and coordinator overlays explicitly override the upstream first-seed instruction and failure-mode stopping limit. There is no per-mode version cap: each attempt needs evidence, and unresolved modes stay recorded in `debug/blocked/<mode>.md`. The successful-first-version ablation requirement remains in force within the eight-version budget.
 
 Before any `player probe` or `player run`, save the initial analysis and learning roadmap in `task_analysis.md`, using available public evidence and marking unknowns. The roadmap normally has 3–6 connected learning stages, each with an objective, exploration method, expected learning outcome and progression conditions. It describes how to learn, not only which robot actions to perform. Detail the next useful question; direct execution can itself provide information.
 
@@ -40,9 +40,11 @@ Keep that file as the initial snapshot. Record new observations and material roa
 | PRE | PRE-A exists; PRE-B exists and its program hash equals the file being launched; static lint passes; the version is the next one in sequence |
 | POST | every earlier attempt has a POST that gives one verdict per prediction, cites existing files, and names a root cause consistent with the outcome. Checked when the next PRE-A is written and again at launch |
 
-The sequence is enforced: `v00`, `v01`, … `v07`. Decimal versions are refused by new execution commands. A version that produced results never runs again. A launch that produced no results at all (the simulator never started) may be repeated. The unseen check runs once, on `fix_code.py`, which must equal a version that ran. Independent probes may still default to the first development seed; this does not create a separate training phase.
+The sequence is enforced: `v00`, `v01`, … `v07`. Decimal versions are refused by new execution commands. A version that produced results never runs again. A launch that produced no results at all (the simulator never started) may be repeated. The unseen check runs once, on `fix_code.py`, which must equal a version that ran. Its launch gate requires either a complete development sweep with joint `task_success` and `program_ok` on every seed, or eight complete development versions. All development attempts must have complete results, normal harness completion and POST records. Partial, missing, interrupted or pending attempts block unseen. Infrastructure blockers or no meaningful executable program require an incomplete report, not meaningless trials to fill the budget. This new-launch check does not reinterpret historical ledgers or change their read-only audits. Independent probes may still default to the first development seed; this does not create a separate training phase.
 
 The gates establish that records exist and bind to the right program and results. They do not judge the thinking. A run started by calling cap-harness directly bypasses them, and `player check` finds it by comparing the official `debug/` outputs with the ledger.
+
+Once unseen has been launched, new development PRE-A, PRE-B and run commands are refused. An earlier nonterminal trajectory cannot be completed after seeing unseen feedback. Historical read-only audits remain unchanged; continue old experiments only with their frozen implementation.
 
 ## Lint
 

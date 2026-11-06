@@ -68,6 +68,9 @@ def sequence_problems(attempts, version: Version) -> list[str]:
         if attempts.get(UNSEEN, {}).get("started"):
             problems.append("the unseen check already ran; it is a single measurement")
         return problems
+    if attempts.get(UNSEEN, {}).get("runs"):
+        problems.append("development is closed after unseen has been launched; do not train on unseen feedback")
+        return problems
     if attempts.get(version.name, {}).get("started"):
         problems.append(f"{version.name} already ran; a version is never re-run or edited in place, write the next one")
         return problems
@@ -84,6 +87,62 @@ def _program_sha(attempt) -> str | None:
     return runs[-1]["program"]["sha256"] if runs else None
 
 
+def unseen_terminal_problems(attempts, dev_seeds) -> list[str]:
+    """Require a complete development terminal state before spending unseen seeds.
+
+    Match V's full-sweep/solve criteria without coupling Player execution to ACV.
+    Also refuse pending attempts: finish or report an incomplete run, never use
+    unseen results to decide how to continue development. Historical audit does
+    not call this new-launch gate.
+    """
+    def valid_seeds(seeds):
+        return (isinstance(seeds, (list, tuple)) and bool(seeds)
+                and all(type(seed) is int for seed in seeds) and len(set(seeds)) == len(seeds))
+
+    if not valid_seeds(dev_seeds):
+        return ["unseen requires nonempty, unique integer development seeds"]
+    fulls = [a for a in attempts.values() if a["kind"] == "full"]
+    expected, solved = set(dev_seeds), False
+    for index, attempt in enumerate(fulls):
+        name = attempt["version"]
+        if name != f"v{index:02d}" or index >= FULL_VERSION_LIMIT:
+            return ["unseen requires consecutive development versions within the eight-version budget"]
+        if attempt["status"] != "closed" or not attempt["post"]:
+            return [f"unseen requires complete development records; {name} is pending or has no POST"]
+        executed = []
+        for run in attempt["runs"]:
+            if not valid_seeds(run.get("seeds")) or set(run["seeds"]) != expected:
+                return [f"unseen refused: {name} must use the exact unique integer development seeds"]
+            end = run["end"]
+            if end is None:
+                return [f"unseen refused: {name} has an unfinished execution; report incomplete"]
+            outcome = end["outcome"]
+            # Preserve the existing retry of a launch with no result at all.
+            if outcome.get("seeds_total", 0) == 0 and end["status"] in {"completed", "launch-failed"}:
+                continue
+            if end["status"] != "completed" or end["exit_code"] != 0:
+                return [f"unseen refused: {name} has a failed or interrupted execution; report incomplete"]
+            rows = outcome.get("per_seed")
+            if not isinstance(rows, list) or any(
+                    not isinstance(row, dict) or type(row.get("seed")) is not int
+                    or type(row.get("task_success")) is not bool or type(row.get("program_ok")) is not bool
+                    for row in rows):
+                return [f"unseen refused: {name} requires per-seed records with integer seeds and boolean outcomes"]
+            if (outcome.get("missing_seeds")
+                    or outcome["seeds_total"] != len(expected) or len(rows) != len(expected)
+                    or {row["seed"] for row in rows} != expected):
+                return [f"unseen refused: {name} has incomplete or duplicate development seed results"]
+            executed.append(all(row["task_success"] is True and row["program_ok"] is True for row in rows))
+        if len(executed) != 1:
+            return [f"unseen requires one complete execution per development version; {name} has {len(executed)}"]
+        solved = solved or executed[0]
+    if not solved and len(fulls) != FULL_VERSION_LIMIT:
+        return ["unseen requires a solved full development sweep (task_success and program_ok on every seed) "
+                f"or all {FULL_VERSION_LIMIT} complete development versions with POST; "
+                f"only {len(fulls)} complete version(s), none solved"]
+    return []
+
+
 def pre_gate(ctx: TaskContext, events, version: Version, program: dict) -> list[str]:
     """Everything that must be true before this program may be launched."""
     attempts = assemble(events)
@@ -95,6 +154,7 @@ def pre_gate(ctx: TaskContext, events, version: Version, program: dict) -> list[
         elif not any(_program_sha(a) == program["sha256"] for a in fulls):
             problems.append(f"{UNSEEN_PROGRAM} is not byte-identical to any version that ran on the development "
                             "seeds; copy the selected version unchanged")
+        problems += unseen_terminal_problems(attempts, ctx.dev_seeds)
         return problems
     a = attempts.get(version.name)
     if not a or not a["pre_a"]:

@@ -328,6 +328,24 @@ class CommandLine(PlayerCase):
 
 
 class PromptStaging(PlayerCase):
+    def test_worker_and_coordinator_share_terminal_rule_without_per_mode_cap(self):
+        worker = cli.stage_worker(self.ctx, "worker").read_text()
+        cli.stage_coordinator(self.aspire, self.run_root)
+        coordinator = (self.run_root / "player-prompts/coordinator.txt").read_text()
+        for text in (worker, coordinator):
+            self.assertIn("no per-mode version cap", text)
+            self.assertNotIn("at most three versions per mode", text)
+            self.assertNotIn("Keep the official per-mode limit", text)
+            self.assertNotIn('"3 versions per mode, 8 in total"', text)
+            self.assertIn("all eight complete development versions", text)
+            self.assertIn("task_success", text)
+            self.assertIn("program_ok", text)
+            self.assertIn("POST", text)
+            self.assertIn("incomplete", text)
+            self.assertIn("meaningless trials", text)
+            self.assertIn("one-variable ablation", text)
+            self.assertIn("after unseen has been launched", text)
+
     def test_coordinator_then_worker_freezes_new_campaign_once(self):
         root = self.tmp / "coordinator-first"
         root.mkdir()

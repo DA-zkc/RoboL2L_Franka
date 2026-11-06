@@ -2,11 +2,13 @@
 import copy
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 from acv.loop import BranchStore, load_ref
 from acv.outer import MetaLoop
-from player import context
-from player.journal import Ledger
+from player import check, context, skill_library
+from player.gate import GateRefused, record_post, run_version
+from player.journal import Ledger, assemble
 from tests.player_helpers import PlayerCase
 from tests import test_acv_campaign
 from tests import test_meta_loop as meta_fixtures
@@ -50,6 +52,16 @@ class LoopPlayerIntegration(PlayerCase):
         (self.task / "task_analysis.md").write_text("scene analysis")
         self.ledger = Ledger(self.task, self.ctx.meta)
 
+    def completion_records(self):
+        (self.task / "findings.md").write_text("Offline fixture findings, not an experiment.")
+        (self.task / "skill_report.json").write_text(json.dumps({
+            "schema_version": 1, **self.ctx.meta,
+            "skill_library_sha": skill_library.load(self.ctx)["skill_library_sha"],
+            "consulted": [], "proposed_edits": [], "proposed_new": []}))
+        (self.task / "task_reflection.md").write_text("\n".join(
+            "## " + title + "\nThis is a sufficiently detailed public reflection from an offline artificial fixture."
+            for title in check.REFLECTION_SECTIONS))
+
     def test_real_player_handoff_revision_and_same_task_verification(self):
         self.finish();state = self.store.baseline_ready("branch")
         request = load_ref(state["rounds"][-1]["ac_request"])
@@ -83,6 +95,76 @@ class LoopPlayerIntegration(PlayerCase):
         self.assertEqual(self.store.verify("branch")["phase"], "ac")
 
         self.assertEqual(self.store.library(), [])
+
+    def test_unsolved_six_cannot_enter_unseen_eight_can_feed_real_adapter_and_v(self):
+        from acv.verifier import metrics
+        for index in range(8):
+            version = f"v{index:02d}"
+            rel = self.program(f"{version}_trial.py", f"# PASS: 66,67\n# VERSION: {index}")
+            self.pre_a(version, "initial" if index == 0 else "execution", change=f"evidenced fixture repair {index}")
+            self.pre_b(version, rel)
+            self.assertEqual(self.launch(version, rel), 0)
+            self.post(version, "execution")
+            if index == 5:
+                (self.task / "fix_code.py").write_bytes((self.task / rel).read_bytes())
+                before = self.ledger.path.read_bytes()
+                with patch("player.gate._execute", side_effect=AssertionError("must not launch unseen")):
+                    for dry_run in (False, True):
+                        with self.subTest(dry_run=dry_run), self.assertRaisesRegex(GateRefused, "only 6 complete"):
+                            run_version(self.ctx, self.ledger, "unseen", dry_run=dry_run)
+                self.assertEqual(self.ledger.path.read_bytes(), before)
+                self.assertNotIn("unseen", assemble(self.ledger.read()))
+                self.assertFalse((self.task / "debug/holdout").exists())
+                with self.assertRaisesRegex(ValueError, "neither solved"):
+                    metrics(list(assemble(self.ledger.read()).values()), self.ctx.dev_seeds)
+
+        (self.task / "fix_code.py").write_bytes((self.task / rel).read_bytes())
+        self.assertEqual(self.launch("unseen"), 0)
+        record_post(self.ctx, self.ledger, "unseen", "none",
+                    "## What the results show\nThe two artificial unseen seeds passed.\n"
+                    "## Residual failure regime\nThis fixture makes no physical claim.\n")
+        self.completion_records()
+        state = self.store.baseline_ready("branch")  # Real PlayerAdapter, audited 8 x 15-seed trajectory.
+        baseline = load_ref(state["rounds"][0]["baseline"])["metrics"]
+        self.assertEqual((baseline["status"], baseline["full_versions"], baseline["final_trials"]),
+                         ("budget_exhausted", 8, 15))
+        request = load_ref(state["rounds"][0]["ac_request"])
+        candidate = {"guidance": {"strategic": "Establish prerequisites from current evidence.",
+                                  "tactical": "Compare observations before choosing a repair."},
+                     "reconstruction": "Artificial fixture", "diagnosis": "Artificial fixture", "audit": "Offline only",
+                     "predictions": [{"trigger": "uncertainty", "behavior": "observe", "evidence": "receipt"}] * 2}
+        state = self.store.submit_ac("branch", {"request_id": request["request_id"], "candidate": candidate},
+                                     self.tmp / "guided-after-exhaustion")
+        self.point_to(state["rounds"][0]["guided_handoff"]["player"])
+        self.finish()  # Early all-15 joint success permits the one unseen measurement.
+        state = self.store.verify("branch")
+        verdict = load_ref(state["rounds"][0]["verdict"])
+        self.assertEqual((state["phase"], verdict["decision"]), ("accepted", "ACCEPT"))
+        self.assertEqual(verdict["guided"]["solve_iterations"], 1)
+
+    def test_historical_schema_v2_six_versions_and_unseen_remain_read_only_auditable(self):
+        from acv.verifier import metrics
+        for index in range(6):
+            version = f"v{index:02d}"
+            rel = self.program(f"{version}_historical.py", f"# PASS: 66,67\n# VERSION: {index}")
+            self.pre_a(version, "initial" if index == 0 else "execution", change="historical fixture repair")
+            self.pre_b(version, rel); self.launch(version, rel); self.post(version, "execution")
+        (self.task / "fix_code.py").write_bytes((self.task / rel).read_bytes())
+        # Build an old-policy fixture using the fake harness. It is deliberately
+        # NOT a legal launch under the new terminal gate; read-only audit must
+        # nevertheless preserve the historical records and their original view.
+        with patch("player.gate.unseen_terminal_problems", return_value=[]):
+            self.assertEqual(self.launch("unseen"), 0)
+        record_post(self.ctx, self.ledger, "unseen", "none",
+                    "## What the results show\nHistorical artificial unseen outcomes.\n"
+                    "## Residual failure regime\nDevelopment stopped early under the old prompt.\n")
+        self.completion_records()
+        files = {p: p.read_bytes() for p in self.task.rglob("*") if p.is_file()}
+        self.assertEqual(check.audit(self.ctx, self.ledger, final=True), ([], []))
+        self.assertEqual(self.ledger.view_problems(self.ledger.read()), [])
+        with self.assertRaisesRegex(ValueError, "neither solved"):
+            metrics(list(assemble(self.ledger.read()).values()), self.ctx.dev_seeds)
+        self.assertEqual({p: p.read_bytes() for p in self.task.rglob("*") if p.is_file()}, files)
 
     def test_real_adapter_acceptance_meta_tg_and_next_family_baseline(self):
         self.finish(extra_attempt=True)

@@ -261,6 +261,12 @@ class UnseenCheck(PlayerCase):
         record_post(self.ctx, self.ledger, "unseen", "none", text)
         with self.assertRaisesRegex(GateRefused, "single measurement"):
             self.launch("unseen")
+        # Once unseen is observed, even a fresh development version cannot start.
+        rel = self.program("v01_after_unseen.py", "# PASS: 51,52,53")
+        for action in (lambda: self.pre_a("v01", "execution"),
+                       lambda: self.pre_b("v01", rel), lambda: self.launch("v01", rel)):
+            with self.assertRaisesRegex(GateRefused, "development is closed"):
+                action()
 
     def test_unseen_needs_closed_development_attempts(self):
         rel = self.program("v00_a.py", "# PASS: ")

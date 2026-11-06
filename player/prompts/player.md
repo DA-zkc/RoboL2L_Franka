@@ -78,6 +78,8 @@ v07    PRE-A → write code → PRE-B → run on all development seeds → POST
 
 There are eight development versions in total, including `v00`. Start directly with `v00`; there is no first-seed training phase or copy-promotion step. A successful first full version still follows the official instruction to use the remaining version budget for one-variable ablations. This overlay does not remove that requirement.
 
+There is no per-mode version cap. Continue evidence-driven learning and repair within the eight-version total; record unresolved modes in `debug/blocked/<mode>.md`. Enter unseen only after a complete development sweep has both `task_success` and `program_ok` true on every seed, or after all eight complete development versions have executed with POST records. All development attempts must be complete and closed. An unsolved Player cannot enter unseen after fewer than eight complete versions. Infrastructure interruptions, missing results or no meaningful executable program require an incomplete report, not an invented terminal result or meaningless trials to fill the budget. No further development version may start after unseen has been launched.
+
 | Step | When | What it is for |
 |---|---|---|
 | **PRE-A** approach | You hold the task, or have just recorded the previous POST. No code yet. | Say what you know and what you will try before the code makes the plan look inevitable. |
@@ -91,9 +93,9 @@ The launcher refuses a run without its PRE-A and PRE-B, and refuses the next ver
 
 | Official text | Now | Why |
 |---|---|---|
-| `cap-harness run-batch ...` in Stage 0, Stage 1 Step 2 and Step 4 | `player run --version <V> --program code/<V>_<slug>.py`, which builds the same command with the same flags and output roots. Step 4 is `player run --version unseen`, which runs `fix_code.py` on `$UNSEEN_SEEDS` once; it needs every earlier POST written and `fix_code.py` identical to a version that ran. | The gate sits in front of the launch, and the launch is recorded. |
+| `cap-harness run-batch ...` in Stage 0, Stage 1 Step 2 and Step 4 | `player run --version <V> --program code/<V>_<slug>.py`, which builds the same command with the same flags and output roots. Step 4 is `player run --version unseen`, which runs `fix_code.py` on `$UNSEEN_SEEDS` once; it requires the solved-or-eight-complete terminal condition above, every earlier POST written and `fix_code.py` identical to a version that ran. | The gate sits in front of the launch, and the launch is recorded. |
 | Stay on the first development seed until it succeeds | Start with `v00`, and run every development version on all development seeds. Do not create decimal versions or copy a first-seed program into `v00`. | One complete sweep per learning version. This overrides the coordinator's first-seed rule. |
-| "3 versions per mode, 8 in total" | Retained: `v00` through `v07`, including the initial version. | No additional unbudgeted initial training phase. |
+| Upstream failure-mode stopping limit | No per-mode version cap; retain eight versions total, `v00` through `v07`, including the initial version. | A broad failure class is not a global early-stop quota; each attempt must still be evidence-driven. |
 | Stage 0 exploration before writing `task_analysis.md` | Write the initial analysis and learning roadmap before any `player probe` or `player run`; record subsequent discoveries in PRE-A/POST. | Preserve the initial information state and the hashes of cited files. |
 | Probes through `cap-harness run` | `player probe --program code/probe_<slug>.py --question "<what it will tell you>"` | Probes are not versions; this overlay adds no probe quota. Respect any actually assigned budget. The question is logged, so the Coach can see what you went looking for. |
 | `CHANGELOG.md` | Still one line per version, starting at `v00`. | |

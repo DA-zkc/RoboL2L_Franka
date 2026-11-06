@@ -66,10 +66,12 @@ is `seeded`; never replace it with saved initial states. Do not run held-out see
 1 through HELDOUT_COUNT or launch separate validation.
 
 Use v00 through v07 in order, at most eight complete development versions, all on
-DEV_SEEDS. Debug by evidenced failure mode; at most three versions per mode. Record
+DEV_SEEDS. Debug by evidenced failure mode; there is no per-mode version cap. Each
+additional attempt needs an evidence-backed learning question or repair. Record
 unresolved modes in `debug/blocked/<mode>.md` with Root Cause, Details, and What Was
 Tried. Keep each executed program immutable. Infrastructure failures and missing
-results do not establish task failure; preserve their artifacts and report blockers.
+results do not establish task failure; preserve their artifacts and report blockers
+as incomplete. Do not manufacture meaningless trials just to fill the version budget.
 
 Read each sweep's results and the relevant `outcome.json`, `source/program-result.json`,
 `trace/events.jsonl`, keyframes, overlays, and videos. Judge completion using the
@@ -81,10 +83,20 @@ When the first complete program passes every development seed, use the remaining
 version budget for one-variable ablations of its important choices and report what
 the evidence establishes. This requirement does not authorise exceeding eight versions.
 
+Enter unseen only after at least one complete development sweep has both
+`task_success` and `program_ok` true on every seed, or after all eight complete
+development versions have executed. Every development attempt must have complete
+results, normal harness completion and a POST; pending, missing or interrupted
+results block unseen. An unsolved Player must finish all eight versions before
+unseen. If infrastructure is blocked or no meaningful executable program is
+available, stop and report incomplete instead of treating early stopping as budget
+exhaustion. The successful-program ablation requirement above remains in force.
+
 Select a previously executed, legal program with the most successful development
 seeds; break ties by fewer program errors and then simplicity. Copy it unchanged to
 `fix_code.py`. Do not create an untested composite. Run `player run --version unseen`
 once, using the same step limit. Do not repair or retest against unseen results.
+Do not start another development version after launching unseen.
 If no legal executed program is available, report the blocker instead of inventing
 a selection or a successful audit.
 
