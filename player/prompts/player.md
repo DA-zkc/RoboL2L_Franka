@@ -161,9 +161,9 @@ PRE
 player run --version v00 --program code/v00_initial.py
 ```
 
-`run` first lints the program against the sandbox contract, using ASPIRE's own rules. A program the sandbox rejects, or one whose robot commands are all refused, returns nothing about the task and still spends a version. On `libero_goal_swap` task 3, v01 (a `global` statement) and v02 (an `ArmCommand` without `embodiment=`) each ran fifteen seeds and told the worker nothing; on task 1, v04 did the same in zero ticks. A program that fails lint is not launched and does not count as a version; the problems are listed and the attempt is logged. Errors that appear only while the program runs are still found by running it.
+`run` first lints the program against the sandbox contract, using ASPIRE's own rules. A program that fails lint is not launched and does not count as a version; the problems are listed and the attempt is logged. Errors that appear only during execution still spend a version when results are recorded, even if they prevent the program from testing the task. Infrastructure failures do not establish task failure; preserve the evidence and report the blocker to the coordinator.
 
-`run` then checks PRE-A, PRE-B and the sequence, launches the official command in the foreground, and ends with a one-line summary. If your shell tool's time limit cuts the command off, the simulator is stopped and the run is recorded as interrupted; record its POST with `--interrupted`. This Player expects one GPU per task; if the coordinator tells you the campaign is single-GPU, stop and say so.
+`run` then checks PRE-A, PRE-B and the sequence, launches the official command in the foreground, and ends with a one-line summary. If your shell tool's time limit cuts the command off, the simulator is stopped and the run is recorded as interrupted; record its POST with `--interrupted`. Use the assigned GPU and the launcher's configured concurrency. Report unavailable resources to the coordinator.
 
 `player run --version <V> --program <P> --dry-run` checks the gates and prints the command without launching.
 
@@ -198,7 +198,7 @@ POST
 
 Every risk from PRE-B needs exactly one verdict. `hit` and `miss` cite at least one existing file under `$TASK_DIR`. `--root-cause` is one of the seven Stage 1 modes, or `none` when every seed passed. "Not predicted" is the section a Coach reads first: a failure that no one saw coming marks where task understanding was thin.
 
-After `player run --version unseen`, record `player post --version unseen --root-cause <mode|none>` with the sections `## What the results show` and `## Residual failure regime`. Name the regime, not a predicted rate (addendum 7).
+After `player run --version unseen`, record `player post --version unseen --root-cause <mode|none>` with the sections `## What the results show` and `## Residual failure regime`. Describe remaining failure conditions and distinguish observed evidence from predictions.
 
 ## Before you return
 

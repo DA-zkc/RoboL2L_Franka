@@ -18,24 +18,39 @@ FAKE_CAP_HARNESS = r'''#!/usr/bin/env python3
    # STDOUT: text     one line of program stdout (repeatable)
    # NO-RESULTS       exit 0 without producing anything (an interrupted launch)
    # EXIT: 3          exit code"""
-import json, os, pathlib, re, sys
+import argparse, json, os, pathlib, re, sys
 
 args = sys.argv[1:]
-command = args[0]
+parser = argparse.ArgumentParser(allow_abbrev=False)
+parser.add_argument("command", choices=("run", "run-batch"))
+parser.add_argument("--seeds", nargs="+")
+parser.add_argument("--seed", type=int)
+parser.add_argument("--program", required=True)
+parser.add_argument("--output-root", required=True)
+parser.add_argument("--results-jsonl")
+parsed, other = parser.parse_known_args(args)
+command = parsed.command
 
 
 def opt(name):
-    return args[args.index(name) + 1] if name in args else None
+    return getattr(parsed, name.removeprefix("--").replace("-", "_"))
 
 
-def seeds(spec):
+def seeds(specs):
+    if not specs:
+        parser.error("run-batch requires --seeds")
     out = []
-    for part in spec.split(","):
+    for part in specs:
+        if not re.fullmatch(r"[0-9]+(?:-[0-9]+)?", part):
+            parser.error("seed tokens must be integers or inclusive ranges, not comma lists")
         a, _, b = part.partition("-")
+        if int(a) > int(b or a):
+            parser.error("seed range must be ascending")
         out += list(range(int(a), int(b or a) + 1))
     return out
 
 
+wanted = seeds(opt("--seeds")) if command == "run-batch" else [opt("--seed")]
 program = pathlib.Path(opt("--program")).read_text()
 if "# NO-RESULTS" in program:
     sys.exit(0)
@@ -44,7 +59,6 @@ for m in re.finditer(r"# PASS: ([0-9, ]*)", program):
     passing |= {int(x) for x in m.group(1).replace(" ", "").split(",") if x}
 stdout = "\n".join(re.findall(r"# STDOUT: (.*)", program))
 out = pathlib.Path(opt("--output-root"))
-wanted = seeds(opt("--seeds")) if command == "run-batch" else [int(opt("--seed"))]
 rows = []
 for seed in wanted:
     run_dir = out / f"{seed:04d}" / f"run-{os.getpid()}-{seed}"

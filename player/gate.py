@@ -22,7 +22,7 @@ from collections import Counter
 from pathlib import Path
 
 from . import lint, records, skill_library
-from .context import TaskContext, seeds_arg
+from .context import TaskContext, seeds_arg, seeds_argv
 from .journal import Ledger, LedgerError, assemble, file_ref, sha256_file, task_relative
 from .versions import (FAILURE_MODES, FULL_VERSION_LIMIT, PRE_A_TARGETS, UNSEEN, UNSEEN_PROGRAM,
                        Version, layout, parse, program_problem)
@@ -392,7 +392,7 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
     where = layout(ctx.task_dir, version)
     argv = [str(ctx.aspire_root / profile["cap_harness"]), "run-batch",
             "--benchmark", ctx.benchmark, "--suite", ctx.suite, "--task-id", str(ctx.task_id),
-            "--seeds", seeds_arg(seeds), "--program", str(ctx.task_dir / rel),
+            "--seeds", *seeds_argv(seeds), "--program", str(ctx.task_dir / rel),
             "--output-root", str(where["output_root"]), "--flat-run-dir", "--init-mode", profile["init_mode"],
             "--workers", str(min(4, len(seeds))), "--log-dir", str(where["log_dir"]),
             "--results-jsonl", str(where["results"]), *extra_args]

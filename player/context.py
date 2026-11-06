@@ -90,8 +90,25 @@ def build(
 
 
 def seeds_arg(seeds) -> str:
-    """The compact form the official commands use: 51-65, or 51,53,60."""
+    """Historical ledger/display format; comma lists are not harness argv tokens."""
     ordered = sorted(seeds)
     if len(ordered) > 1 and ordered == list(range(ordered[0], ordered[-1] + 1)):
         return f"{ordered[0]}-{ordered[-1]}"
     return ",".join(str(s) for s in ordered)
+
+
+def seeds_argv(seeds) -> list[str]:
+    """Tokens for cap-harness --seeds (nargs='+'): integers or inclusive ranges."""
+    ordered = sorted(seeds)
+    tokens = []
+    if not ordered:
+        return tokens
+    start = end = ordered[0]
+    for seed in ordered[1:]:
+        if seed == end + 1:
+            end = seed
+        else:
+            tokens.append(str(start) if start == end else f"{start}-{end}")
+            start = end = seed
+    tokens.append(str(start) if start == end else f"{start}-{end}")
+    return tokens

@@ -65,6 +65,17 @@ class PublicContractTests(unittest.TestCase):
         self.assertIn("only part of the assigned seed set", text)
         self.assertIn("both `program_ok` and `task_success` are true", text)
 
+    def test_every_player_prompt_source_excludes_historical_task_cases(self):
+        # Check every assembled component, including the protocol overlay: checking
+        # only API references would miss historical anecdotes in instructions.
+        for path in PROMPTS.glob("*.md"):
+            with self.subTest(name=path.name):
+                text = path.read_text(encoding="utf-8")
+                for marker in ("libero_goal_swap", "libero_10_swap", "libero_object_swap",
+                               "On `libero", "each ran fifteen seeds", "addendum 7"):
+                    self.assertNotIn(marker, text)
+                self.assertIsNone(re.search(r"\btask [0-9]+\b", text))
+
 
 if __name__ == "__main__":
     unittest.main()
