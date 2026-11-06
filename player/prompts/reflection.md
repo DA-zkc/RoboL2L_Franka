@@ -3,13 +3,13 @@
 
 Write `task_reflection.md` last: after `findings.md` and `skill_report.json` are written and valid, and after the unseen check is recorded. By then you know how the task ended, and the unseen check has shown what remains unsolved. `findings.md` reports what to promote into the shared robot-skill library; this file looks back at how you worked, for the Coaches. It adds to those two files and replaces neither.
 
-Read `learning_journal.md` in full, then `attempts.jsonl`, then `player summary`. The summary gives you the counts (v00.n iterations, versions used, how often you changed failure mode, hits, misses and inconclusive predictions) so you do not have to recount them.
+Read the initial learning roadmap in `task_analysis.md`, `learning_journal.md` in full, then `attempts.jsonl`, then `player summary`. The summary gives you the counts (complete development versions used from `v00` onward, how often you changed failure mode, hits, misses and inconclusive predictions) so you do not have to recount them.
 
-Write `$TASK_DIR/task_reflection.md` with these five sections. `player check --final` looks for the headings and a real body under each. Cite versions and records (`v00.2 POST R1`, `v03 PRE-A`) and original evidence files. Mark each claim as observed, inferred, or a counterfactual such as "this would have saved two versions"; a Coach weighs the three differently.
+Write `$TASK_DIR/task_reflection.md` with these five sections. `player check --final` looks for the headings and a real body under each. Cite versions and records (`v00 POST R1`, `v03 PRE-A`) and original evidence files. Mark each claim as observed, inferred, or a counterfactual such as "this would have saved two versions"; a Coach weighs the three differently.
 
 ## Path through the attempts
 
-What each version taught, and where the direction changed. Include the abandoned directions and the versions that added little; the winning program alone is not the story. If the first attempt succeeded, say which of the ideas you wrote down were never tested.
+What each version taught, and where the direction changed. Explain which initial learning stages were advanced, skipped, revisited or revised and which evidence changed the roadmap. Cite the existing PRE-A/POST revisions rather than rewriting the plan retrospectively. Include the abandoned directions and the versions that added little; the winning program alone is not the story. If the first attempt succeeded, say which of the ideas you wrote down were never tested.
 
 ## Judgments that mattered
 

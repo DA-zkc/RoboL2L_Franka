@@ -5,4 +5,4 @@ It adds three things around the worker's own loop: a PRE/POST record for every p
 version, two gates that stop a run unless that record exists, and a task reflection.
 """
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2

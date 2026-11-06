@@ -1,4 +1,4 @@
-"""Stage one P -> AC -> fresh P cycle using the upstream Player unchanged.
+"""Stage one P -> AC -> fresh P cycle using the Player's public interfaces.
 
 These commands prepare prompts and read records. They never launch agents,
 simulation, held-out validation, skill verification, or automatic retries.
@@ -9,11 +9,14 @@ from pathlib import Path
 from player import check, context
 from player.cli import stage_worker, workflow
 from player.journal import Ledger, assemble, file_ref, probes
+from player.versions import LEARNING_PROTOCOL
 
 from .storage import canonical, digest, read, seal, seal_bytes, sha256_file
+from .candidate import validate_candidate, require_dispatchable_candidate
 
 PACKAGE = Path(__file__).resolve().parent
-DEFAULT_PROMPT = PACKAGE / "prompts/03-branch.md"
+DEFAULT_PROMPT_ID = "06-purposeful-interaction"
+DEFAULT_PROMPT = PACKAGE / "prompts" / (DEFAULT_PROMPT_ID + ".md")
 
 
 def describe(ctx):
@@ -50,10 +53,11 @@ def freeze(root, ctx, model, effort):
     tasks = [t for t in read(task_list) if all(t.get(k) == v for k, v in ctx.meta.items())] if task_list.exists() else [ctx.meta]
     if len(tasks) != 1:
         raise ValueError("campaign task list must identify this task exactly once")
-    value = {"schema_version": 1, "flow": ["P", "AC", "P"], "player": describe(ctx),
+    value = {"schema_version": 1, "learning_protocol": LEARNING_PROTOCOL,
+             "flow": ["P", "AC", "P"], "player": describe(ctx),
              "campaign": context.read_campaign(ctx.run_root), "tasks": tasks,
              "model_contract": {"id": model, "reasoning_effort": effort},
-             "sources": sources(ctx), "prompt": "03-branch",
+             "sources": sources(ctx), "prompt": DEFAULT_PROMPT_ID,
              "prompt_sha256": sha256_file(DEFAULT_PROMPT), "automatic_execution": False}
     if not (root / "protocol.json").exists():
         fresh_task(ctx)
@@ -63,7 +67,8 @@ def freeze(root, ctx, model, effort):
     if not receipt.exists():
         package = stage_worker(ctx, "worker")
         seal(receipt, {"package": str(package), "package_sha256": sha256_file(package),
-                       "model_contract": value["model_contract"], "fresh_agent_session_required": True})
+                       "model_contract": value["model_contract"], "learning_protocol": LEARNING_PROTOCOL,
+                       "fresh_agent_session_required": True})
     handoff = read(receipt)
     if sha256_file(handoff["package"]) != handoff["package_sha256"]:
         raise ValueError("baseline staged prompt changed")
@@ -74,8 +79,12 @@ def freeze(root, ctx, model, effort):
 def contract(root):
     root = Path(root).resolve()
     data = read(root / "protocol.json")
+    if data.get("learning_protocol") != LEARNING_PROTOCOL:
+        raise ValueError("incompatible Player learning protocol: preserve the old cycle and create a fresh cycle")
     ctx = context.build(**data["player"])
     baseline_handoff = read(root / "baseline-handoff.json")
+    if baseline_handoff.get("learning_protocol") != data["learning_protocol"]:
+        raise ValueError("baseline handoff learning protocol differs from the frozen cycle")
     if sha256_file(baseline_handoff["package"]) != baseline_handoff["package_sha256"]:
         raise ValueError("baseline staged prompt changed")
     if sha256_file(root / "coach/prompt.md") != data["prompt_sha256"]:
@@ -170,30 +179,13 @@ def index(root, verify_only=False):
     return history
 
 
-def validate_candidate(value):
-    required = {"guidance", "reconstruction", "diagnosis", "audit", "predictions"}
-    if not isinstance(value, dict) or not required <= value.keys():
-        raise ValueError("candidate requires guidance, reconstruction, diagnosis, audit and predictions")
-    g = value["guidance"]
-    if not isinstance(g, dict) or set(g) != {"strategic", "tactical"} or any(
-            not isinstance(v, str) or not v.strip() for v in g.values()):
-        raise ValueError("guidance must contain exactly two nonempty strategic/tactical strings")
-    if any(not value[k] for k in required - {"guidance"}):
-        raise ValueError("candidate evidence and audit must be nonempty")
-    predictions = value["predictions"]
-    if not isinstance(predictions, list) or len(predictions) != 2 or any(
-            not isinstance(p, dict) or any(not p.get(k) for k in ("trigger", "behavior", "evidence"))
-            for p in predictions):
-        raise ValueError("exactly two trigger/behavior/evidence predictions are required")
-
-
 def stage(root, candidate_path, run_root, gpu=None):
     """Create a new campaign and append just the two skills via Player --note."""
     root, run_root = Path(root).resolve(), Path(run_root).resolve()
     data, baseline = contract(root)
     history = index(root)
     candidate = read(candidate_path)
-    validate_candidate(candidate)
+    require_dispatchable_candidate(candidate)
     if any(run_root.is_relative_to(p) or p.is_relative_to(run_root) for p in (root, baseline.run_root)):
         raise ValueError("guided campaign must be separate from baseline and private AC records")
     if run_root.exists():
@@ -222,7 +214,8 @@ def stage(root, candidate_path, run_root, gpu=None):
     # Uses the collaborator's staging code as-is; no model or simulation launch.
     package = stage_worker(ctx, "worker", note)
     result = {"player": describe(ctx), "package": str(package), "package_sha256": sha256_file(package),
-              "model_contract": data["model_contract"], "fresh_agent_session_required": True,
+              "model_contract": data["model_contract"], "learning_protocol": data["learning_protocol"],
+              "fresh_agent_session_required": True,
               "actual_agent_session_verified": False}
     seal(root / "handoff.json", result)
     return result
@@ -237,6 +230,8 @@ def report(root):
         index(root, verify_only=True)
     if (root / "handoff.json").exists():
         handoff = read(root / "handoff.json")
+        if handoff.get("learning_protocol") != data["learning_protocol"]:
+            raise ValueError("guided handoff learning protocol differs from the frozen cycle")
         ctx = context.build(**handoff["player"])
         lineage = read(root / "lineage.json")
         if (sha256_file(handoff["package"]) != handoff["package_sha256"] or

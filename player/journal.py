@@ -109,6 +109,11 @@ class Ledger:
                 event = json.loads(line)
             except ValueError as exc:
                 raise LedgerError(f"ledger line {number + 1} is not JSON: {exc}") from None
+            schema = event.get("schema_version") if isinstance(event, dict) else None
+            if type(schema) is not int or schema not in (1, SCHEMA_VERSION):
+                raise LedgerError(f"unsupported ledger schema at record {number}: {schema!r}")
+            if events and schema != events[0]["schema_version"]:
+                raise LedgerError("mixed ledger schemas are not supported; preserve the original run")
             body = {k: v for k, v in event.items() if k != "hash"}
             if event.get("index") != number or event.get("previous") != previous:
                 raise LedgerError(f"ledger chain broken at record {number}")
@@ -118,12 +123,25 @@ class Ledger:
             events.append(event)
         return events
 
+    def require_writable(self, events=None) -> None:
+        """Historical records can be inspected, never resumed by the new protocol."""
+        events = self.read() if events is None else events
+        if events and events[0]["schema_version"] != SCHEMA_VERSION:
+            raise LedgerError(
+                "schema-1 Player runs are read-only; start a new run for the full-development "
+                "protocol or use the original frozen code to work with this historical run"
+            )
+
     def append(self, kind: str, version: str | None, data: dict, guard=None) -> dict:
         """Append one record. ``guard(events)`` runs under the same lock and may raise to refuse."""
         if kind not in KINDS:
             raise LedgerError(f"unknown record kind {kind!r}")
+        self.require_writable()
         with self._lock():
             events = self.read()
+            self.require_writable(events)
+            if version is not None:
+                parse(version)
             if guard is not None:
                 guard(events)
             event = {
@@ -145,6 +163,7 @@ class Ledger:
             return event
 
     def write_views(self, events: list[dict]) -> None:
+        self.require_writable(events)
         self._atomic(JOURNAL, render_journal(events, self.meta))
         self._atomic(ATTEMPTS, render_attempts(events, self.meta))
 
@@ -182,7 +201,9 @@ def assemble(events: list[dict]) -> "OrderedDict[str, dict]":
         if name is None:
             continue
         a = attempts.setdefault(name, {
-            "version": name, "kind": parse(name).kind, "pre_a": None, "pre_a_revisions": 0,
+            "schema_version": event["schema_version"],
+            "version": name, "kind": parse(name, legacy=event["schema_version"] == 1).kind,
+            "pre_a": None, "pre_a_revisions": 0,
             "pre_b": None, "pre_b_revisions": 0, "runs": [], "post": None, "lint_blocks": [],
         })
         data, kind = event["data"], event["kind"]
@@ -312,7 +333,7 @@ def attempt_record(a: dict, meta: dict) -> dict:
     end = run["end"] if run else None
     pre_a, pre_b, post = a["pre_a"], a["pre_b"], a["post"]
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": a["schema_version"],
         "task": meta,
         "version": a["version"],
         "kind": a["kind"],

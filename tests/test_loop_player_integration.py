@@ -1,8 +1,7 @@
-"""Use the unchanged Player gates and fake official worker on Linux; no simulator."""
+"""Exercise full-development Player gates and AC handoffs on Linux; no simulator."""
+import copy
 import json
-from contextlib import ExitStack
 from pathlib import Path
-from unittest.mock import patch
 
 from acv.loop import BranchStore, load_ref
 from acv.outer import MetaLoop
@@ -36,20 +35,11 @@ class LoopPlayerIntegration(PlayerCase):
         if not extra_attempt:
             test_acv_campaign.CoachCycleTests.finish(self)
             return
-        failed = self.program("v00.1_failed.py", "# PASS: ")
-        self.pre_a("v00.1"); self.pre_b("v00.1", failed)
-        self.launch("v00.1", failed); self.post("v00.1", "perception", verdict="miss")
-        # Exercise an actual failed learning attempt before the successful gate.
-        with ExitStack() as stack:
-            original_pre_a = self.pre_a
-            stack.enter_context(patch.object(self, "pre_a", lambda version:
-                original_pre_a("v00.2", "perception", change="Re-segment after the failed gate")
-                if version == "v00.1" else original_pre_a(version)))
-            for name in ("program", "pre_b", "launch", "post"):
-                original = getattr(self, name)
-                stack.enter_context(patch.object(self, name, lambda first, *args, fn=original, **kwargs:
-                    fn(first.replace("v00.1", "v00.2"), *args, **kwargs)))
-            test_acv_campaign.CoachCycleTests.finish(self)
+        failed = self.program("v00_initial.py", "# PASS: ")
+        self.pre_a("v00"); self.pre_b("v00", failed)
+        self.launch("v00", failed); self.post("v00", "perception", verdict="miss")
+        # Both attempts are full 15-seed development sweeps, including v00.
+        test_acv_campaign.CoachCycleTests.finish(self, version="v01", targets="perception")
 
     def point_to(self, description):
         self.ctx = context.build(**description)
@@ -130,3 +120,33 @@ class LoopPlayerIntegration(PlayerCase):
         self.assertEqual(len(self.ctx.dev_seeds), 15)
         self.finish()
         self.assertEqual(self.store.baseline_ready("branch-next")["phase"], "ac")
+
+    def test_incomplete_experience_does_not_poison_real_adapter_round(self):
+        self.finish()
+        state = self.store.baseline_ready("branch")
+        request = load_ref(state["rounds"][0]["ac_request"])
+        complete = {"guidance": {"strategic": "Prioritize task-level learning dependencies.",
+                                  "tactical": "Use contrasting observations to select the next attempt."},
+                    "reconstruction": "Synthetic source trajectory", "diagnosis": "Synthetic evidence",
+                    "audit": "Fixture limitations", "predictions": [
+                        {"trigger": "task entry", "behavior": "prioritize", "evidence": "PRE-A"},
+                        {"trigger": "uncertain observation", "behavior": "compare", "evidence": "POST"}]}
+        guided = self.tmp / "guided-after-evidence"
+        for missing in (("strategic",), ("tactical",), ("strategic", "tactical")):
+            candidate = copy.deepcopy(complete)
+            for key in missing:
+                candidate["guidance"][key] = f"NO_SUPPORTED_{key.upper()}_SKILL"
+            candidate["predictions"] = [prediction for key, prediction in
+                                       zip(("strategic", "tactical"), complete["predictions"]) if key not in missing]
+            with self.subTest(missing=missing), self.assertRaisesRegex(ValueError, "not ready"):
+                self.store.submit_ac("branch", {"request_id": request["request_id"], "candidate": candidate}, guided)
+            current = self.store.status("branch")
+            self.assertEqual((current["phase"], current["round"]), ("ac", 1))
+            self.assertNotIn("candidate", current["rounds"][0])
+            self.assertFalse(guided.exists())
+            self.assertFalse((self.store._folder("branch", 1) / "ac/candidate.json").exists())
+        state = self.store.submit_ac("branch", {"request_id": request["request_id"], "candidate": complete}, guided)
+        self.assertEqual((state["phase"], state["round"]), ("guided", 1))
+        self.point_to(state["rounds"][0]["guided_handoff"]["player"])
+        self.finish()
+        self.assertEqual(self.store.verify("branch")["phase"], "ac")

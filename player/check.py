@@ -27,8 +27,7 @@ def stats(events: list[dict]) -> dict:
     attempts = assemble(events)
     verdicts = Counter(v["verdict"] for a in attempts.values() if a["post"] for v in a["post"].get("verdicts", []))
     started = [a for a in attempts.values() if a["started"]]
-    return {
-        "gate_iterations": sum(a["kind"] == "gate" for a in started),
+    totals = {
         "full_versions": sum(a["kind"] == "full" for a in started),
         "full_version_budget": FULL_VERSION_LIMIT,
         "launches": sum(len(a["runs"]) for a in attempts.values()),
@@ -39,6 +38,9 @@ def stats(events: list[dict]) -> dict:
         "relations": dict(Counter(a["pre_a"]["relation"] for a in started if a["pre_a"])),
         "unseen_measured": bool(attempts.get("unseen", {}).get("started")),
     }
+    if events and events[0]["schema_version"] == 1:
+        totals["gate_iterations"] = sum(a["kind"] == "gate" for a in started)
+    return totals
 
 
 def summary(events: list[dict]) -> dict:

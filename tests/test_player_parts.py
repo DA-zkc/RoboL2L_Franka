@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from player import cli, lint, records
-from player.journal import LedgerError, assemble, file_ref, render_attempts, render_journal
+from player.journal import LedgerError, assemble, canonical, digest, file_ref, render_attempts, render_journal
 from player.versions import parse
 from tests.player_helpers import PRE_A, PlayerCase, pre_b_text, risks_json
 
@@ -123,11 +123,11 @@ class RecordParsing(unittest.TestCase):
 
 class LedgerViews(PlayerCase):
     def run_one(self):
-        rel = self.program("v00.1_a.py", "# PASS: 51\n# STDOUT: CHECKPOINT gap n=1")
-        self.pre_a("v00.1")
-        self.pre_b("v00.1", rel)
-        self.launch("v00.1", rel)
-        self.post("v00.1")
+        rel = self.program("v00_a.py", "# PASS: 51,52,53\n# STDOUT: CHECKPOINT gap n=1")
+        self.pre_a("v00")
+        self.pre_b("v00", rel)
+        self.launch("v00", rel)
+        self.post("v00")
 
     def test_views_are_generated_deterministically_from_the_ledger(self):
         self.run_one()
@@ -146,7 +146,7 @@ class LedgerViews(PlayerCase):
     def test_attempt_record_carries_everything_a_coach_needs(self):
         self.run_one()
         [line] = [json.loads(x) for x in (self.task / "attempts.jsonl").read_text().splitlines()]
-        self.assertEqual(line["schema_version"], 1)
+        self.assertEqual(line["schema_version"], 2)
         self.assertEqual(line["task"], {"benchmark": "libero-pro", "suite": "libero_goal_swap", "task_id": 3})
         self.assertEqual(line["status"], "closed")
         self.assertEqual(line["approach"]["relation"], "first")
@@ -173,6 +173,68 @@ class LedgerViews(PlayerCase):
         self.assertEqual(file_ref(self.task, str(self.task / "task_analysis.md"))["path"], "task_analysis.md")
 
 
+class HistoricalLedger(PlayerCase):
+    def legacy_events(self):
+        events = []
+        for index, (version, relation) in enumerate((("v00.1", "first"), ("v00", "promoted"))):
+            event = {
+                "schema_version": 1, "index": index,
+                "previous": events[-1]["hash"] if events else "",
+                "time": "2026-11-01T00:00:00+00:00", "kind": "pre_a", "version": version,
+                "data": {"targets": "initial", "relation": relation,
+                         "based_on": [{"path": "task_analysis.md", "sha256": "0" * 64}],
+                         "text": PRE_A.format(change="first program").strip()},
+            }
+            event["hash"] = digest(canonical(event))
+            events.append(event)
+        return events
+
+    def write_events(self, events):
+        self.ledger.path.write_bytes(b"".join(canonical(e) + b"\n" for e in events))
+
+    def test_schema_one_views_keep_the_original_bytes_and_read_only_audit(self):
+        from player import check
+        events = self.legacy_events()
+        self.write_events(events)
+        journal = render_journal(events, self.ctx.meta)
+        attempts = render_attempts(events, self.ctx.meta)
+        # Golden digests from the UTF-8 source of the schema-1 renderer at main 47c3524.
+        self.assertEqual(digest(journal.encode()), "2362f385054f210b444e64adce87f29982ca2c0268fbe2099bfd2e0f2212d4c8")
+        self.assertEqual(digest(attempts.encode()), "434d3f3c513c605e2a9067079241e5108ed23bab26ce11daf4701ad4a7f72d57")
+        (self.task / "learning_journal.md").write_text(journal)
+        (self.task / "attempts.jsonl").write_text(attempts)
+        before = {p.name: p.read_bytes() for p in self.task.iterdir() if p.is_file()}
+        self.assertEqual(self.ledger.read(), events)
+        self.assertEqual([a["kind"] for a in assemble(events).values()], ["gate", "full"])
+        self.assertEqual(check.audit(self.ctx, self.ledger), ([], []))
+        self.assertEqual({p.name: p.read_bytes() for p in self.task.iterdir() if p.is_file()}, before)
+
+    def test_schema_one_cannot_append_resume_or_launch_a_probe(self):
+        from player.gate import run_probe, run_version
+        self.write_events(self.legacy_events())
+        before = self.ledger.path.read_bytes()
+        with self.assertRaisesRegex(LedgerError, "schema-1.*read-only"):
+            self.ledger.append("probe", None, {})
+        with patch("player.gate._execute") as execute:
+            with self.assertRaisesRegex(LedgerError, "schema-1.*read-only"):
+                run_version(self.ctx, self.ledger, "v01", "code/v01_x.py")
+            with self.assertRaisesRegex(LedgerError, "schema-1.*read-only"):
+                run_probe(self.ctx, self.ledger, "code/probe_x.py", "Is a new observation needed?", None)
+            execute.assert_not_called()
+        self.assertEqual(self.ledger.path.read_bytes(), before)
+
+    def test_mixed_and_unknown_schemas_are_rejected_even_with_valid_hashes(self):
+        for schema, message in ((2, "mixed ledger schemas"), (3, "unsupported ledger schema"),
+                                (True, "unsupported ledger schema")):
+            with self.subTest(schema=schema):
+                events = self.legacy_events()
+                events[-1]["schema_version"] = schema
+                events[-1]["hash"] = digest(canonical({k: v for k, v in events[-1].items() if k != "hash"}))
+                self.write_events(events)
+                with self.assertRaisesRegex(LedgerError, message):
+                    self.ledger.read()
+
+
 class ProbeCommand(PlayerCase):
     def test_probe_logs_question_and_run_dirs_and_is_not_a_version(self):
         from player.gate import GateRefused, run_probe
@@ -192,7 +254,7 @@ class ProbeCommand(PlayerCase):
         self.assertTrue(any("embodiment" in w for w in last["data"]["lint_warnings"]))
         self.assertEqual([e for e in self.ledger.read() if e["kind"] == "lint_block"], [])
         with self.assertRaisesRegex(GateRefused, "probe_<slug>"):
-            run_probe(self.ctx, self.ledger, self.program("v00.1_x.py"), "A long enough question here", None)
+            run_probe(self.ctx, self.ledger, self.program("v00_x.py"), "A long enough question here", None)
 
 
 class CommandLine(PlayerCase):
@@ -205,47 +267,54 @@ class CommandLine(PlayerCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_end_to_end_through_the_command_line(self):
-        rel = self.program("v00.1_a.py", "# PASS: 51")
-        code, out, _ = self.invoke("pre-a", "--version", "v00.1", "--targets", "initial",
+        rel = self.program("v00_a.py", "# PASS: 51,52,53")
+        code, out, _ = self.invoke("pre-a", "--version", "v00", "--targets", "initial",
                                    "--based-on", "task_analysis.md", stdin=PRE_A.format(change="first program"))
         self.assertEqual(code, 0, out)
         self.assertEqual(json.loads(out)["relation"], "first")
-        code, out, err = self.invoke("run", "--version", "v00.1", "--program", rel)
+        code, out, err = self.invoke("run", "--version", "v00", "--program", rel)
         self.assertEqual(code, 2)
         self.assertIn("no PRE-B", err)
-        code, out, _ = self.invoke("pre-b", "--version", "v00.1", "--program", rel, stdin=pre_b_text())
+        code, out, _ = self.invoke("pre-b", "--version", "v00", "--program", rel, stdin=pre_b_text())
         self.assertEqual(code, 0, out)
-        code, _, err = self.invoke("run", "--version", "v00.1", "--program", rel)
+        code, _, err = self.invoke("run", "--version", "v00", "--program", rel)
         self.assertEqual(code, 0, err)
         code, out, err = self.invoke("check")
         self.assertEqual(code, 1)
         self.assertIn("no POST", out)
-        verdicts = [{"id": "R1", "verdict": "hit", "evidence": [self.evidence("v00.1")]}]
-        body = ("## What the results show\nThe first seed passed.\n## Verdicts\n```json\n" + json.dumps(verdicts)
+        verdicts = [{"id": "R1", "verdict": "hit", "evidence": [self.evidence("v00")]}]
+        body = ("## What the results show\nAll development seeds passed.\n## Verdicts\n```json\n" + json.dumps(verdicts)
                 + "\n```\n## Not predicted\nnone\n## Root cause\nnone\n")
-        code, out, err = self.invoke("post", "--version", "v00.1", "--root-cause", "none", stdin=body)
+        code, out, err = self.invoke("post", "--version", "v00", "--root-cause", "none", stdin=body)
         self.assertEqual(code, 0, err)
         code, out, _ = self.invoke("check")
         self.assertEqual((code, out.strip().splitlines()[-1]), (0, "OK"))
         code, out, _ = self.invoke("summary")
-        self.assertEqual(json.loads(out)["totals"]["gate_iterations"], 1)
+        self.assertEqual(json.loads(out)["totals"]["full_versions"], 1)
+        self.assertNotIn("gate_iterations", json.loads(out)["totals"])
+
+    def test_decimal_version_is_explained_without_a_traceback(self):
+        code, _, error = self.invoke("pre-a", "--version", "v00.1", "--targets", "initial",
+                                    "--based-on", "task_analysis.md", stdin=PRE_A.format(change="first program"))
+        self.assertEqual(code, 2)
+        self.assertIn("historical read-only", error)
 
     def test_based_on_accumulates_when_the_flag_is_repeated(self):
-        self.program("v00.1_a.py", "# PASS: 51")
+        self.program("v00_a.py", "# PASS: 51")
         (self.task / "extra.md").write_text("more evidence")
-        code, out, _ = self.invoke("pre-a", "--version", "v00.1", "--targets", "initial", "--based-on",
+        code, out, _ = self.invoke("pre-a", "--version", "v00", "--targets", "initial", "--based-on",
                                    "task_analysis.md", "--based-on", "extra.md", stdin=PRE_A.format(change="first program"))
         self.assertEqual(code, 0, out)
-        a = assemble(self.ledger.read())["v00.1"]["pre_a"]
+        a = assemble(self.ledger.read())["v00"]["pre_a"]
         self.assertEqual([r["path"] for r in a["based_on"]], ["task_analysis.md", "extra.md"])
 
     def test_post_rejects_a_root_cause_outside_the_vocabulary(self):
         with self.assertRaises(SystemExit):
             with redirect_stderr(io.StringIO()):
-                self.invoke("post", "--version", "v00.1", "--root-cause", "bad luck")
+                self.invoke("post", "--version", "v00", "--root-cause", "bad luck")
 
     def test_lint_command(self):
-        rel = self.program("v00.1_bad.py", body="global x\n")
+        rel = self.program("v00_bad.py", body="global x\n")
         code, out, _ = self.invoke("lint", "--program", str(self.task / rel))
         self.assertEqual(code, 1)
         self.assertIn("Global", out)
@@ -269,6 +338,18 @@ class PromptStaging(PlayerCase):
         self.assertIn("pre-a --version", text)
         self.assertNotIn("{{PLAYER_COMMAND}}", text)
         self.assertIn("--task-id 3 --gpu 0", text)
+        self.assertEqual(text.count("## Initial Learning Plan and Adaptive Exploration"), 1)
+        plan = records.sections(text)["initial learning plan and adaptive exploration"]
+        for heading in ("Build a task-level learning roadmap", "Plan progressively", "Learn and revise", "Record"):
+            self.assertIn("### " + heading, plan)
+        self.assertIn("task_analysis.md", plan)
+        self.assertRegex(plan, r"Before (?:the first|any) `player probe` or `player run`")
+        self.assertIn("initial snapshot", plan)
+        self.assertIn("PRE-A", plan)
+        self.assertIn("POST", plan)
+        replacements = records.sections(text)["what changes in the text above"]
+        self.assertIn("all development seeds", replacements)
+        self.assertRegex(replacements, r"[Oo]verrides? .*first-seed rule")
         self.assertTrue((self.run_root / "player-prompts/worker_libero_goal_swap_3.txt.provenance.json").is_file())
         with self.assertRaises(cli.CliError):
             cli.stage_worker(self.ctx, "worker")
@@ -278,7 +359,7 @@ class PromptStaging(PlayerCase):
                   "--suite", "libero_goal_swap", "--task-id", "3", "--gpu", "0", "dispatch", "worker"])
         text = (self.run_root / "player-prompts/worker_libero_goal_swap_3.txt").read_text()
         line = next(x for x in text.splitlines() if x.startswith("player() {"))
-        script = (line + "\nplayer pre-a --version v00.1 --targets initial --based-on task_analysis.md <<'PRE'\n"
+        script = (line + "\nplayer pre-a --version v00 --targets initial --based-on task_analysis.md <<'PRE'\n"
                   + PRE_A.format(change="first program") + "PRE\n")
         done = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -309,6 +390,13 @@ class PromptStaging(PlayerCase):
         self.assertTrue(text.startswith("official main-agent-prompt.md"))
         self.assertNotIn("{{PLAYER_COMMAND}}", text)
         self.assertIn("RUN_ROOT:", text)
+        overlay = text.split("# Player overlay for the coordinator", 1)[1]
+        self.assertIn("Override the instruction", overlay)
+        self.assertIn("first development seed", overlay)
+        self.assertIn("all development seeds", overlay)
+        self.assertIn("task_analysis.md", overlay)
+        self.assertRegex(overlay, r"Before (?:the first|any) `player probe` or `player run`")
+        self.assertIn("PRE-A/POST", overlay)
 
     def test_every_prompt_is_english_and_uses_only_known_subcommands(self):
         import re
@@ -325,10 +413,11 @@ class PromptStaging(PlayerCase):
 
 class Versions(unittest.TestCase):
     def test_parse(self):
-        self.assertEqual(parse("v00.12").kind, "gate")
+        self.assertEqual(parse("v00.12", legacy=True).kind, "gate")
+        self.assertEqual(parse("v00").kind, "full")
         self.assertEqual(parse("v07").kind, "full")
         self.assertEqual(parse("unseen").kind, "unseen")
-        for bad in ("v0", "v00.0", "v08", "v01.1", "V01", "v00.", "v-1"):
+        for bad in ("v0", "v00.0", "v00.1", "v00.12", "v08", "v01.1", "V01", "v00.", "v-1"):
             with self.assertRaises(ValueError, msg=bad):
                 parse(bad)
 

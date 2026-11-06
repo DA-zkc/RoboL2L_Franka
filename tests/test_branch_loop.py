@@ -4,19 +4,23 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from acv.loop import BranchStore, load_ref
+from acv.candidate import validate_candidate, require_dispatchable_candidate
+from player.versions import LEARNING_PROTOCOL
 from tests.test_naive_verifier import result as metric_result
 from tests.family_helpers import family
 
 def result(solved=3, successes=10):
-    return metric_result(solved, successes, trials=15)
+    return {**metric_result(solved, successes, trials=15), "learning_protocol": LEARNING_PROTOCOL}
 
 
 class FakePlayer:
     """Artificial port fixture; deliberately does not launch a model/simulator."""
     def __init__(self):
         self.cycles = {};self.baselines = {};self.guided_results = {};self.stage_calls = 0;self.prepare_calls = 0
+        self.prompts = {}
 
     def prepare(self, cycle, ctx, model, effort, campaign_settings=None):
         self.prepare_calls += 1
@@ -24,7 +28,17 @@ class FakePlayer:
         task = {k: ctx[k] for k in ("benchmark", "suite", "task_id")}
         self.cycles[str(cycle)] = {"context": ctx, "task": task, "settings": campaign_settings or {"dev_seeds": list(range(51, 66)), "unseen_seeds": [66, 67], "heldout_count": 50},
                                    "handoff": {"fresh_agent_session_required": True}}
+        data = (Path(__file__).resolve().parents[1] / "acv/prompts/06-purposeful-interaction.md").read_bytes()
+        self._freeze_prompt(cycle, "06-purposeful-interaction", data)
         return self.cycles[str(cycle)]
+
+    def _freeze_prompt(self, cycle, prompt_id, data):
+        path = Path(cycle) / "coach/prompt.md"
+        path.parent.mkdir(parents=True, exist_ok=True);path.write_bytes(data)
+        self.prompts[str(cycle)] = {"id": prompt_id, "path": str(path), "sha256": hashlib.sha256(data).hexdigest()}
+
+    def ac_prompt(self, cycle):
+        return self.prompts[str(cycle)]
 
     def _result(self, cycle, role, value):
         data = self.cycles[str(cycle)];p = Path(data["context"]["run_root"]) / role
@@ -37,11 +51,13 @@ class FakePlayer:
     def reuse_baseline(self, original, cycle):
         self.cycles[str(cycle)] = self.cycles[str(original)]
         self.baselines[str(cycle)] = self.baselines.get(str(original), result(3))
+        prompt = self.ac_prompt(original)
+        self._freeze_prompt(cycle, prompt["id"], Path(prompt["path"]).read_bytes())
 
     def baseline(self, cycle): return self._result(cycle, "baseline", self.baselines.get(str(cycle), result(3)))
     def guided(self, cycle): return self._result(cycle, "guided", self.guided_results.get(str(cycle), result(3)))
     def validate_candidate(self, candidate):
-        if set(candidate["guidance"]) != {"strategic", "tactical"}: raise ValueError("guidance contract")
+        require_dispatchable_candidate(candidate)
     def stage(self, cycle, candidate, run_root):
         self.stage_calls += 1
         return {"fresh_agent_session_required": True, "run_root": str(run_root)}
@@ -60,7 +76,9 @@ class BranchLoopTests(unittest.TestCase):
     def response(self):
         state = self.store.baseline_ready("b1");r = state["rounds"][-1];req = load_ref(r["ac_request"])
         candidate = {"guidance": {"strategic": "Check assumptions", "tactical": "Discriminate outcomes"},
-                     "reconstruction": "fixture", "diagnosis": "fixture", "audit": "fixture", "predictions": []}
+                     "reconstruction": "fixture", "diagnosis": "fixture", "audit": "fixture", "predictions": [
+                         {"trigger": "task entry", "behavior": "prioritize unknowns", "evidence": "roadmap"},
+                         {"trigger": "uncertain result", "behavior": "discriminate outcomes", "evidence": "receipt"}]}
         if state["round"] > 1:
             candidate["revision"] = {"parent_candidate_sha256": req["parent_candidate_sha256"],
                 "failure_analysis": "Earlier skill did not change the useful decision", "changes": "Revise trigger",
@@ -142,6 +160,59 @@ class BranchLoopTests(unittest.TestCase):
         response = self.response();bad = copy.deepcopy(response);bad["request_id"] = "old"
         with self.assertRaises(ValueError): self.submit(bad)
         self.submit(response);self.submit(response);self.assertEqual(self.player.stage_calls, 1)
+
+    def test_incomplete_candidate_does_not_seal_or_advance_and_can_be_completed(self):
+        complete = self.response()
+        for missing in (("strategic",), ("tactical",), ("strategic", "tactical")):
+            with self.subTest(missing=missing):
+                response = copy.deepcopy(complete)
+                for slot in missing:
+                    response["candidate"]["guidance"][slot] = f"NO_SUPPORTED_{slot.upper()}_SKILL"
+                response["candidate"]["predictions"] = response["candidate"]["predictions"][:2 - len(missing)]
+                validate_candidate(response["candidate"])
+                with self.assertRaisesRegex(ValueError, "not ready for Player dispatch"):
+                    self.submit(response)
+                self.assertEqual(self.player.stage_calls, 0)
+                state = self.store.status("b1")
+                self.assertEqual((state["phase"], state["round"]), ("ac", 1))
+                self.assertFalse((self.store._folder("b1", 1) / "ac/candidate.json").exists())
+                self.assertFalse((self.root / "guided-1").exists())
+        self.assertEqual(self.submit(complete)["phase"], "guided")
+
+    def test_incomplete_marker_with_extra_predictions_is_rejected(self):
+        response = self.response()
+        response["candidate"]["guidance"]["strategic"] = "NO_SUPPORTED_STRATEGIC_SKILL"
+        with self.assertRaisesRegex(ValueError, "prediction"):
+            self.submit(response)
+        self.assertEqual(self.player.stage_calls, 0)
+        self.assertEqual(self.store.status("b1")["phase"], "ac")
+
+    def test_all_rounds_use_frozen_base_and_revision_prompts(self):
+        response = self.response()
+        first = load_ref(self.store.status("b1")["rounds"][0]["ac_request"])
+        self.assertEqual(first["base_prompt_id"], "06-purposeful-interaction")
+        self.submit(response)
+        # A new installation/default must not alter this branch's later prompts.
+        with patch("acv.loop.PACKAGE", self.root / "unavailable-new-installation"):
+            state = self.store.verify("b1")
+        second = load_ref(state["rounds"][1]["ac_request"])
+        self.assertEqual(second["base_prompt_id"], first["base_prompt_id"])
+        self.assertEqual([p["sha256"] for p in second["prompts"]], [p["sha256"] for p in first["prompts"]])
+
+    def test_frozen_source_prompt_tampering_is_rejected_before_ac_request(self):
+        prompt = self.player.ac_prompt(self.store._folder("b1", 1) / "cycle")
+        Path(prompt["path"]).write_text("changed source prompt")
+        with self.assertRaisesRegex(ValueError, "archived artifact changed"):
+            self.store.baseline_ready("b1")
+        self.assertEqual(self.store.status("b1")["phase"], "baseline")
+
+    def test_request_prompt_tampering_blocks_handoff(self):
+        response = self.response()
+        request = load_ref(self.store.status("b1")["rounds"][0]["ac_request"])
+        Path(request["prompts"][0]["path"]).write_text("changed request prompt")
+        with self.assertRaisesRegex(ValueError, "archived artifact changed"):
+            self.submit(response)
+        self.assertEqual(self.player.stage_calls, 0)
 
     def test_incomplete_guided_keeps_current_round_pending(self):
         self.submit();cycle = str(self.store._folder("b1", 1) / "cycle")

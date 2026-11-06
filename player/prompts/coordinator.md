@@ -3,7 +3,11 @@
 
 # Player overlay for the coordinator
 
-The coordinator guide above stands: initialisation, GPU ownership, budgets, seed partitions, skill-report validation, Stage 2 `run_validation.py`, the independent verifier, skill promotion and phase-3 reruns are official operations and stay as they are. This overlay changes how a Stage 1 worker is staged and what you check at hand-off.
+The coordinator guide above stands except for the explicit replacements below: initialisation, GPU ownership, seed partitions, skill-report validation, Stage 2 `run_validation.py`, the independent verifier, skill promotion and phase-3 reruns remain official operations. This overlay changes the initial training sequence, planning record, worker staging and hand-off checks.
+
+**Training sequence.** Override the instruction to stay on the first development seed until it succeeds. Every Player starts directly at `v00` and runs all development seeds for each version, through `v07` at most. These eight versions include the initial version; there is no decimal-version phase or unchanged-copy promotion. Keep the official per-mode limit and the successful-first-version one-variable ablation requirement within this version budget. Do not ask a worker to return to first-seed training.
+
+**Initial learning plan.** Before any `player probe` or `player run`, the worker saves its initial analysis and concise learning roadmap in `task_analysis.md`, using available evidence and marking unknowns. This replaces the Stage 0 order of exploring before saving that file. Preserve it as an initial snapshot; subsequent observations and material plan revisions belong in PRE-A/POST with evidence references. This is a prompt and record convention, not a new execution gate. No additional exploration quota is introduced: an exploration sub-budget applies only when actually assigned.
 
 **Staging a worker.** Use the Player command; it runs the official `dispatch.py worker` with its own `--append`, so the worker receives the official template plus the Player prompt in one file.
 

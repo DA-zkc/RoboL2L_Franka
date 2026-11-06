@@ -71,6 +71,9 @@ p.add_argument("--benchmark"); p.add_argument("--run-root"); p.add_argument("--o
 a = p.parse_args()
 out = pathlib.Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
 text = "OFFICIAL TEMPLATE " + a.role + "\n"
+if a.role == "worker":
+    text += "Keep the worker on the first seed in DEV_SEEDS until actual success.\n"
+    text += "Follow task exploration, then save task_analysis.md.\n"
 if a.append:
     text += pathlib.Path(a.append).read_text()
 (out / f"{a.role}_{a.suite}_{a.task_id}.txt").write_text(text)
@@ -134,6 +137,8 @@ class PlayerCase(unittest.TestCase):
         (scripts / "dispatch.py").write_text(FAKE_DISPATCH)
         for name in ("subagent-prompt.md", "verifier-prompt.md", "main-agent-prompt.md"):
             (self.aspire / ".claude/skills/iterative-debugging" / name).write_text("official " + name)
+        (self.aspire / ".claude/skills/iterative-debugging/main-agent-prompt.md").write_text(
+            "official main-agent-prompt.md\nKeep the worker on the first seed in DEV_SEEDS until actual success.\n")
         self.run_root = self.tmp / "run"
         self.run_root.mkdir()
         (self.run_root / "campaign.json").write_text(json.dumps(

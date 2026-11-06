@@ -1,4 +1,5 @@
 """P-AC-P contract tests using the collaborator's fake Player worker only."""
+import copy
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -7,6 +8,7 @@ from acv import campaign
 from acv.storage import read, seal
 from player import check, context
 from player.gate import record_post
+from player.versions import LEARNING_PROTOCOL
 from tests.player_helpers import PlayerCase
 
 
@@ -27,12 +29,9 @@ class CoachCycleTests(PlayerCase):
                               {"trigger": "uncertain result", "behavior": "diagnose", "evidence": "public receipt"}]}
         self.candidate_path.write_text(json.dumps(self.candidate))
 
-    def finish(self):
-        rel = self.program("v00.1_initial.py", "# PASS: 51,52,53,66,67\n# SOURCE_SOLUTION_MARKER")
-        self.pre_a("v00.1"); self.pre_b("v00.1", rel); self.launch("v00.1", rel); self.post("v00.1")
-        full = "code/v00_initial.py"
-        (self.task / full).write_bytes((self.task / rel).read_bytes())
-        self.pre_a("v00"); self.pre_b("v00", full); self.launch("v00", full); self.post("v00")
+    def finish(self, version="v00", targets="initial"):
+        full = self.program(f"{version}_initial.py", "# PASS: 51,52,53,66,67\n# SOURCE_SOLUTION_MARKER")
+        self.pre_a(version, targets=targets); self.pre_b(version, full); self.launch(version, full); self.post(version)
         (self.task / "fix_code.py").write_bytes((self.task / full).read_bytes())
         self.launch("unseen")
         record_post(self.ctx, self.ledger, "unseen", "none",
@@ -43,9 +42,12 @@ class CoachCycleTests(PlayerCase):
             "## " + title + "\n" + "This is a sufficiently detailed public reflection from an offline artificial fixture."
             for title in check.REFLECTION_SECTIONS))
 
-    def test_preserves_all_prompts_and_defaults_to_third(self):
-        self.assertEqual(len(list((campaign.PACKAGE / "prompts").glob("*.md"))), 5)
-        self.assertEqual(read(self.cycle / "protocol.json")["prompt"], "03-branch")
+    def test_preserves_prior_prompts_and_defaults_to_purposeful_interaction(self):
+        self.assertEqual({p.stem for p in (campaign.PACKAGE / "prompts").glob("*.md")},
+                         {"01-reflect", "02-prioritize", "03-branch", "04-gate", "05-budget", "06-purposeful-interaction"})
+        self.assertEqual(read(self.cycle / "protocol.json")["prompt"], "06-purposeful-interaction")
+        self.assertEqual(read(self.cycle / "protocol.json")["learning_protocol"], LEARNING_PROTOCOL)
+        self.assertEqual(read(self.cycle / "baseline-handoff.json")["learning_protocol"], LEARNING_PROTOCOL)
         self.assertEqual((self.cycle / "coach/prompt.md").read_bytes(), campaign.DEFAULT_PROMPT.read_bytes())
         package = Path(read(self.cycle / "baseline-handoff.json")["package"])
         self.assertIn("OFFICIAL TEMPLATE worker", package.read_text())
@@ -68,13 +70,14 @@ class CoachCycleTests(PlayerCase):
         self.assertEqual(read(self.guided / "campaign.json"), read(self.run_root / "campaign.json"))
         self.assertEqual(result["model_contract"], {"id": "gpt-6-astra", "reasoning_effort": "high"})
         self.assertFalse(result["actual_agent_session_verified"])
+        self.assertEqual(result["learning_protocol"], LEARNING_PROTOCOL)
 
     def test_learning_and_unseen_counts_are_separate(self):
         self.finish()
         result = campaign.summary(self.ctx)
-        self.assertEqual(result["learning_episode_results"], 4)
+        self.assertEqual(result["learning_episode_results"], 3)
         self.assertEqual(result["unseen_episode_results"], 2)
-        self.assertEqual(result["requested_version_episodes"], 6)
+        self.assertEqual(result["requested_version_episodes"], 5)
         self.assertEqual(result["missing_episode_results"], 0)
 
     def test_missing_post_or_final_records_cannot_feed_coach(self):
@@ -118,6 +121,70 @@ class CoachCycleTests(PlayerCase):
         with self.assertRaisesRegex(ValueError, "exactly two"):
             campaign.stage(self.cycle, self.candidate_path, self.guided)
         self.assertFalse(self.guided.exists())
+
+    def test_unsupported_skills_are_valid_findings_but_not_dispatchable(self):
+        self.finish()
+        for missing in (("strategic",), ("tactical",), ("strategic", "tactical")):
+            with self.subTest(missing=missing):
+                candidate = copy.deepcopy(self.candidate)
+                for slot in missing:
+                    candidate["guidance"][slot] = f"NO_SUPPORTED_{slot.upper()}_SKILL"
+                candidate["predictions"] = candidate["predictions"][:2 - len(missing)]
+                campaign.validate_candidate(candidate)
+                self.candidate_path.write_text(json.dumps(candidate))
+                with self.assertRaisesRegex(ValueError, "not ready for Player dispatch"):
+                    campaign.stage(self.cycle, self.candidate_path, self.guided)
+                self.assertFalse(self.guided.exists())
+                self.assertFalse((self.cycle / "coach/candidate.json").exists())
+                self.assertFalse((self.cycle / "guidance.md").exists())
+
+    def test_marker_with_invented_predictions_cannot_dispatch(self):
+        self.finish()
+        self.candidate["guidance"]["strategic"] = "NO_SUPPORTED_STRATEGIC_SKILL"
+        self.candidate_path.write_text(json.dumps(self.candidate))
+        with self.assertRaisesRegex(ValueError, "prediction"):
+            campaign.stage(self.cycle, self.candidate_path, self.guided)
+        self.assertFalse(self.guided.exists())
+        self.assertFalse((self.cycle / "coach/candidate.json").exists())
+
+    def test_frozen_prompt_remains_bound_and_detects_tampering(self):
+        from acv.player_adapter import PlayerAdapter
+        adapter = PlayerAdapter()
+        original = adapter.ac_prompt(self.cycle)
+        with patch.object(campaign, "DEFAULT_PROMPT_ID", "a-later-default"), patch.object(
+                campaign, "DEFAULT_PROMPT", self.tmp / "not-installed.md"):
+            self.assertEqual(adapter.ac_prompt(self.cycle), original)
+        (self.cycle / "coach/prompt.md").write_text("changed frozen prompt")
+        with self.assertRaisesRegex(ValueError, "AC prompt changed"):
+            adapter.ac_prompt(self.cycle)
+
+    def test_old_or_changed_learning_protocol_is_not_resumed(self):
+        protocol_path = self.cycle / "protocol.json"
+        original = protocol_path.read_bytes()
+        for value in (None, "old-first-seed-protocol"):
+            with self.subTest(protocol=value):
+                protocol = json.loads(original)
+                if value is None:
+                    protocol.pop("learning_protocol")
+                else:
+                    protocol["learning_protocol"] = value
+                protocol_path.write_text(json.dumps(protocol))
+                with self.assertRaisesRegex(ValueError, "incompatible Player learning protocol"):
+                    campaign.contract(self.cycle)
+        protocol_path.write_bytes(original)
+        handoff_path = self.cycle / "baseline-handoff.json"
+        handoff = read(handoff_path);handoff["learning_protocol"] = "different"
+        handoff_path.write_text(json.dumps(handoff))
+        with self.assertRaisesRegex(ValueError, "baseline handoff learning protocol"):
+            campaign.contract(self.cycle)
+
+    def test_guided_handoff_protocol_must_match(self):
+        self.finish();campaign.stage(self.cycle, self.candidate_path, self.guided)
+        path = self.cycle / "handoff.json"
+        handoff = read(path);handoff["learning_protocol"] = "different"
+        path.write_text(json.dumps(handoff))
+        with self.assertRaisesRegex(ValueError, "guided handoff learning protocol"):
+            campaign.report(self.cycle)
 
     def test_report_is_read_only_and_detects_guidance_tampering(self):
         self.finish(); result = campaign.stage(self.cycle, self.candidate_path, self.guided)

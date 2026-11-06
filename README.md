@@ -10,7 +10,7 @@ Player 继续使用官方 ASPIRE 的任务学习、程序执行和验证流程�
 
 一个 **T 是固定任务类型、目标和物品的 15-seed 任务族**，seed 仅带来小幅位姿变化。纯 P 只运行一次。AC₁产生经验；无改善时 AC₂读取上一轮 P+AC 日志、父版经验和原始基线作修订。每轮新 guided Player 都做同一个 T，并与同一个原始 P 比较。最多五轮；第五轮仍无改善丢弃分支、不入库，保留证据。
 
-V 按达到成功所需的学习迭代次数比较；双方预算耗尽仍未解出时看最后完整轮的成功率。严格改善才入库，相等也修订。中断或结果不完整保持待处理。
+V 按达到成功所需的学习迭代次数比较；当前每个实际执行并闭合的完整版本计一次，从 `v00` 计 1。双方预算耗尽仍未解出时看最后完整轮的成功率。严格改善才入库，相等也修订。中断或结果不完整保持待处理。
 
 每次入库原子创建 C 待办。C 根据新 admission、AC 库快照和上一版 Meta 进行版本化整理；发布后，TG 选择读取的 Meta 文档，沿原 TG 分支的“覆盖分析→任务提议→选择”三阶段决定停止或生成下一任务族。生成与真实环境注册完成后才准备下一次纯 P。C/TG 失败可恢复；Meta/选择理由不进入 Player 输入。
 
@@ -28,11 +28,14 @@ python -m acv loop --help
 
 - PRE 门要求记录齐全、程序 hash 匹配且静态检查通过，才允许启动官方 `cap-harness run-batch`。
 - POST 门要求上一轮完成结果复核，才允许继续下一版。
-- 保留官方 ASPIRE 的版本与开发/unseen 检查规则，任务结束后写任务反思。
+- 首次 `run` 或 `probe` 前在 `task_analysis.md` 保存初始分析与学习路线图，重大修订写入 PRE-A/POST 并引用证据；计划是记录约定，不新增执行门控或探索额度。
+- 直接从 `v00` 开始，至 `v07` 共八版，每版运行全部开发 seeds；取消首 seed 调试与复制晋升。保留 PRE/POST、unseen 检查及首版全部成功后的消融要求，任务结束后写任务反思。
 - `player_events.jsonl` 是带 hash 链的原始账本；`learning_journal.md`、`attempts.jsonl` 是派生视图，`task_reflection.md` 保存任务反思。
 - `player check --final` 审计程序、账本、结果、unseen 检查及最终材料；记录门控本身不证明经验有效。
 
 详细流程、版本规则、适用边界及命令见 [Player 设计说明](docs/player-design.md)。
+
+新账本和 attempts 使用 schema v2，标记完整开发轮学习协议。旧 schema v1 记录只读保留，不迁移、不续写；新 V 不按新规则重新计数旧实验，也不比较不同学习协议。
 
 ## 使用入口
 
@@ -59,7 +62,7 @@ python -m player --aspire-root /absolute/path/to/ASPIRE \
 
 `acv/` 冻结基线设置与源码/共享技能指纹，索引 Player 已完成的记录，准备独立 AC 的输入，再把候选中的 `guidance.strategic` 和 `guidance.tactical` 交给同配置的新 Player。
 
-五版 AC prompt 均保留，当前默认第三版。新 Player 不继承基线程序；两边仍使用相同的官方基础技能。候选重建、诊断、审计和预测不作为新 Player 的输入。
+原五版 AC prompt 均保留，当前默认新增的第六版 [Learning through purposeful interaction](acv/prompts/06-purposeful-interaction.md)，侧重任务级学习路线图及支持它的战术方法。同一分支后续修订使用冻结的 prompt。证据不足可声明某项经验不受支持；不完整经验不能派发、不消耗 guided 轮次。新 Player 不继承基线程序；两边仍使用相同的官方基础技能。候选重建、诊断、审计和预测不作为新 Player 的输入。
 
 原单轮入口仍只负责经验交接；新增 `acv loop` 提供 Naive V、A2A 五轮编排、AC 库、C/Meta 和 TG 三阶段交接。两类入口均使用现有宿主执行模型和仿真，不自动增加 Player 预算。报告区分学习结果与 unseen 结果，不把交接完成当作经验有效。完整操作见 [AC 框架说明](acv/README.md)。
 
@@ -73,10 +76,10 @@ python -m unittest discover -s tests -v
 
 ## 代码与历史
 
-- `player/`：唯一 P 实现，保留 zhenyi 的原始代码与 prompt。
-- `acv/`：AC 经验交接、五版 prompt 与不可变来源记录。
+- `player/`：基于 zhenyi Player 的唯一 P 实现，使用初始学习计划与从 `v00` 开始的完整开发轮协议。
+- `acv/`：AC 经验交接、第六版默认 prompt、原五版 prompt 与不可变来源记录。
 - `acv/loop.py`、`verifier.py`：A2A 状态机与 Naive V；`outer.py`：C/Meta/TG；`task_family.py`：15-seed 契约。
-- `acv/revision.md`：默认第三版 prompt 之外的同任务族修订协议；原五版 prompt 不变。
+- `acv/revision.md`：冻结的 base prompt 之外的同任务族修订协议；原五版 prompt 不变。
 - `docs/player-design.md`：Player 协议及使用说明。
 - `tests/`：Player 与 AC 的离线测试。
 

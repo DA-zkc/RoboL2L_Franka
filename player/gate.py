@@ -55,18 +55,8 @@ class GateRefused(Exception):
 
 def next_expected(attempts) -> str | None:
     """The one version that may start next. None once v00..v07 are used up."""
-    gates = [a for a in attempts.values() if a["kind"] == "gate" and a["started"]]
     fulls = [a for a in attempts.values() if a["kind"] == "full" and a["started"]]
-    if fulls:
-        return None if len(fulls) >= FULL_VERSION_LIMIT else f"v{len(fulls):02d}"
-    if gates and _passed(gates[-1]):
-        return "v00"
-    return f"v00.{len(gates) + 1}"
-
-
-def _passed(attempt) -> bool:
-    runs = [r for r in attempt["runs"] if r["end"]]
-    return bool(runs) and runs[-1]["end"]["outcome"]["all_success"]
+    return None if len(fulls) >= FULL_VERSION_LIMIT else f"v{len(fulls):02d}"
 
 
 def sequence_problems(attempts, version: Version) -> list[str]:
@@ -85,16 +75,8 @@ def sequence_problems(attempts, version: Version) -> list[str]:
     if expected is None:
         problems.append(f"the budget of {FULL_VERSION_LIMIT} versions (v00..v{FULL_VERSION_LIMIT - 1:02d}) is used up")
     elif version.name != expected:
-        why = {
-            "v00": "the last v00.n passed the first seed: freeze it as v00 (copy unchanged) and run all development seeds",
-        }.get(expected, "versions follow in order")
-        problems.append(f"{expected} is next, not {version.name} ({why})")
+        problems.append(f"{expected} is next, not {version.name} (versions follow in order)")
     return problems
-
-
-def _last_started_gate(attempts):
-    gates = [a for a in attempts.values() if a["kind"] == "gate" and a["started"]]
-    return gates[-1] if gates else None
 
 
 def _program_sha(attempt) -> str | None:
@@ -122,10 +104,6 @@ def pre_gate(ctx: TaskContext, events, version: Version, program: dict) -> list[
     elif a["pre_b"]["program"]["sha256"] != program["sha256"]:
         problems.append(f"PRE-B describes a different program than {program['path']} now contains; "
                         "re-issue `player pre-b` for the final code")
-    if version.name == "v00":
-        gate = _last_started_gate(attempts)
-        if gate is None or _program_sha(gate) != program["sha256"]:
-            problems.append("v00 must be byte-identical to the v00.n that passed the first seed")
     return problems
 
 
@@ -138,8 +116,8 @@ def record_pre_a(ctx: TaskContext, ledger: Ledger, version_name: str, targets: s
     problems = []
     if targets not in PRE_A_TARGETS:
         problems.append(f"--targets must be one of {list(PRE_A_TARGETS)}")
-    elif (targets == "initial") != (version.name in ("v00.1", "v00")):
-        problems.append("targets is 'initial' for v00.1 and v00 only; every other version targets a failure mode")
+    elif (targets == "initial") != (version.name == "v00"):
+        problems.append("targets is 'initial' for v00 only; every other version targets a failure mode")
     refs = []
     for item in based_on or []:
         try:
@@ -161,15 +139,10 @@ def record_pre_a(ctx: TaskContext, ledger: Ledger, version_name: str, targets: s
         found = sequence_problems(attempts, version)
         if found:
             raise GateRefused(found)
-        # v00 is the unchanged copy of the last v00.n, so it neither starts nor changes a line of attack;
-        # the next version is compared with the last real approach before it.
         earlier = [x for x in attempts.values() if x["started"] and x["pre_a"]
-                   and x["version"] not in (version.name, "v00")]
+                   and x["version"] != version.name]
         previous = earlier[-1]["pre_a"]["targets"] if earlier else None
-        if version.name == "v00":
-            data["relation"] = "promoted"
-        else:
-            data["relation"] = "first" if previous is None else ("same-class" if previous == targets else "new-class")
+        data["relation"] = "first" if previous is None else ("same-class" if previous == targets else "new-class")
 
     return ledger.append("pre_a", version.name, data, guard=guard)
 
@@ -395,6 +368,7 @@ def _lint_or_block(ctx: TaskContext, ledger: Ledger, version: Version | None, re
 def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel: str | None = None,
                 extra_args=(), timeout: float | None = None, dry_run: bool = False) -> int:
     """Pass both gates, then launch the official `cap-harness run-batch` and record what happened."""
+    ledger.require_writable()
     version = parse(version_name)
     profile = _profile(ctx)
     rel = UNSEEN_PROGRAM if version.is_unseen else task_relative(ctx.task_dir, program_rel or "")
@@ -407,8 +381,7 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
         if version.is_unseen and not (ctx.task_dir / rel).exists():
             raise GateRefused(f"{UNSEEN_PROGRAM} does not exist: copy the selected version to it unchanged") from None
         raise GateRefused(str(exc)) from None
-    seeds = ([ctx.first_seed] if version.is_gate else list(ctx.unseen_seeds) if version.is_unseen
-             else list(ctx.dev_seeds))
+    seeds = list(ctx.unseen_seeds if version.is_unseen else ctx.dev_seeds)
     where = layout(ctx.task_dir, version)
     argv = [str(ctx.aspire_root / profile["cap_harness"]), "run-batch",
             "--benchmark", ctx.benchmark, "--suite", ctx.suite, "--task-id", str(ctx.task_id),
@@ -426,7 +399,7 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
         return 0
 
     data = {
-        "phase": "unseen" if version.is_unseen else ("gate" if version.is_gate else "sweep"),
+        "phase": "unseen" if version.is_unseen else "sweep",
         "program": {"path": rel, "sha256": program["sha256"]}, "seeds": seeds, "seeds_arg": seeds_arg(seeds),
         "command": argv, "output_root": where["output_root"].relative_to(ctx.task_dir).as_posix(),
         "log_dir": where["log_dir"].relative_to(ctx.task_dir).as_posix(),
@@ -459,6 +432,7 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
 def run_probe(ctx: TaskContext, ledger: Ledger, program_rel: str, question: str, seed: int | None,
               extra_args=(), timeout: float | None = None) -> int:
     """An observation-only run: not a version, unlimited, but it declares its question and is logged."""
+    ledger.require_writable()
     profile = _profile(ctx)
     rel = task_relative(ctx.task_dir, program_rel)
     path = Path(rel)

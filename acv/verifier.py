@@ -1,11 +1,14 @@
 """Naive V: compare learning iterations within ONE frozen task, never across tasks."""
 from fractions import Fraction
 
+from player import SCHEMA_VERSION
+from player.versions import LEARNING_PROTOCOL
+
 
 def metrics(attempts, dev_seeds, full_version_limit=8):
-    """Consume audited Player attempts. v00 promotion is evaluation, not new code.
+    """Consume audited schema-v2 Player attempts, starting with a full v00 sweep.
 
-    Count each executed v00.n and v01..v07 once; omit unseen, probes, lint-only
+    Count each executed v00..v07 once; omit unseen, probes, lint-only
     records and void launches. A complete all-dev sweep establishes solve. The
     stock Player's eight-full-version budget is separate from the five AC rounds.
     """
@@ -14,9 +17,13 @@ def metrics(attempts, dev_seeds, full_version_limit=8):
         raise ValueError("development seeds must not be empty")
     iterations, solved_at, rows, fulls = 0, None, [], []
     for attempt in attempts:
+        if attempt.get("schema_version") != SCHEMA_VERSION:
+            raise ValueError("V requires schema-v2 Player records; legacy learning protocols cannot be re-counted")
         name = attempt["version"]
         if name == "unseen":
             continue
+        if attempt.get("kind") != "full":
+            raise ValueError("V requires the full-development-v2 learning protocol, without first-seed gates")
         runs = attempt.get("runs", [])
         executed = []
         for run in runs:
@@ -35,10 +42,8 @@ def metrics(attempts, dev_seeds, full_version_limit=8):
             if (outcome.get("missing_seeds") or outcome["seeds_total"] != len(seeds)
                     or len(per_seed) != len(seeds) or {x["seed"] for x in per_seed} != seeds):
                 raise ValueError("incomplete or duplicate seed results")
-            if attempt["kind"] == "full" and seeds != expected:
+            if seeds != expected:
                 raise ValueError("full sweep does not use the frozen development seeds")
-            if attempt["kind"] == "gate" and seeds != {dev_seeds[0]}:
-                raise ValueError("gate iteration does not use the first development seed")
             success = sum(x["task_success"] is True and x["program_ok"] is True for x in per_seed)
             executed.append((run, success, len(seeds)))
         if not executed:
@@ -46,16 +51,14 @@ def metrics(attempts, dev_seeds, full_version_limit=8):
         if len(executed) != 1 or attempt.get("status") != "closed":
             raise ValueError("repeated execution or missing POST")
         run, success, total = executed[0]
-        if name != "v00":
-            iterations += 1
-        if attempt["kind"] == "full":
-            fulls.append(name)
-            if fulls != [f"v{i:02d}" for i in range(len(fulls))]:
-                raise ValueError("full versions are not consecutive")
-            if not iterations:
-                raise ValueError("missing initial learning iterations")
-            if success == total and solved_at is None:
-                solved_at = iterations
+        iterations += 1
+        fulls.append(name)
+        if fulls != [f"v{i:02d}" for i in range(len(fulls))]:
+            raise ValueError("full versions are not consecutive")
+        if len(fulls) > full_version_limit:
+            raise ValueError("Player exceeded its frozen full-version budget")
+        if success == total and solved_at is None:
+            solved_at = iterations
         rows.append({"version": name, "kind": attempt["kind"], "iterations": iterations,
                      "successes": success, "trials": total})
     if not fulls:
@@ -64,7 +67,8 @@ def metrics(attempts, dev_seeds, full_version_limit=8):
     exhausted = solved_at is None and len(fulls) == full_version_limit
     if solved_at is None and not exhausted:
         raise ValueError("Player neither solved nor exhausted its frozen full-version budget")
-    return {"status": "solved" if solved_at is not None else "budget_exhausted",
+    return {"learning_protocol": LEARNING_PROTOCOL,
+            "status": "solved" if solved_at is not None else "budget_exhausted",
             "solve_iterations": solved_at, "learning_iterations": iterations,
             "full_versions": len(fulls), "full_version_limit": full_version_limit,
             "final_successes": last["successes"], "final_trials": last["trials"],
@@ -72,8 +76,10 @@ def metrics(attempts, dev_seeds, full_version_limit=8):
 
 
 def compare(baseline, guided):
-    """Strict gain admits; equality and regression request the next task/AC round."""
+    """Strict gain admits; equality and regression revise AC on the same task."""
     for value in (baseline, guided):
+        if value.get("learning_protocol") != LEARNING_PROTOCOL:
+            raise ValueError("incompatible learning protocol: V compares only full-development-v2 results")
         if value["status"] not in {"solved", "budget_exhausted"}:
             raise ValueError("nonterminal results cannot be compared")
         if value["status"] == "solved":
@@ -102,4 +108,4 @@ def compare(baseline, guided):
     return {"decision": "ACCEPT" if gain else "ADJUST", "improved": gain,
             "criterion": criterion, "baseline": baseline, "guided": guided,
             "reason": "Guided Player strictly improves." if gain else
-                      "Baseline Player is no worse; revise experience on a new similar task."}
+                      "Baseline Player is no worse; revise experience on the same frozen task family."}

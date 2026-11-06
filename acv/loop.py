@@ -48,11 +48,18 @@ def _put(path, value):
     return _write(path, _bytes(value))
 
 
-def load_ref(ref):
+def read_ref_bytes(ref):
     p = Path(ref["path"])
-    if p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest() != ref["sha256"]:
+    if p.is_symlink():
         raise ValueError("archived artifact changed: " + str(p))
-    return read_json(p)
+    data = p.read_bytes()
+    if hashlib.sha256(data).hexdigest() != ref["sha256"]:
+        raise ValueError("archived artifact changed: " + str(p))
+    return data
+
+
+def load_ref(ref):
+    return json.loads(read_ref_bytes(ref).decode("utf-8"))
 
 
 def archive_player(folder, result):
@@ -149,7 +156,10 @@ class BranchStore:
                     verify_manifest(r[key])
             for key in ("candidate", "ac_request", "verdict"):
                 if key in r:
-                    load_ref(r[key])
+                    value = load_ref(r[key])
+                    if key == "ac_request":
+                        for prompt in value["prompts"]:
+                            read_ref_bytes(prompt)
         if state.get("admission"):
             load_ref(state["admission"])
 
@@ -208,10 +218,17 @@ class BranchStore:
         branch = state["branch"]
         r = state["rounds"][-1]
         folder = self._folder(state["branch"], r["number"])
-        base_prompt = _write(folder / "ac/base-prompt.md", (PACKAGE / "prompts/03-branch.md").read_bytes())
-        revision_prompt = _write(folder / "ac/revision.md", (PACKAGE / "revision.md").read_bytes())
+        frozen_prompt = self.player.ac_prompt(folder / "cycle")
+        base_prompt = _write(folder / "ac/base-prompt.md", read_ref_bytes(frozen_prompt))
+        if r["number"] == 1:
+            revision_bytes = (PACKAGE / "revision.md").read_bytes()
+        else:
+            first_request = load_ref(state["rounds"][0]["ac_request"])
+            revision_bytes = read_ref_bytes(first_request["prompts"][1])
+        revision_prompt = _write(folder / "ac/revision.md", revision_bytes)
         request = {"schema_version": 1, "branch": branch, "round": r["number"],
                    "scheme": "A2A", "family": state["family"], "family_contract": state["family_ref"], "task": r["task"],
+                   "base_prompt_id": frozen_prompt["id"],
                    "prompts": [base_prompt, revision_prompt], "current_baseline": r["baseline"],
                    "prior_rounds": state["rounds"][:-1], "required_revision_evidence": []}
         if len(state["rounds"]) > 1:

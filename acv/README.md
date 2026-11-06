@@ -1,14 +1,14 @@
 # Assistant Coach: P → AC → P
 
-**1105 更新：** 本文下方说明保留的单轮接口。新的 `python -m acv loop` 在它外面增加 Naive V、最多五轮的同任务族 A2A 修订，以及持久 AC 库、C/Meta→TG 外循环，见 [1105 协议](../docs/1105-loop.md) 和 [交互看板](../dashboards/1105-loop.html)。原五版 prompt 与 Player 实现保持不变。
+本文说明保留的单轮接口。`python -m acv loop` 在它外面增加 Naive V、最多五轮的同任务族 A2A 修订，以及持久 AC 库、C/Meta→TG 外循环，见 [1105 协议及当前更新](../docs/1105-loop.md) 和 [交互看板](../dashboards/1105-loop.html)。当前默认新增第六版 AC prompt；原五份文件保留不变。Player 使用从 `v00` 开始的 schema v2 完整开发轮协议。
 
-这是合作者 `player/` 之外的经验交接层。Player 仍使用官方 ASPIRE worker 和原有 PRE-A → code → PRE-B → run → POST 门控、版本规则、unseen 检查与任务反思。此包通过现有接口使用 `player/`，不修改 Player 的执行协议。`player/` 是 main 中唯一的 P 实现。
+这是 `player/` 之外的经验交接层。Player 仍使用官方 ASPIRE worker 和 PRE-A → code → PRE-B → run → POST 门控、unseen 检查与任务反思；直接从 `v00` 到 `v07`，每版运行全部开发 seeds。此包通过 Player 现有接口交接，不代替其执行。`player/` 是 main 中唯一的 P 实现。
 
 一个循环由以下步骤组成：
 
 1. 冻结任务、campaign 设置、模型/推理深度声明、Player 与 ASPIRE 源码及共享技能指纹，用现有 `player.cli.stage_worker` 准备无 AC 的基线提示词。
 2. 调用方通过已有宿主启动一个新 Player 会话。完成后，`index` 调用原有 `player check --final` 对应的只读审计，索引账本、PRE/POST、结果、任务反思及所引用证据。
-3. 独立 Assistant Coach 读取索引和第三版 prompt，输出候选 JSON。它不执行机器人动作。
+3. 独立 Assistant Coach 读取索引和冻结的第六版 prompt，输出候选 JSON。它不执行机器人动作。
 4. `stage` 封存候选，只取 `guidance.strategic` 和 `guidance.tactical`，通过原有 `dispatch worker --note` 接口准备新 Player。
 5. 调用方使用相同模型和推理深度，在新的 Agent 会话执行第二个 Player；`report` 只读取结果。
 
@@ -16,9 +16,11 @@
 
 ## Prompt
 
-五份英文源 prompt 都保留在 `prompts/`；当前入口固定默认第三份 [`03-branch.md`](prompts/03-branch.md)，内容保持不变。其他四份仅保留为可审阅版本，不自动展开五组实验。第三份中的 V 是历史措辞，当前 P→AC→P 入口不实现该角色，也不据此声称经验已验证有效。
+当前入口默认使用 [`06-purposeful-interaction.md`](prompts/06-purposeful-interaction.md)：战略经验组织整个任务的学习，战术经验支持其中一个具体的信息获取问题。原 `01`–`05` 五份英文 prompt 保留原文，不自动展开多组实验。每次新实验封存 prompt ID、正文与 hash；同一 A2A 分支后续轮次继续读取该冻结副本，不随安装目录的默认版本变化。
 
-候选 JSON 必须含 `guidance`、`reconstruction`、`diagnosis`、`audit`、`predictions`。`guidance` 恰好包含两个非空字符串 `strategic` / `tactical`；`predictions` 恰好两项，每项含 `trigger` / `behavior` / `evidence`。重建、诊断、审计与原程序只供 AC/协调者使用，不复制到新 Player。JSON 结构检查不能判断自然语言是否泄露答案，调用方仍应审阅两段经验。
+候选 JSON 必须含 `guidance`、`reconstruction`、`diagnosis`、`audit`、`predictions`。`guidance` 恰好包含两个非空字符串 `strategic` / `tactical`。完整候选为每项经验提供一条含 `trigger` / `behavior` / `evidence` 的预测，共两条。证据不足时，可在对应位置使用 `NO_SUPPORTED_STRATEGIC_SKILL` 或 `NO_SUPPORTED_TACTICAL_SKILL`，解释限制并省略该项预测；这属于不完整经验，不可派发。不能为了满足完整性而编造经验或预测。
+
+`stage` / `submit-ac` 在创建 guided 工作区或封存正式候选前拒绝不完整经验，并明确提示经验未就绪。A2A 保持本轮 `phase=ac`，不消耗 guided 轮次、不占用正式候选路径；原始响应可继续审阅，补充充分证据后可在同一轮重新提交。重建、诊断、审计、预测与原程序只供 AC/协调者使用，不复制到新 Player。JSON 结构检查不能判断自然语言是否泄露答案，调用方仍应审阅两段经验。
 
 ## 使用
 
@@ -33,7 +35,7 @@ python -m acv --root /private/cycles/example freeze \
 
 `freeze` 返回已生成的基线 worker prompt 路径。使用已有宿主读取该文件，明确指定模型与推理深度，启动全新 Player 会话。此处只冻结宿主应遵守的模型契约，不冒称已经审计了实际模型、token 或会话身份。
 
-基线按上游协议结束后：
+基线按 Player 协议结束后：
 
 ```bash
 python -m acv --root /private/cycles/example index
@@ -63,6 +65,8 @@ python -m acv --root /private/cycles/example report
 ## 保存与失败处理
 
 候选、来源索引、两段经验和交接回执均封存，重复写入不同内容会被拒绝。只读报告不修改 Player 记录。初始化或 staging 失败时保留已写文件供检查，不删除用户目录、不自动重新派发或复验。先检查失败状态，再由调用方选择一个新的目标目录处理。
+
+新实验使用 schema v2 Player 账本；旧 schema v1 账本和冻结输入保留，只能读取，不用新版续跑或重新计算旧 V 结论。新 V 只接受完整开发轮协议，并拒绝跨协议比较。
 
 原始实验数据、部署配置、模型凭据、运行日志、生成看板及循环目录均不属于应提交的框架源文件。本包只发布 Python 代码、通用 prompt、文档与人工 fixture 测试。
 

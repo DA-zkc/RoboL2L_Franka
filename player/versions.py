@@ -1,9 +1,8 @@
 """Version names and closed vocabularies.
 
-Version names extend ASPIRE's own scheme (v00_initial.py, v01_<slug>.py, ...; eight in total,
-v00 included). While the first development seed is unsolved, iterations are v00.1, v00.2, ...
-The first of them that passes that seed is copied unchanged to v00 and run on every
-development seed. After that: v01 ... v07, no decimals.
+Every learning version follows ASPIRE's v00_initial.py, v01_<slug>.py scheme and
+runs all development seeds. Eight versions in total, including v00. Decimal names
+are accepted only when reading historical schema-1 records.
 """
 from __future__ import annotations
 
@@ -27,6 +26,7 @@ ROOT_CAUSES = FAILURE_MODES + ("none",)
 VERDICTS = ("hit", "miss", "inconclusive")
 
 FULL_VERSION_LIMIT = 8  # v00 .. v07
+LEARNING_PROTOCOL = "full-development-v2"
 UNSEEN = "unseen"
 UNSEEN_PROGRAM = "fix_code.py"
 
@@ -37,7 +37,7 @@ _FULL = re.compile(r"^v([0-9]{2})$")
 @dataclass(frozen=True)
 class Version:
     name: str
-    kind: str  # "gate" | "full" | "unseen"
+    kind: str  # "full" | "unseen"; "gate" only in historical records
     number: int
 
     @property
@@ -53,11 +53,11 @@ class Version:
         return self.kind == "unseen"
 
 
-def parse(name: str) -> Version:
+def parse(name: str, *, legacy: bool = False) -> Version:
     if name == UNSEEN:
         return Version(name, "unseen", 0)
     match = _GATE.match(name)
-    if match:
+    if match and legacy:
         return Version(name, "gate", int(match.group(1)))
     match = _FULL.match(name)
     if match:
@@ -68,8 +68,8 @@ def parse(name: str) -> Version:
             )
         return Version(name, "full", number)
     raise ValueError(
-        f"invalid version {name!r}: use v00.1, v00.2, ... while the first seed is unsolved, "
-        f"then v00, v01, ... v{FULL_VERSION_LIMIT - 1:02d}, or 'unseen'"
+        f"invalid version {name!r}: start with v00, then v01, ... v{FULL_VERSION_LIMIT - 1:02d}, "
+        "or 'unseen'; first-seed decimal versions are historical read-only records"
     )
 
 

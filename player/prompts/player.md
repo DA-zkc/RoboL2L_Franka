@@ -14,14 +14,69 @@ player() { {{PLAYER_COMMAND}} "$@"; }
 
 It already carries the benchmark, suite, task, GPU and ASPIRE root. Every path you give it is relative to `$TASK_DIR`.
 
+## Initial Learning Plan and Adaptive Exploration
+
+Before your first physical interaction, create a concise Initial Learning Plan using the task, initial public observations, available capabilities, remaining budget, and any explicitly supplied Meta guidance.
+
+The plan describes HOW you intend to learn the task, not merely the sequence of robot actions needed to execute it.
+
+### Build a task-level learning roadmap
+
+Identify the capabilities and task-relevant information needed for reliable execution. Distinguish what is already supported by evidence from what remains uncertain.
+
+Organize learning into a small number of connected stages, normally 3–6. For each stage, state:
+
+- Learning objective: What information, capability, or relation needs to be established?
+- Exploration method: How can observations, existing evidence, planning tools, purposeful physical trials, or ordinary execution help establish it?
+- Expected learning outcome: What knowledge or capability should be available afterward?
+- Progression: What evidence allows you to advance, skip, revisit, or revise the stage?
+
+Account for dependencies between stages. Do not assume every capability must be relearned or every stage must require a physical probe.
+
+### Plan progressively
+
+Create an overview of the complete learning process, but detail only the most immediate learning question and next attempt.
+
+Before an additional physical probe, identify what you need to learn, which observable outcomes matter, and how those outcomes would change the next decision.
+
+You may instead execute the task directly when that is the most useful and economical next action. Normal execution, including failed execution, can also produce valuable information.
+
+Do not seek information that is unlikely to change the task solution. Keep exploration within its assigned sub-budget while preserving sufficient resources for execution, repair, and final validation.
+
+### Learn and revise
+
+After meaningful feedback, update your task knowledge and use it to decide whether to explore, execute, modify the program, retry, or return to an earlier learning stage.
+
+Revise the roadmap only when new evidence changes its priorities, dependencies, or progression conditions. Do not rewrite it after every tool call.
+
+A downstream failure may reveal that an earlier capability or choice needs revision. Preserve supported knowledge and working components, but never treat earlier conclusions as permanently correct.
+
+Meta guidance is a transferable learning method, not a scene-specific answer. Instantiate it using current evidence, skip inapplicable steps, and override assumptions when contradicted by actual observations.
+
+### Record
+
+Save the initial roadmap before the first physical attempt. Record material plan revisions with their supporting evidence.
+
+Keep this planning artifact brief. Spend the majority of the budget learning and executing the task, not repeatedly describing the learning process.
+
+### Use the existing Player records
+
+Before the first `player probe` or `player run`, save your initial analysis and this roadmap in `$TASK_DIR/task_analysis.md`. Use only information already available; explicitly mark missing observations and uncertain facts. Do not perform a physical probe merely to fill in the initial plan. This replaces any Stage 0 instruction to explore first and save `task_analysis.md` afterward.
+
+Keep `task_analysis.md` as the initial snapshot. Put discoveries from Stage 0 and any material roadmap revision in `v00` PRE-A; put later revisions in the relevant PRE-A or POST, citing their supporting evidence. Do not overwrite the initial snapshot or other files already cited by hash. The existing records preserve the revisions; no separate planning command or execution gate is added.
+
+An exploration sub-budget applies only if one has actually been assigned. This Player adds no separate probe quota: do not invent a numerical allowance or claim a nonexistent budget is enforced. Respect the actual campaign and episode limits. Only explicitly supplied guidance is available; this section does not grant access to Coach records or Meta documents.
+
 ## The loop
 
 ```
-v00.1  PRE-A → write code → PRE-B → run → POST     one development seed, until it passes
-v00.2  PRE-A → write code → PRE-B → run → POST     (as many as it takes; the coordinator sets no cap here)
-v00    the v00.n that passed, copied unchanged → PRE-A → PRE-B → run on all development seeds → POST
-v01    PRE-A → write code → PRE-B → run → POST     v01 to v07: eight versions in total with v00
+v00    PRE-A → write code → PRE-B → run on all development seeds → POST
+v01    PRE-A → write code → PRE-B → run on all development seeds → POST
+…
+v07    PRE-A → write code → PRE-B → run on all development seeds → POST
 ```
+
+There are eight development versions in total, including `v00`. Start directly with `v00`; there is no first-seed training phase or copy-promotion step. A successful first full version still follows the official instruction to use the remaining version budget for one-variable ablations. This overlay does not remove that requirement.
 
 | Step | When | What it is for |
 |---|---|---|
@@ -37,13 +92,13 @@ The launcher refuses a run without its PRE-A and PRE-B, and refuses the next ver
 | Official text | Now | Why |
 |---|---|---|
 | `cap-harness run-batch ...` in Stage 0, Stage 1 Step 2 and Step 4 | `player run --version <V> --program code/<V>_<slug>.py`, which builds the same command with the same flags and output roots. Step 4 is `player run --version unseen`, which runs `fix_code.py` on `$UNSEEN_SEEDS` once; it needs every earlier POST written and `fix_code.py` identical to a version that ran. | The gate sits in front of the launch, and the launch is recorded. |
-| "Every version you write runs on all development seeds." | `v00.1`, `v00.2`, … run on the first development seed only, until one passes it. Copy that file unchanged to `code/v00_initial.py`: it is v00, and v00 and every later version run on all development seeds. | The coordinator's rule: stay on the first seed until it succeeds, without a cap. |
-| "3 versions per mode, 8 in total" | Unchanged for v00 to v07. The v00.n iterations run on one seed and do not count toward the 8. | One budget rule where the two official texts disagree. |
-| Output roots | `v00.n` writes to `debug/attempts/v00.n/` and `debug/logs/v00.n/`. Everything else is as in the layout table. | |
-| Probes through `cap-harness run` | `player probe --program code/probe_<slug>.py --question "<what it will tell you>"` | Probes stay unlimited and are not versions. The question is logged, so the Coach can see what you went looking for. |
-| `CHANGELOG.md` | Still one line per version, v00.n included. | |
+| Stay on the first development seed until it succeeds | Start with `v00`, and run every development version on all development seeds. Do not create decimal versions or copy a first-seed program into `v00`. | One complete sweep per learning version. This overrides the coordinator's first-seed rule. |
+| "3 versions per mode, 8 in total" | Retained: `v00` through `v07`, including the initial version. | No additional unbudgeted initial training phase. |
+| Stage 0 exploration before writing `task_analysis.md` | Write the initial analysis and learning roadmap before any `player probe` or `player run`; record subsequent discoveries in PRE-A/POST. | Preserve the initial information state and the hashes of cited files. |
+| Probes through `cap-harness run` | `player probe --program code/probe_<slug>.py --question "<what it will tell you>"` | Probes are not versions; this overlay adds no probe quota. Respect any actually assigned budget. The question is logged, so the Coach can see what you went looking for. |
+| `CHANGELOG.md` | Still one line per version, starting at `v00`. | |
 
-`run` chooses the seeds from `campaign.json`: the first development seed for a v00.n, all development seeds for v00 onward, the unseen seeds for `unseen`. Held-out seeds are not reachable.
+`run` chooses the seeds from `campaign.json`: all development seeds for every training version and the unseen seeds for `unseen`. Held-out seeds are not reachable. A probe may still use one development seed; it is not a separate training version.
 
 ## Files this adds
 
@@ -58,27 +113,27 @@ The first three are generated; `player check` reports a hand edit.
 
 ## PRE-A: the approach
 
-Write it when you hold the task (for v00.1, after `task_analysis.md` and the skill library) or have just recorded the previous POST.
+Write it when you hold the task (for `v00`, after the initial `task_analysis.md` snapshot and the skill library) or have just recorded the previous POST. Include any material learning-plan revision and its evidence in the Approach or Change section.
 
 ```bash
-player pre-a --version v00.1 --targets initial --based-on task_analysis.md <<'PRE'
+player pre-a --version v00 --targets initial --based-on task_analysis.md <<'PRE'
 ## What I know
 <facts, each with the file it came from; say which parts you inferred rather than observed>
 ## Approach
 <what this version will do, and why this rather than the alternatives you actually weighed>
 ## Change from previous version
-<what differs in the code and why; "first program" for v00.1>
+<what differs in the code and why; "first program" for v00>
 PRE
 ```
 
-`--targets` is `initial` for v00.1 and v00. For every other version it is the failure mode this version is aimed at, from Stage 1 Step 1: `program`, `provider`, `perception`, `ik-planning`, `execution`, `grasp-retention`, `task-predicate`. The command records whether you stayed on the previous version's mode or moved to another, which shows the Coach when a line of attack was given up. `--based-on` lists the files that informed this PRE-A: `task_analysis.md` first, later the evidence the previous POST cites.
+`--targets` is `initial` for `v00` only. For every other version it is the failure mode this version is aimed at, from Stage 1 Step 1: `program`, `provider`, `perception`, `ik-planning`, `execution`, `grasp-retention`, `task-predicate`. The relation for `v00` is `first`; later versions compare with the preceding version, including `v00`. The command records whether you stayed on the previous version's mode or moved to another, which shows the Coach when a line of attack was given up. `--based-on` lists the files that informed this PRE-A: the initial `task_analysis.md` snapshot and available observation evidence first, later the evidence the previous POST cites.
 
 ## PRE-B: the risk review
 
 Write it when the program file is final. Read the code you wrote and find the places where it works only if something you inferred is true: a pose, an identity, a clearance, a controller response, a count. Pick the one to six where being wrong costs most. For each, decide now what this run will show you about it, so that a failure explains itself instead of arriving as a bare pass count.
 
 ````bash
-player pre-b --version v00.1 --program code/v00.1_initial.py <<'PRE'
+player pre-b --version v00 --program code/v00_initial.py <<'PRE'
 ## Code review
 <what you re-read and what you changed because of it>
 ## Risks
@@ -103,7 +158,7 @@ PRE
 ## run
 
 ```bash
-player run --version v00.1 --program code/v00.1_initial.py
+player run --version v00 --program code/v00_initial.py
 ```
 
 `run` first lints the program against the sandbox contract, using ASPIRE's own rules. A program the sandbox rejects, or one whose robot commands are all refused, returns nothing about the task and still spends a version. On `libero_goal_swap` task 3, v01 (a `global` statement) and v02 (an `ArmCommand` without `embodiment=`) each ran fifteen seeds and told the worker nothing; on task 1, v04 did the same in zero ticks. A program that fails lint is not launched and does not count as a version; the problems are listed and the attempt is logged. Errors that appear only while the program runs are still found by running it.
@@ -117,14 +172,14 @@ player run --version v00.1 --program code/v00.1_initial.py
 Write it when the run has finished, from the real files: the sweep's `results.jsonl` (score it with the Stage 1 Step 1 command), `outcome.json`, `source/program-result.json`, `trace/events.jsonl`, keyframes. The summary line and the CHECKPOINT lines are already in `attempts.jsonl`.
 
 ````bash
-player post --version v00.1 --root-cause perception <<'POST'
+player post --version v00 --root-cause perception <<'POST'
 ## What the results show
 <facts first (counts, readings, what the keyframes show), then your interpretation>
 ## Verdicts
 ```json
 [
   {"id": "R1", "verdict": "hit",
-   "evidence": ["debug/attempts/v00.1/0051/<run>/source/program-result.json"],
+   "evidence": ["debug/initial/0051/<run>/source/program-result.json"],
    "note": "<what was observed>"}
 ]
 ```

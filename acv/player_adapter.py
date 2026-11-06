@@ -1,4 +1,4 @@
-"""Use zhenyi's unchanged Player and the existing single-cycle AC staging API."""
+"""Use the Player and the single-cycle AC staging API."""
 from pathlib import Path
 
 from player import context
@@ -10,6 +10,12 @@ from .verifier import metrics
 
 
 class PlayerAdapter:
+    def ac_prompt(self, cycle):
+        """Read this cycle's frozen prompt, not the installation's latest default."""
+        data, _ = campaign.contract(cycle)
+        return {"id": data["prompt"], "path": str(Path(cycle) / "coach/prompt.md"),
+                "sha256": data["prompt_sha256"]}
+
     def reuse_baseline(self, original, cycle):
         """Fork only the AC staging contract, never launch or restage baseline P."""
         original, cycle = Path(original), Path(cycle)
@@ -73,4 +79,4 @@ class PlayerAdapter:
         return {"history": history, "metrics": value}
 
     def validate_candidate(self, candidate):
-        campaign.validate_candidate(candidate)
+        campaign.require_dispatchable_candidate(candidate)

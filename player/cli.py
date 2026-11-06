@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import check, context, lint
 from .gate import GateRefused, record_post, record_pre_a, record_pre_b, run_probe, run_version
-from .journal import Ledger, LedgerError
+from .journal import Ledger
 from .versions import PRE_A_TARGETS, ROOT_CAUSES
 
 PACKAGE = Path(__file__).resolve().parent
@@ -198,7 +198,7 @@ def main(argv=None) -> int:
         for problem in exc.problems:
             print(f"  - {problem}", file=sys.stderr)
         return 2
-    except (CliError, LedgerError, context.ContextError, subprocess.CalledProcessError) as exc:
+    except (CliError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"player: {exc}", file=sys.stderr)
         return 2
 
