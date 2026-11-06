@@ -7,7 +7,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from player import cli, lint, records
+from player import cli, context, lint, records
 from player.journal import LedgerError, assemble, canonical, digest, file_ref, render_attempts, render_journal
 from player.versions import parse
 from tests.player_helpers import PRE_A, PlayerCase, pre_b_text, risks_json
@@ -328,13 +328,40 @@ class CommandLine(PlayerCase):
 
 
 class PromptStaging(PlayerCase):
-    def test_worker_prompt_is_the_official_template_plus_the_player_prompt(self):
+    def test_coordinator_then_worker_freezes_new_campaign_once(self):
+        root = self.tmp / "coordinator-first"
+        root.mkdir()
+        (root / "campaign.json").write_bytes((self.run_root / "campaign.json").read_bytes())
+        cli.stage_coordinator(self.aspire, root)
+        ctx = context.build(aspire_root=self.aspire, run_root=root, **self.ctx.meta, gpu="0")
+        prompt = cli.stage_worker(ctx, "worker").read_text()
+        self.assertIn("SKILL_LIBRARY_SHA: e3b0c44298fc1c14", prompt)
+
+    def test_historical_template_and_library_content_never_enters_default_prompt(self):
+        workflow = cli.workflow(self.aspire)
+        marker = "HISTORICAL_EXPERIENCE_PAYLOAD"
+        (workflow / "subagent-prompt.md").write_text(marker)
+        (workflow / "skills").mkdir(exist_ok=True)
+        (workflow / "skills/grasp.md").write_text(marker)
+        with (workflow / "scripts/dispatch.py").open("a") as handle:
+            handle.write("\n# " + marker + "\n")
+        text = cli.stage_worker(self.ctx, "worker").read_text()
+        self.assertNotIn(marker, text)
+        self.assertNotIn("skills/grasp.md", text)
+        self.assertNotIn("scripts/campaign.py", text)
+        self.assertNotIn("{{", text)
+        self.assertIn("one-variable ablations", text)
+
+    def test_worker_prompt_is_neutral_and_contains_the_player_protocol(self):
         code, = [cli.main(["--aspire-root", str(self.aspire), "--run-root", str(self.run_root),
                            "--benchmark", "libero-pro", "--suite", "libero_goal_swap", "--task-id", "3",
                            "--gpu", "0", "dispatch", "worker"])]
         self.assertEqual(code, 0)
         text = (self.run_root / "player-prompts/worker_libero_goal_swap_3.txt").read_text()
-        self.assertTrue(text.startswith("OFFICIAL TEMPLATE worker"))
+        self.assertTrue(text.startswith("# RoboL2L Player assignment"))
+        self.assertNotIn("OFFICIAL TEMPLATE", text)
+        self.assertIn("SKILL_LIBRARY_DIR:", text)
+        self.assertIn("one-variable ablations", text)
         self.assertIn("pre-a --version", text)
         self.assertNotIn("{{PLAYER_COMMAND}}", text)
         self.assertIn("--task-id 3 --gpu 0", text)
@@ -387,7 +414,8 @@ class PromptStaging(PlayerCase):
     def test_coordinator_overlay(self):
         cli.main(["--aspire-root", str(self.aspire), "--run-root", str(self.run_root), "coordinator"])
         text = (self.run_root / "player-prompts/coordinator.txt").read_text()
-        self.assertTrue(text.startswith("official main-agent-prompt.md"))
+        self.assertTrue(text.startswith("# RoboL2L experiment coordinator"))
+        self.assertNotIn("official main-agent-prompt.md", text)
         self.assertNotIn("{{PLAYER_COMMAND}}", text)
         self.assertIn("RUN_ROOT:", text)
         overlay = text.split("# Player overlay for the coordinator", 1)[1]
@@ -402,8 +430,9 @@ class PromptStaging(PlayerCase):
         import re
         prompts = Path(cli.PACKAGE, "prompts")
         self.assertEqual(sorted(p.name for p in prompts.iterdir() if p.is_file()),
-                         ["coordinator.md", "player.md", "reflection.md"])
-        known = {"pre-a", "pre-b", "run", "post", "probe", "check", "summary", "lint", "dispatch", "coordinator"}
+                         ["api-contract.md", "artifact-contract.md", "coordinator-base.md", "coordinator.md",
+                          "player.md", "reflection.md", "worker-base.md"])
+        known = {"pre-a", "pre-b", "run", "post", "probe", "check", "summary", "lint", "dispatch", "coordinator", "skills-check"}
         for path in prompts.glob("*.md"):
             text = path.read_text()
             self.assertFalse(re.search(r"[\u4e00-\u9fff]", text), path.name)

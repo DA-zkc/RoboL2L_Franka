@@ -2,11 +2,11 @@
 
 本文说明保留的单轮接口。`python -m acv loop` 在它外面增加 Naive V、最多五轮的同任务族 A2A 修订，以及持久 AC 库、C/Meta→TG 外循环，见 [1105 协议及当前更新](../docs/1105-loop.md) 和 [交互看板](../dashboards/1105-loop.html)。当前默认新增第六版 AC prompt；原五份文件保留不变。Player 使用从 `v00` 开始的 schema v2 完整开发轮协议。
 
-这是 `player/` 之外的经验交接层。Player 仍使用官方 ASPIRE worker 和 PRE-A → code → PRE-B → run → POST 门控、unseen 检查与任务反思；直接从 `v00` 到 `v07`，每版运行全部开发 seeds。此包通过 Player 现有接口交接，不代替其执行。`player/` 是 main 中唯一的 P 实现。
+这是 `player/` 之外的经验交接层。Player 使用 RoboL2L 中性 worker prompt、ASPIRE 公开执行工具及 PRE-A → code → PRE-B → run → POST 门控、unseen 检查与任务反思；直接从 `v00` 到 `v07`，每版运行全部开发 seeds。此包通过 Player 现有接口交接，不代替其执行。`player/` 是 main 中唯一的 P 实现。
 
 一个循环由以下步骤组成：
 
-1. 冻结任务、campaign 设置、模型/推理深度声明、Player 与 ASPIRE 源码及共享技能指纹，用现有 `player.cli.stage_worker` 准备无 AC 的基线提示词。
+1. 冻结任务、campaign 设置、模型/推理深度声明、Player 与 ASPIRE 源码及选定技能快照指纹，用 `player.cli.stage_worker` 准备无 AC 的基线提示词。
 2. 调用方通过已有宿主启动一个新 Player 会话。完成后，`index` 调用原有 `player check --final` 对应的只读审计，索引账本、PRE/POST、结果、任务反思及所引用证据。
 3. 独立 Assistant Coach 读取索引和冻结的第六版 prompt，输出候选 JSON。它不执行机器人动作。
 4. `stage` 封存候选，只取 `guidance.strategic` 和 `guidance.tactical`，通过原有 `dispatch worker --note` 接口准备新 Player。
@@ -52,7 +52,11 @@ python -m acv --root /private/cycles/example stage \
 
 新 campaign 路径必须不存在，并与基线、AC 私有目录分离。框架仅写入相同的 campaign 设置、该任务的声明、空白代码目录和两段经验，然后调用上游 prompt staging；不复制基线程序、任务分析、调试记录或技能提案。需要变更 GPU 时可显式加 `--gpu`，其余任务/seed 设置和模型契约保持一致。
 
-Player 会继续读取上游原本提供的共享机器人技能。因此“只新增经验”指两边使用相同的既有基础能力，第二个 Player 不继承第一个 Player 的任务程序；不宣称它完全没有上游技能。循环期间应冻结共享技能库与源码：若基线后发生技能晋升、源码修改，交接将拒绝，避免把额外变化混入 AC 效果。
+所有新实验默认空经验库：`campaign.json` 的 `prior_skill_library` 缺省或为 `null` 均不读取上游历史技能。显式填写绝对目录才加载旧经验，并在准备阶段冻结 Markdown 文件到 `player-inputs/skills`；manifest 记录模式、来源配置、文件 hash 和报告用库 hash。guided 从 baseline 冻结快照复制，不重新读取来源目录，也不继承 baseline 或前轮 guided 新写的技能提案。源码或冻结快照变化会拒绝交接；未选中的旧库及显式来源的后续变化不影响已冻结实验。
+
+worker/coordinator 使用本项目中性基础模板，避免上游模板及 dispatcher 将历史经验再次注入。公开 API 和底层感知、规划、执行工具保留。空库仍须提交 `skill_report.json`：`consulted` 和 `proposed_edits` 为空，允许记录本次有证据支持的 `proposed_new`，但不自动晋升。`player skills-check` 和最终审计验证报告与当前快照一致。
+
+外层 loop 默认五轮上限且改善即停。使用 `loop init --fixed-rounds 3` 可固定完整三轮：各轮仍单独与原 baseline 比较，前两轮不入库，最后从严格改善者中选最佳。解出优于耗尽；都解出取更少首次达标迭代，都耗尽取更高最终开发成功率，完全相同取较早轮。结果保留 `best_round` 及全部轮次，最终 admission 引用获选轮，不用最后一轮代替它。
 
 `stage` 返回新的 worker prompt 路径及同一模型契约。调用方负责用**另一全新 Agent 会话**执行，不得 resume 基线会话。框架不创建模型会话，也不声称做到了 OS 级隔离。
 
@@ -66,7 +70,7 @@ python -m acv --root /private/cycles/example report
 
 候选、来源索引、两段经验和交接回执均封存，重复写入不同内容会被拒绝。只读报告不修改 Player 记录。初始化或 staging 失败时保留已写文件供检查，不删除用户目录、不自动重新派发或复验。先检查失败状态，再由调用方选择一个新的目标目录处理。
 
-新实验使用 schema v2 Player 账本；旧 schema v1 账本和冻结输入保留，只能读取，不用新版续跑或重新计算旧 V 结论。新 V 只接受完整开发轮协议，并拒绝跨协议比较。
+新实验使用 schema v2 Player 账本；旧 schema v1 账本和冻结输入保留，只能读取，不用新版续跑或重新计算旧 V 结论。没有技能输入 manifest 的历史运行同样只读，不自动补写为空库；续跑须使用其冻结版本。新 V 只接受完整开发轮协议，并拒绝跨协议比较。
 
 原始实验数据、部署配置、模型凭据、运行日志、生成看板及循环目录均不属于应提交的框架源文件。本包只发布 Python 代码、通用 prompt、文档与人工 fixture 测试。
 

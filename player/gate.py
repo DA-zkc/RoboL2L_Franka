@@ -21,7 +21,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from . import lint, records
+from . import lint, records, skill_library
 from .context import TaskContext, seeds_arg
 from .journal import Ledger, LedgerError, assemble, file_ref, sha256_file, task_relative
 from .versions import (FAILURE_MODES, FULL_VERSION_LIMIT, PRE_A_TARGETS, UNSEEN, UNSEEN_PROGRAM,
@@ -110,6 +110,8 @@ def pre_gate(ctx: TaskContext, events, version: Version, program: dict) -> list[
 # ------------------------------------------------------------------ PRE-A / PRE-B / POST
 
 def record_pre_a(ctx: TaskContext, ledger: Ledger, version_name: str, targets: str, based_on, text: str) -> dict:
+    ledger.require_writable()
+    skill_library.require_writable(ctx)
     version = parse(version_name)
     if version.is_unseen:
         raise GateRefused("the unseen check takes no PRE-A")
@@ -148,6 +150,8 @@ def record_pre_a(ctx: TaskContext, ledger: Ledger, version_name: str, targets: s
 
 
 def record_pre_b(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel: str, text: str) -> dict:
+    ledger.require_writable()
+    skill_library.require_writable(ctx)
     version = parse(version_name)
     if version.is_unseen:
         raise GateRefused("the unseen check takes no PRE-B")
@@ -185,6 +189,8 @@ def record_pre_b(ctx: TaskContext, ledger: Ledger, version_name: str, program_re
 
 def record_post(ctx: TaskContext, ledger: Ledger, version_name: str, root_cause: str, text: str,
                 interrupted: bool = False) -> dict:
+    ledger.require_writable()
+    skill_library.require_writable(ctx)
     version = parse(version_name)
     events = ledger.read()
     attempt = assemble(events).get(version.name)
@@ -369,6 +375,7 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
                 extra_args=(), timeout: float | None = None, dry_run: bool = False) -> int:
     """Pass both gates, then launch the official `cap-harness run-batch` and record what happened."""
     ledger.require_writable()
+    skill_library.require_writable(ctx)
     version = parse(version_name)
     profile = _profile(ctx)
     rel = UNSEEN_PROGRAM if version.is_unseen else task_relative(ctx.task_dir, program_rel or "")
@@ -433,6 +440,7 @@ def run_probe(ctx: TaskContext, ledger: Ledger, program_rel: str, question: str,
               extra_args=(), timeout: float | None = None) -> int:
     """An observation-only run: not a version, unlimited, but it declares its question and is logged."""
     ledger.require_writable()
+    skill_library.require_writable(ctx)
     profile = _profile(ctx)
     rel = task_relative(ctx.task_dir, program_rel)
     path = Path(rel)

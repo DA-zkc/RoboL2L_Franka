@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from . import records
+from . import records, skill_library
 from .context import TaskContext
 from .journal import Ledger, LedgerError, assemble, probes, sha256_file
 from .versions import FULL_VERSION_LIMIT
@@ -131,6 +131,16 @@ def audit(ctx: TaskContext, ledger: Ledger, final: bool = False) -> tuple[list[s
 
     if final:
         problems += _final_problems(ctx, attempts)
+    # A missing manifest on an older ledger remains a read-only historical audit.
+    # New mutation entrypoints refuse to resume it; new AC handoffs require a
+    # manifest explicitly. Never create one during inspection.
+    if skill_library.manifest_path(ctx).exists() or skill_library.manifest_path(ctx).is_symlink():
+        try:
+            skill_library.load(ctx)
+            if final and (task / "skill_report.json").is_file():
+                problems += skill_library.validate_report(ctx, task / "skill_report.json")
+        except (ValueError, OSError) as exc:
+            problems.append("skill inputs: " + str(exc))
     return problems, warnings
 
 

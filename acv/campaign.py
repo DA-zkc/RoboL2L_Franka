@@ -6,7 +6,7 @@ simulation, held-out validation, skill verification, or automatic retries.
 import argparse
 from pathlib import Path
 
-from player import check, context
+from player import check, context, skill_library
 from player.cli import stage_worker, workflow
 from player.journal import Ledger, assemble, file_ref, probes
 from player.versions import LEARNING_PROTOCOL
@@ -25,15 +25,18 @@ def describe(ctx):
 
 
 def sources(ctx):
-    """Detect changes to the Player, ASPIRE runtime, workflow and shared skills."""
+    """Freeze code and selected inputs, never an unselected historical skill library."""
     player_root = Path(check.__file__).parent
     result = {}
     for label, root, suffixes in [("player", player_root, {".py", ".md"}),
                                   ("aspire_workflow", workflow(ctx.aspire_root), {".py", ".md"}),
                                   ("aspire_runtime", ctx.aspire_root / "src/cap_harness", {".py"})]:
         for p in sorted(root.rglob("*")):
+            if label == "aspire_workflow" and "skills" in p.relative_to(root).parts:
+                continue
             if p.is_file() and p.suffix in suffixes:
                 result[label + "/" + p.relative_to(root).as_posix()] = sha256_file(p)
+    result["prior_skills/manifest"] = skill_library.fingerprint(ctx)
     return result
 
 
@@ -53,14 +56,16 @@ def freeze(root, ctx, model, effort):
     tasks = [t for t in read(task_list) if all(t.get(k) == v for k, v in ctx.meta.items())] if task_list.exists() else [ctx.meta]
     if len(tasks) != 1:
         raise ValueError("campaign task list must identify this task exactly once")
+    if not (root / "protocol.json").exists():
+        fresh_task(ctx)
+    skill_library.prepare(ctx)
     value = {"schema_version": 1, "learning_protocol": LEARNING_PROTOCOL,
              "flow": ["P", "AC", "P"], "player": describe(ctx),
              "campaign": context.read_campaign(ctx.run_root), "tasks": tasks,
              "model_contract": {"id": model, "reasoning_effort": effort},
              "sources": sources(ctx), "prompt": DEFAULT_PROMPT_ID,
+             "skill_library_sha256": skill_library.fingerprint(ctx),
              "prompt_sha256": sha256_file(DEFAULT_PROMPT), "automatic_execution": False}
-    if not (root / "protocol.json").exists():
-        fresh_task(ctx)
     seal(root / "protocol.json", value)
     seal_bytes(root / "coach/prompt.md", DEFAULT_PROMPT.read_bytes())
     receipt = root / "baseline-handoff.json"
@@ -68,6 +73,7 @@ def freeze(root, ctx, model, effort):
         package = stage_worker(ctx, "worker")
         seal(receipt, {"package": str(package), "package_sha256": sha256_file(package),
                        "model_contract": value["model_contract"], "learning_protocol": LEARNING_PROTOCOL,
+                       "skill_library_sha256": value["skill_library_sha256"],
                        "fresh_agent_session_required": True})
     handoff = read(receipt)
     if sha256_file(handoff["package"]) != handoff["package_sha256"]:
@@ -85,6 +91,9 @@ def contract(root):
     baseline_handoff = read(root / "baseline-handoff.json")
     if baseline_handoff.get("learning_protocol") != data["learning_protocol"]:
         raise ValueError("baseline handoff learning protocol differs from the frozen cycle")
+    if (data.get("skill_library_sha256") != skill_library.fingerprint(ctx) or
+            baseline_handoff.get("skill_library_sha256") != data["skill_library_sha256"]):
+        raise ValueError("baseline frozen skill inputs differ from the cycle")
     if sha256_file(baseline_handoff["package"]) != baseline_handoff["package_sha256"]:
         raise ValueError("baseline staged prompt changed")
     if sha256_file(root / "coach/prompt.md") != data["prompt_sha256"]:
@@ -201,12 +210,14 @@ def stage(root, candidate_path, run_root, gpu=None):
     seal(root / "lineage.json", {"history_sha256": digest(canonical(history)),
           "candidate_sha256": digest(canonical(candidate)), "guidance_sha256": digest(text.encode()),
           "prompt_sha256": data["prompt_sha256"], "guided_run_root": str(run_root),
+          "skill_library_sha256": data["skill_library_sha256"],
           "model_contract": data["model_contract"], "source_programs_copied": False})
     run_root.mkdir(parents=True, exist_ok=False)
     seal(run_root / "campaign.json", data["campaign"])
     seal(run_root / "tasks.json", data["tasks"])
     ctx = context.build(**{**data["player"], "run_root": run_root,
                            "gpu": baseline.gpu if gpu is None else gpu})
+    skill_library.prepare(ctx, inherit_from=baseline)
     ctx.task_dir.mkdir(parents=True)
     (ctx.task_dir / "code").mkdir()
     note = ctx.task_dir / "meta_guidance.md"
@@ -215,6 +226,7 @@ def stage(root, candidate_path, run_root, gpu=None):
     package = stage_worker(ctx, "worker", note)
     result = {"player": describe(ctx), "package": str(package), "package_sha256": sha256_file(package),
               "model_contract": data["model_contract"], "learning_protocol": data["learning_protocol"],
+              "skill_library_sha256": data["skill_library_sha256"],
               "fresh_agent_session_required": True,
               "actual_agent_session_verified": False}
     seal(root / "handoff.json", result)
@@ -234,6 +246,10 @@ def report(root):
             raise ValueError("guided handoff learning protocol differs from the frozen cycle")
         ctx = context.build(**handoff["player"])
         lineage = read(root / "lineage.json")
+        if (skill_library.fingerprint(ctx) != data["skill_library_sha256"] or
+                handoff.get("skill_library_sha256") != data["skill_library_sha256"] or
+                lineage.get("skill_library_sha256") != data["skill_library_sha256"]):
+            raise ValueError("guided frozen skill inputs differ from the baseline")
         if (sha256_file(handoff["package"]) != handoff["package_sha256"] or
                 sha256_file(ctx.task_dir / "meta_guidance.md") != lineage["guidance_sha256"] or
                 context.read_campaign(ctx.run_root) != data["campaign"]):

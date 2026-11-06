@@ -1,7 +1,7 @@
 """Use the Player and the single-cycle AC staging API."""
 from pathlib import Path
 
-from player import context
+from player import context, skill_library
 from player.journal import Ledger, assemble
 
 from . import campaign
@@ -70,6 +70,8 @@ class PlayerAdapter:
             raise ValueError("guided Player task/runtime differs from baseline")
         if handoff["model_contract"] != data["model_contract"]:
             raise ValueError("guided model contract differs")
+        if skill_library.fingerprint(ctx) != data["skill_library_sha256"]:
+            raise ValueError("guided prior skills differ from the frozen baseline")
         if digest(canonical(read(cycle / "coach/candidate.json"))) != lineage["candidate_sha256"]:
             raise ValueError("candidate changed after guided handoff")
         if sha256_file(cycle / "guidance.md") != lineage["guidance_sha256"]:

@@ -237,3 +237,202 @@ class BranchLoopTests(unittest.TestCase):
         self.assertTrue((dest / "artifacts/round-01/verdict.json").exists())
         self.assertTrue((dest / "path-map.json").exists())
         with self.assertRaises(ValueError): self.store.export("b1", dest)
+
+
+class FixedRoundLoopTests(unittest.TestCase):
+    response = BranchLoopTests.response
+    submit = BranchLoopTests.submit
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name); self.player = FakePlayer()
+        self.store = BranchStore(self.root / "store", player=self.player)
+        self.ctx = {"aspire_root": str(self.root / "ASPIRE"), "run_root": str(self.root / "baseline"),
+                    "benchmark": "libero-pro", "suite": "family", "task_id": 1, "gpu": "0"}
+        self.family = family(self.root)
+        self.store.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=3)
+
+    def finish_round(self, value):
+        response = self.response()
+        # Distinguishable candidates ensure final admission does not silently use the last guidance.
+        n = self.store.status("b1")["round"]
+        response["candidate"]["guidance"]["strategic"] += f" (revision {n})"
+        self.submit(response)
+        self.player.guided_results[str(self.store._folder("b1", n) / "cycle")] = value
+        return self.store.verify("b1")
+
+    def assert_no_admission(self):
+        self.assertEqual(self.store.library(), [])
+        with self.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM meta_jobs").fetchone()[0], 0)
+        self.assertEqual(list((self.root / "store").rglob("admission.json")), [])
+
+    def test_early_gains_continue_and_earlier_best_is_admitted_only_at_the_end(self):
+        state = self.finish_round(result(1))
+        self.assertEqual((state["phase"], state["round"]), ("ac", 2))
+        self.assertEqual(load_ref(state["rounds"][0]["verdict"])["decision"], "ACCEPT")
+        self.assert_no_admission()
+        state = self.finish_round(result(2))
+        self.assertEqual((state["phase"], state["round"]), ("ac", 3))
+        self.assert_no_admission()
+        state = self.finish_round(result(3))
+        self.assertEqual((state["phase"], state["round"], state["best_round"]), ("accepted", 3, 1))
+        self.assertEqual(load_ref(state["rounds"][2]["verdict"])["decision"], "ADJUST")
+        selection = load_ref(state["selection"])
+        self.assertEqual(selection["decision"], "ACCEPT")
+        self.assertEqual(selection["candidate"], state["rounds"][0]["candidate"])
+        entry, = self.store.library()
+        self.assertEqual((entry["round"], entry["evaluated_rounds"]), (1, 3))
+        self.assertEqual(entry["selection"], state["selection"])
+        self.assertEqual(entry["candidate"], state["rounds"][0]["candidate"])
+        self.assertEqual(entry["guided_ref"], state["rounds"][0]["guided"])
+        self.assertEqual(entry["verdict"], state["rounds"][0]["verdict"])
+        self.assertEqual(entry["guidance"], load_ref(entry["candidate"])["guidance"])
+        self.assertEqual(len(entry["history"]), 3)
+        self.assertEqual(self.player.prepare_calls, 1)
+        self.assertEqual(self.player.stage_calls, 3)
+        self.assertFalse(self.store._folder("b1", 4).exists())
+        self.assertEqual(self.store.verify("b1"), state)
+        with self.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT round FROM admissions").fetchall(), [(1,)])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM meta_jobs").fetchone()[0], 1)
+
+    def test_middle_candidate_wins_and_exact_tie_keeps_earlier_candidate(self):
+        self.finish_round(result(2))
+        self.finish_round(result(1))
+        state = self.finish_round(result(1))
+        self.assertEqual(state["best_round"], 2)
+        self.assertEqual(self.store.library()[0]["round"], 2)
+
+    def test_last_candidate_can_win(self):
+        self.finish_round(result(3))
+        self.finish_round(result(2))
+        state = self.finish_round(result(1))
+        self.assertEqual((state["phase"], state["best_round"]), ("accepted", 3))
+
+    def test_no_improvement_discards_with_raw_verdicts_and_no_fourth_round(self):
+        self.finish_round(result(4))
+        self.finish_round(result(3))
+        state = self.finish_round(result(None, 15))
+        self.assertEqual((state["phase"], state["round"], state["best_round"]), ("discarded", 3, None))
+        self.assertEqual([load_ref(r["verdict"])["decision"] for r in state["rounds"]], ["ADJUST"] * 3)
+        self.assertEqual(load_ref(state["selection"])["decision"], "REFUSED")
+        self.assert_no_admission()
+        self.assertFalse(self.store._folder("b1", 4).exists())
+        self.assertEqual(self.store.verify("b1"), state)
+
+    def test_exhausted_candidates_rank_by_terminal_success_rate(self):
+        self.player.baselines[str(self.store._folder("b1", 1) / "cycle")] = result(None, 1)
+        self.finish_round(result(None, 8))
+        self.finish_round(result(None, 12))
+        state = self.finish_round(result(None, 10))
+        self.assertEqual(state["best_round"], 2)
+
+    def test_solved_candidate_outranks_exhausted_candidate(self):
+        self.player.baselines[str(self.store._folder("b1", 1) / "cycle")] = result(None, 1)
+        self.finish_round(result(None, 14))
+        self.finish_round(result(8))
+        state = self.finish_round(result(None, 15))
+        self.assertEqual(state["best_round"], 2)
+
+    def test_revision_after_accept_uses_direct_parent_and_frozen_prompt(self):
+        self.response()
+        first = load_ref(self.store.status("b1")["rounds"][0]["ac_request"])
+        self.assertEqual((first["round_policy"], first["max_rounds"]), ("fixed", 3))
+        # Freeze prompt before making the installed copy unavailable.
+        with patch("acv.loop.PACKAGE", self.root / "different-installation"):
+            state = self.finish_round(result(1))
+        request = load_ref(state["rounds"][-1]["ac_request"])
+        self.assertEqual(request["parent_candidate_sha256"], state["rounds"][0]["candidate"]["sha256"])
+        self.assertEqual(load_ref(request["previous_verdict"])["decision"], "ACCEPT")
+        self.assertEqual([p["sha256"] for p in request["prompts"]], [p["sha256"] for p in first["prompts"]])
+        response = self.response()
+        response["candidate"]["revision"]["failure_analysis"] = "The guidance helped; no failure is claimed."
+        response["candidate"]["revision"]["changes"] = "Retain the supported method; clarify its evidence condition."
+        for field in ("parent_candidate_sha256", "failure_analysis", "changes", "evidence"):
+            bad = copy.deepcopy(response); bad["candidate"]["revision"].pop(field)
+            with self.assertRaises(ValueError): self.submit(bad)
+        self.assertEqual(self.submit(response)["phase"], "guided")
+
+    def test_fixed_round_setting_is_frozen_and_survives_reopen(self):
+        state = self.finish_round(result(2))
+        reopened = BranchStore(self.root / "store", player=self.player)
+        self.assertEqual(reopened.status("b1"), state)
+        self.assertEqual(reopened.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=3), state)
+        for value in (None, 2, 5):
+            with self.assertRaisesRegex(ValueError, "different inputs"):
+                reopened.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=value)
+        self.assertEqual(self.player.prepare_calls, 1)
+
+    def test_changed_state_cannot_override_frozen_round_policy(self):
+        with self.store.transaction() as db:
+            state = self.store._state(db, "b1")
+            state["round_policy"] = "early_stop"
+            db.execute("UPDATE branches SET state=? WHERE id=?", (json.dumps(state), "b1"))
+        with self.assertRaisesRegex(ValueError, "frozen configuration"):
+            self.store.status("b1")
+
+    def test_invalid_round_count_does_not_prepare_a_player(self):
+        for value in (0, 6, True, 3.0, "3"):
+            with self.assertRaisesRegex(ValueError, "integer from 1 to 5"):
+                self.store.start("invalid", self.family, self.ctx, "test-model", "high", fixed_rounds=value)
+        self.assertEqual(self.player.prepare_calls, 1)
+
+    def test_fixed_round_boundaries_complete_exactly_the_requested_count(self):
+        for count in (1, 5):
+            with self.subTest(count=count):
+                self.player = FakePlayer()
+                self.store = BranchStore(self.root / f"store-{count}", player=self.player)
+                self.store.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=count)
+                for n in range(1, count + 1):
+                    state = self.finish_round(result(1))
+                    if n < count:
+                        self.assertEqual(state["phase"], "ac")
+                        self.assertEqual(self.store.library(), [])
+                self.assertEqual((state["phase"], state["round"], state["best_round"]), ("accepted", count, 1))
+                self.assertEqual(len(state["rounds"]), count)
+                self.assertFalse(self.store._folder("b1", count + 1).exists())
+
+    def test_incomplete_guided_does_not_advance_fixed_round(self):
+        self.finish_round(result(1))
+        self.submit()
+        value = result(); value["status"] = "interrupted"
+        self.player.guided_results[str(self.store._folder("b1", 2) / "cycle")] = value
+        with self.assertRaises(ValueError): self.store.verify("b1")
+        state = self.store.status("b1")
+        self.assertEqual((state["phase"], state["round"]), ("guided", 2))
+        self.assert_no_admission()
+
+    def test_selection_tampering_is_rejected(self):
+        for value in (result(1), result(2), result(3)):
+            state = self.finish_round(value)
+        Path(state["selection"]["path"]).write_text("{}")
+        with self.assertRaisesRegex(ValueError, "archived artifact changed"):
+            self.store.status("b1")
+
+
+class FixedRoundCliTests(unittest.TestCase):
+    def test_init_forwards_fixed_rounds_and_preserves_default(self):
+        import contextlib
+        import io
+        from acv.cli import main
+        for extra, expected in (([], None), (["--fixed-rounds", "3"], 3)):
+            with patch("acv.loop.BranchStore.start", return_value={}) as start, \
+                    patch("acv.loop.read_json", return_value={}), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["loop", "--root", "fixture-store", "init", "--branch", "branch",
+                                       "--family", "family.json", "--context", "context.json",
+                                       "--model", "test-model", "--effort", "high", *extra]), 0)
+                self.assertEqual(start.call_args.kwargs, {"fixed_rounds": expected})
+
+    def test_cli_rejects_out_of_range_fixed_rounds_before_preparation(self):
+        import contextlib
+        import io
+        from acv.cli import main
+        for count in ("0", "6", "three"):
+            with patch("acv.loop.BranchStore.start") as start, contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    main(["loop", "--root", "fixture-store", "init", "--branch", "branch",
+                          "--family", "family.json", "--context", "context.json",
+                          "--model", "test-model", "--effort", "high", "--fixed-rounds", count])
+                self.assertEqual(error.exception.code, 2)
+                start.assert_not_called()

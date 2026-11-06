@@ -1,14 +1,14 @@
 # RoboL2L Player
 
-本项目以 zhenyi 开发的 `player/` 作为唯一的 **P（Player）**：在官方 ASPIRE worker 上增加分析记录、强制执行门控和任务反思。`acv/` 在其外层提供 **P → AC → 全新 P → Naive V**，以及同任务族的 **A2A 修订、AC 库 → C → Meta → TG** 外循环。
+本项目以 zhenyi 开发的 `player/` 作为唯一的 **P（Player）**：使用 ASPIRE 执行工具、RoboL2L 中性 worker prompt、分析记录、强制执行门控和任务反思。`acv/` 在其外层提供 **P → AC → 全新 P → Naive V**，以及同任务族的 **A2A 修订、AC 库 → C → Meta → TG** 外循环。
 
-Player 继续使用官方 ASPIRE 的任务学习、程序执行和验证流程；Python 包负责记录、检查与提示词准备，不自动派发模型。
+Player 保留官方 ASPIRE 的公开 API、程序执行和验证工具；默认不加载旧实验积累的机器人经验。worker 内附经过来源核对的中性 API 与输出契约，不默认读取夹有历史任务经验的上游文档。Python 包负责记录、检查与提示词准备，不自动派发模型。
 
 ## 1105 版本：A2A 与 Meta→TG
 
 [1105 交互看板](dashboards/1105-loop.html) · [完整协议与 CLI](docs/1105-loop.md) · [A2B 归档](docs/archive/1105-a2b.md)。基于 main `f98f603` 开发的 1105 A2A 版本，代码、协议与看板一同纳入版本管理。
 
-一个 **T 是固定任务类型、目标和物品的 15-seed 任务族**，seed 仅带来小幅位姿变化。纯 P 只运行一次。AC₁产生经验；无改善时 AC₂读取上一轮 P+AC 日志、父版经验和原始基线作修订。每轮新 guided Player 都做同一个 T，并与同一个原始 P 比较。最多五轮；第五轮仍无改善丢弃分支、不入库，保留证据。
+一个 **T 是固定任务类型、目标和物品的 15-seed 任务族**，seed 仅带来小幅位姿变化。纯 P 只运行一次。AC₁产生经验；后续 AC 读取上一轮 P+AC 日志、父版经验和原始基线作修订。每轮新 guided Player 都做同一个 T，并与同一个原始 P 比较。默认最多五轮、首次严格改善即结束；第五轮仍无改善则保留证据、不入库。可选 `acv loop init --fixed-rounds 3` 完整执行三轮，即使较早改善仍继续，结束后才汇总并选取最佳改善候选。
 
 V 按达到成功所需的学习迭代次数比较；当前每个实际执行并闭合的完整版本计一次，从 `v00` 计 1。双方预算耗尽仍未解出时看最后完整轮的成功率。严格改善才入库，相等也修订。中断或结果不完整保持待处理。
 
@@ -56,13 +56,15 @@ python -m player --aspire-root /absolute/path/to/ASPIRE \
 
 此命令只生成提示词和来源记录，不启动模型或仿真。调用方通过现有宿主启动新 worker 会话，遵循生成的提示词。初始化与协调器入口见 [Player 命令说明](docs/player-design.md#commands)。模型、推理深度、GPU、seed 和预算由实际实验显式指定。
 
+所有新实验的 `campaign.json` 默认 `"prior_skill_library": null`，缺省也表示空经验库。只有显式设置绝对目录路径才加载历史 `.md` 技能；准备阶段将内容冻结到 `player-inputs/skills` 并保存 manifest。后续只读快照，修改原始库不会改变实验输入。单轮、A2A 和直接 Player 入口使用同一规则；guided 复制 baseline 的初始快照，不继承本次其他 Player 的技能提案。旧共享库保留原样。
+
 打包后的命令为 `robol2l-player` 和 `robol2l-acv`，发行包名为 `robol2l-player`。
 
 ## Assistant Coach 交接
 
-`acv/` 冻结基线设置与源码/共享技能指纹，索引 Player 已完成的记录，准备独立 AC 的输入，再把候选中的 `guidance.strategic` 和 `guidance.tactical` 交给同配置的新 Player。
+`acv/` 冻结基线设置、源码及选定技能快照指纹，索引 Player 已完成的记录，准备独立 AC 的输入，再把候选中的 `guidance.strategic` 和 `guidance.tactical` 交给同配置的新 Player。
 
-原五版 AC prompt 均保留，当前默认新增的第六版 [Learning through purposeful interaction](acv/prompts/06-purposeful-interaction.md)，侧重任务级学习路线图及支持它的战术方法。同一分支后续修订使用冻结的 prompt。证据不足可声明某项经验不受支持；不完整经验不能派发、不消耗 guided 轮次。新 Player 不继承基线程序；两边仍使用相同的官方基础技能。候选重建、诊断、审计和预测不作为新 Player 的输入。
+原五版 AC prompt 均保留，当前默认新增的第六版 [Learning through purposeful interaction](acv/prompts/06-purposeful-interaction.md)，侧重任务级学习路线图及支持它的战术方法。同一分支后续修订使用冻结的 prompt。证据不足可声明某项经验不受支持；不完整经验不能派发、不消耗 guided 轮次。新 Player 不继承基线程序；两边使用相同公开工具、基础规划提示及初始技能快照，默认快照为空。候选重建、诊断、审计和预测不作为新 Player 的输入。
 
 原单轮入口仍只负责经验交接；新增 `acv loop` 提供 Naive V、A2A 五轮编排、AC 库、C/Meta 和 TG 三阶段交接。两类入口均使用现有宿主执行模型和仿真，不自动增加 Player 预算。报告区分学习结果与 unseen 结果，不把交接完成当作经验有效。完整操作见 [AC 框架说明](acv/README.md)。
 

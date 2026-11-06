@@ -10,7 +10,7 @@ FAMILY_CONTRACT = {
     "seed_count": 15, "fixed": ["task_type", "goal", "objects", "assets", "target_identity"],
     "variable": ["object_position", "object_orientation"],
     "max_translation_m": 0.05, "max_rotation_deg": 15,
-    "iteration": "A2A: one baseline; frozen family and seeds for all five AC rounds",
+    "iteration": "A2A: one baseline; frozen family and seeds for every round of the configured AC protocol",
 }
 
 

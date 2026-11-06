@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from acv import campaign
 from acv.storage import read, seal
-from player import check, context
+from player import check, context, skill_library
 from player.gate import record_post
 from player.versions import LEARNING_PROTOCOL
 from tests.player_helpers import PlayerCase
@@ -37,7 +37,10 @@ class CoachCycleTests(PlayerCase):
         record_post(self.ctx, self.ledger, "unseen", "none",
                     "## What the results show\nBoth fake unseen seeds passed.\n## Residual failure regime\nNo physical claim from this fixture.\n")
         (self.task / "findings.md").write_text("Offline fixture findings, not an experiment.")
-        (self.task / "skill_report.json").write_text('{}')
+        (self.task / "skill_report.json").write_text(json.dumps({
+            "schema_version": 1, **self.ctx.meta,
+            "skill_library_sha": skill_library.load(self.ctx)["skill_library_sha"],
+            "consulted": [], "proposed_edits": [], "proposed_new": []}))
         (self.task / "task_reflection.md").write_text("\n".join(
             "## " + title + "\n" + "This is a sufficiently detailed public reflection from an offline artificial fixture."
             for title in check.REFLECTION_SECTIONS))
@@ -50,7 +53,7 @@ class CoachCycleTests(PlayerCase):
         self.assertEqual(read(self.cycle / "baseline-handoff.json")["learning_protocol"], LEARNING_PROTOCOL)
         self.assertEqual((self.cycle / "coach/prompt.md").read_bytes(), campaign.DEFAULT_PROMPT.read_bytes())
         package = Path(read(self.cycle / "baseline-handoff.json")["package"])
-        self.assertIn("OFFICIAL TEMPLATE worker", package.read_text())
+        self.assertIn("Initial Learning Plan", package.read_text())
         self.assertNotIn("Assistant Coach guidance", package.read_text())
 
     def test_only_two_skills_reach_fresh_player_and_no_worker_is_launched(self):
@@ -64,10 +67,11 @@ class CoachCycleTests(PlayerCase):
         text = Path(result["package"]).read_text()
         for value in self.candidate["guidance"].values(): self.assertIn(value, text)
         self.assertIn("PRE-A", text)
-        self.assertIn("OFFICIAL TEMPLATE worker", text)
+        self.assertIn("Initial Learning Plan", text)
         self.assertNotIn("PRIVATE_COACH_AUDIT", text)
         self.assertNotIn("SOURCE_SOLUTION_MARKER", text)
-        self.assertEqual(read(self.guided / "campaign.json"), read(self.run_root / "campaign.json"))
+        self.assertEqual(context.read_campaign(self.guided), context.read_campaign(self.run_root))
+        self.assertEqual(skill_library.load(context.build(**result["player"])), skill_library.load(self.ctx))
         self.assertEqual(result["model_contract"], {"id": "gpt-6-astra", "reasoning_effort": "high"})
         self.assertFalse(result["actual_agent_session_verified"])
         self.assertEqual(result["learning_protocol"], LEARNING_PROTOCOL)
@@ -101,11 +105,24 @@ class CoachCycleTests(PlayerCase):
         with self.assertRaisesRegex(ValueError, "source evidence changed"):
             campaign.index(self.cycle)
 
-    def test_changed_shared_skills_or_player_inputs_are_rejected(self):
+    def test_unselected_historical_skills_do_not_change_empty_inputs(self):
         path = self.aspire / ".claude/skills/iterative-debugging/skills/new.md"
         path.parent.mkdir(); path.write_text("An unapproved skill promotion")
-        with self.assertRaisesRegex(ValueError, "shared skills changed"):
+        campaign.contract(self.cycle)
+        self.assertEqual(skill_library.load(self.ctx)["files"], {})
+
+    def test_changed_frozen_skill_snapshot_is_rejected(self):
+        (skill_library.snapshot_path(self.ctx) / "new.md").write_text("An unapproved skill promotion")
+        with self.assertRaisesRegex(ValueError, "frozen skill library"):
             campaign.contract(self.cycle)
+
+    def test_guided_input_tampering_is_rejected(self):
+        self.finish()
+        ready = campaign.stage(self.cycle, self.candidate_path, self.guided)
+        guided = context.build(**ready["player"])
+        (skill_library.snapshot_path(guided) / "leak.md").write_text("An old solution")
+        with self.assertRaisesRegex(ValueError, "frozen skill library"):
+            campaign.report(self.cycle)
 
     def test_existing_guided_directory_is_never_overwritten(self):
         self.finish(); self.guided.mkdir()

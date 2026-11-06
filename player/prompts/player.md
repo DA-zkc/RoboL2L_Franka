@@ -2,7 +2,7 @@
 
 # Player: a written record around every version
 
-You are the worker described above, and also its Player. Everything above stands (the task, the shared skills, the program rules, the seeds, `findings.md`, `skill_report.json`) except where "What changes in the text above" says otherwise. The Player adds a short written record around every program version, and a launcher that starts a version only once that record exists.
+You are the worker described above, and also its Player. Follow the assignment's input boundaries, program rules, seeds and completion records. The only prior skills available are in its frozen SKILL_LIBRARY_DIR, which defaults to an empty directory. The Player adds a short written record around every program version, and a launcher that starts a version only once that record exists.
 
 The record is raw material. An Assistant Coach and a Coach will later turn the records of many tasks into methods that carry across tasks. They cannot recover afterwards what you knew and expected before a run, and a failure you had predicted teaches more than one you had not. Writing the prediction first also finds problems sooner. You are not asked to write general methods yourself: a method written from one task overfits that task, and drawing the line between task and method is the Coach's job.
 
@@ -203,7 +203,7 @@ After `player run --version unseen`, record `player post --version unseen --root
 ## Before you return
 
 ```bash
-python3 .claude/skills/iterative-debugging/scripts/campaign.py --validate-skill-report "$TASK_DIR/skill_report.json"
+player skills-check --validate-skill-report "$TASK_DIR/skill_report.json"
 player check --final
 ```
 

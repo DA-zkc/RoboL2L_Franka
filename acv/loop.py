@@ -129,12 +129,15 @@ class BranchStore:
             db.close()
 
     def _state(self, db, branch):
-        row = db.execute("SELECT state FROM branches WHERE id=?", (branch,)).fetchone()
+        row = db.execute("SELECT config,state FROM branches WHERE id=?", (branch,)).fetchone()
         if not row:
             raise ValueError("unknown branch")
-        state = json.loads(row[0])
+        config, state = (json.loads(value) for value in row)
         if state.get("scheme") != "A2A":
             raise ValueError("Legacy A2B store: preserve it and start a new A2A store")
+        if any(state.get(key, default) != config.get(key, default) for key, default in
+               (("max_rounds", MAX_ROUNDS), ("round_policy", "early_stop"))):
+            raise ValueError("branch round policy differs from its frozen configuration")
         return state
 
     def _save(self, db, state, event):
@@ -162,13 +165,23 @@ class BranchStore:
                             read_ref_bytes(prompt)
         if state.get("admission"):
             load_ref(state["admission"])
+        if state.get("selection"):
+            selection = load_ref(state["selection"])
+            if (selection["best_round"] != state["best_round"] or
+                    selection["round_verdicts"] != [r["verdict"] for r in state["rounds"]]):
+                raise ValueError("final selection differs from branch history")
 
-    def start(self, branch, family, ctx, model, effort):
+    def start(self, branch, family, ctx, model, effort, fixed_rounds=None):
+        if fixed_rounds is not None and (type(fixed_rounds) is not int or not 1 <= fixed_rounds <= MAX_ROUNDS):
+            raise ValueError("fixed_rounds must be an integer from 1 to 5")
+        max_rounds = MAX_ROUNDS if fixed_rounds is None else fixed_rounds
         task_family.validate(family, task={k: ctx[k] for k in ("benchmark", "suite", "task_id")})
         if not re.fullmatch(r"[A-Za-z0-9_-]+", branch):
             raise ValueError("branch needs a safe identifier and nonempty family description")
         config = {"family": family, "context": ctx, "model": model, "effort": effort,
-                  "max_rounds": MAX_ROUNDS, "metric": "learning_iterations", "scheme": "A2A"}
+                  "max_rounds": max_rounds, "metric": "learning_iterations", "scheme": "A2A"}
+        if fixed_rounds is not None:
+            config["round_policy"] = "fixed"
         with self.transaction(create=True) as db:
             row = db.execute("SELECT config FROM branches WHERE id=?", (branch,)).fetchone()
             if row:
@@ -188,10 +201,12 @@ class BranchStore:
             family_ref = _put(folder / "family.json", frozen_family)
             state = {"scheme": "A2A", "branch": branch, "family": family["id"], "family_ref": family_ref,
                      "source_task_id": family["source_task_id"], "phase": "baseline", "round": 1,
-                     "max_rounds": MAX_ROUNDS, "model": model, "effort": effort,
+                     "max_rounds": max_rounds, "model": model, "effort": effort,
                      "template": ready["context"], "campaign": ready["settings"],
                      "rounds": [{"number": 1, "task": ready["task"], "context": ready["context"],
                                  "baseline_handoff": ready["handoff"]}], "tg_request": None}
+            if fixed_rounds is not None:
+                state["round_policy"] = "fixed"
             db.execute("INSERT INTO branches VALUES(?,?,?)", (branch, json.dumps(config), json.dumps(state)))
             return self._save(db, state, "branch.started")
 
@@ -227,6 +242,7 @@ class BranchStore:
             revision_bytes = read_ref_bytes(first_request["prompts"][1])
         revision_prompt = _write(folder / "ac/revision.md", revision_bytes)
         request = {"schema_version": 1, "branch": branch, "round": r["number"],
+                   "max_rounds": state["max_rounds"], "round_policy": state.get("round_policy", "early_stop"),
                    "scheme": "A2A", "family": state["family"], "family_contract": state["family_ref"], "task": r["task"],
                    "base_prompt_id": frozen_prompt["id"],
                    "prompts": [base_prompt, revision_prompt], "current_baseline": r["baseline"],
@@ -262,7 +278,7 @@ class BranchStore:
                 if rev.get("parent_candidate_sha256") != request["parent_candidate_sha256"]:
                     raise ValueError("AC revision must bind the previous candidate")
                 if any(not rev.get(k) for k in ("failure_analysis", "changes")):
-                    raise ValueError("AC revision must explain previous failure and concrete changes")
+                    raise ValueError("AC revision must analyze the previous outcome and explain changes or justified retention")
                 if not set(request["required_revision_evidence"]) <= set(rev.get("evidence", [])):
                     raise ValueError("AC revision must cite previous guided logs, previous AC, and the fixed baseline")
             folder = self._folder(branch, r["number"])
@@ -280,6 +296,63 @@ class BranchStore:
                      guided_run_root=str(Path(guided_run_root).resolve()))
             state["phase"] = "guided"
             return self._save(db, state, "candidate.sealed_guided.requested")
+
+    def _next_round(self, state):
+        branch = state["branch"]
+        r = state["rounds"][-1]
+        n = r["number"] + 1
+        self.player.reuse_baseline(self._folder(branch, 1) / "cycle", self._folder(branch, n) / "cycle")
+        state["rounds"].append({"number": n, "task": r["task"], "context": state["template"],
+                                "baseline": state["rounds"][0]["baseline"]})
+        state.update(round=n, phase="ac")
+        self._request_ac(state)
+
+    def _admit(self, db, state, winner):
+        branch = state["branch"]
+        entry = {"schema_version": 1, "branch": branch, "round": winner["number"],
+                 "family": state["family"], "task": winner["task"], "candidate": winner["candidate"],
+                 "guidance": load_ref(winner["candidate"])["guidance"], "verdict": winner["verdict"],
+                 "history": state["rounds"], "method": "naive_v_A2A_1105",
+                 "family_ref": state["family_ref"], "source_task_id": state["source_task_id"],
+                 "claim_scope": "Within-task improvement only; no cross-task generality claim."}
+        if state.get("selection"):
+            entry.update(selection=state["selection"], guided_ref=winner["guided"],
+                         baseline_ref=winner["baseline"], evaluated_rounds=len(state["rounds"]))
+        # Fixed-round selection is made only after the final round, even if an earlier candidate wins.
+        entry_ref = _put(self._folder(branch, state["round"]) / "admission.json", entry)
+        db.execute("INSERT INTO admissions VALUES(?,?,?)", (branch, winner["number"], json.dumps(entry_ref)))
+        state.update(phase="accepted", admission=entry_ref)
+        # Durable outbox only: no Coach or TG is dispatched here.
+        job = {"branch": branch, "phase": "coach_pending", "admission": entry_ref}
+        db.execute("INSERT INTO meta_jobs(branch,state) VALUES(?,?)", (branch, json.dumps(job)))
+
+    def _finish_fixed(self, db, state):
+        winner, best_metrics = None, None
+        for r in state["rounds"]:
+            verdict = load_ref(r["verdict"])
+            if verdict["decision"] != "ACCEPT":
+                continue
+            # Reuse V's ordering. Strict comparison leaves the earlier round as winner on ties.
+            if winner is None or compare(best_metrics, verdict["guided"])["improved"]:
+                winner, best_metrics = r, verdict["guided"]
+        decision = "ACCEPT" if winner else "REFUSED"
+        state["best_round"] = winner["number"] if winner else None
+        selection = {"schema_version": 1, "branch": state["branch"], "round_policy": "fixed",
+                     "max_rounds": state["max_rounds"], "evaluated_rounds": len(state["rounds"]),
+                     "decision": decision, "best_round": state["best_round"],
+                     "candidate": winner["candidate"] if winner else None,
+                     "verdict": winner["verdict"] if winner else None,
+                     "round_verdicts": [r["verdict"] for r in state["rounds"]],
+                     "ranking": "Strict gain over baseline required; solved before exhausted; fewer solve iterations "
+                                "or higher terminal success rate; earliest round on ties.",
+                     "reason": "Best strictly improving candidate selected after all fixed rounds." if winner else
+                               "All fixed rounds completed without strict gain over the original baseline."}
+        state["selection"] = _put(self._folder(state["branch"], state["round"]) / "selection.json", selection)
+        if winner:
+            self._admit(db, state, winner)
+        else:
+            state["phase"] = "discarded"
+        return decision
 
     def verify(self, branch):
         with self.transaction() as db:
@@ -305,31 +378,23 @@ class BranchStore:
             r["guided"] = archive_player(folder / "guided", guided)
             verdict.update(branch=branch, round=r["number"], task=r["task"],
                            candidate=r["candidate"], baseline_ref=r["baseline"], guided_ref=r["guided"])
-            if verdict["decision"] == "ADJUST" and r["number"] == MAX_ROUNDS:
+            fixed = state.get("round_policy") == "fixed"
+            if not fixed and verdict["decision"] == "ADJUST" and r["number"] == state["max_rounds"]:
                 verdict.update(decision="REFUSED", reason="Five total rounds exhausted without strict gain.")
             r["verdict"] = _put(folder / "verdict.json", verdict)
+            if fixed:
+                if r["number"] < state["max_rounds"]:
+                    self._next_round(state)
+                    event = "verifier." + verdict["decision"].lower() + ".continue"
+                else:
+                    event = "verifier.selection." + self._finish_fixed(db, state).lower()
+                return self._save(db, state, event)
             if verdict["decision"] == "ACCEPT":
-                entry = {"schema_version": 1, "branch": branch, "round": r["number"],
-                         "family": state["family"], "task": r["task"], "candidate": r["candidate"],
-                         "guidance": load_ref(r["candidate"])["guidance"], "verdict": r["verdict"],
-                         "history": state["rounds"], "method": "naive_v_A2A_1105",
-                         "family_ref": state["family_ref"], "source_task_id": state["source_task_id"],
-                         "claim_scope": "Within-task improvement only; no cross-task generality claim."}
-                entry_ref = _put(folder / "admission.json", entry)
-                db.execute("INSERT INTO admissions VALUES(?,?,?)", (branch, r["number"], json.dumps(entry_ref)))
-                state.update(phase="accepted", admission=entry_ref)
-                # Durable outbox: acceptance and the C trigger are one transaction.
-                job = {"branch": branch, "phase": "coach_pending", "admission": entry_ref}
-                db.execute("INSERT INTO meta_jobs(branch,state) VALUES(?,?)", (branch, json.dumps(job)))
+                self._admit(db, state, r)
             elif verdict["decision"] == "REFUSED":
                 state["phase"] = "discarded"
             else:
-                n = r["number"] + 1
-                self.player.reuse_baseline(self._folder(branch, 1) / "cycle", self._folder(branch, n) / "cycle")
-                state["rounds"].append({"number": n, "task": r["task"], "context": state["template"],
-                                        "baseline": state["rounds"][0]["baseline"]})
-                state.update(round=n, phase="ac")
-                self._request_ac(state)
+                self._next_round(state)
             return self._save(db, state, "verifier." + verdict["decision"].lower())
 
     def status(self, branch):

@@ -135,6 +135,8 @@ class PlayerCase(unittest.TestCase):
         scripts = self.aspire / ".claude/skills/iterative-debugging/scripts"
         scripts.mkdir(parents=True)
         (scripts / "dispatch.py").write_text(FAKE_DISPATCH)
+        (scripts / "campaign.py").write_text(
+            "def validate_skill_report(report, skills_dir=None, *, check_skill_files=True):\n    return []\n")
         for name in ("subagent-prompt.md", "verifier-prompt.md", "main-agent-prompt.md"):
             (self.aspire / ".claude/skills/iterative-debugging" / name).write_text("official " + name)
         (self.aspire / ".claude/skills/iterative-debugging/main-agent-prompt.md").write_text(
@@ -150,6 +152,8 @@ class PlayerCase(unittest.TestCase):
         self.ctx = context.build(aspire_root=self.aspire, run_root=self.run_root, benchmark="libero-pro",
                                  suite="libero_goal_swap", task_id=3, gpu="0")
         self.ledger = Ledger(self.ctx.task_dir, self.ctx.meta)
+        from player import skill_library
+        skill_library.prepare(self.ctx)
 
     # --- helpers
     def program(self, name: str, marker: str = "# PASS: ", body: str | None = None) -> str:

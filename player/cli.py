@@ -1,7 +1,7 @@
 """The `player` command: the worker's PRE/POST records, the gated run, audits, and prompt staging.
 
-Prompt staging calls the official `dispatch.py` unchanged and appends the Player prompt with its
-own `--append` option. Nothing here launches a model; `run` and `probe` launch only the official
+Worker staging uses the neutral RoboL2L assignment and frozen prior-skill inputs.
+Nothing here launches a model; `run` and `probe` launch only the official
 cap-harness, after the gates.
 """
 from __future__ import annotations
@@ -13,15 +13,15 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
-from . import check, context, lint
+from . import check, context, lint, skill_library
 from .gate import GateRefused, record_post, record_pre_a, record_pre_b, run_probe, run_version
 from .journal import Ledger
 from .versions import PRE_A_TARGETS, ROOT_CAUSES
 
 PACKAGE = Path(__file__).resolve().parent
-OFFICIAL_SCRIPTS = {"init": "init_run.py", "progress": "gen_progress.py", "validate": "run_validation.py",
-                    "skills-check": "campaign.py"}
+OFFICIAL_SCRIPTS = {"init": "init_run.py", "progress": "gen_progress.py", "validate": "run_validation.py"}
 
 
 class CliError(Exception):
@@ -44,7 +44,7 @@ def official(root: Path, script: str, args, capture: bool = False):
 
 def write_new(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x") as handle:
+    with path.open("x", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
 
 
@@ -80,19 +80,34 @@ def stage_worker(ctx: context.TaskContext, role: str, note: Path | None = None) 
         raise CliError(f"{package} exists; reuse it instead of staging again")
     args = [role, "--benchmark", ctx.benchmark, "--suite", ctx.suite, "--task-id", str(ctx.task_id),
             "--gpu", ctx.gpu, "--run-root", str(ctx.run_root), "--out-dir", str(out)]
-    sources = [root / "scripts/dispatch.py", root / ("subagent-prompt.md" if role == "worker" else "verifier-prompt.md")]
     if note is not None and role != "worker":
         raise CliError("--note is for worker prompts; verifier prompts stay official")
     if role == "worker":
-        parts = [(PACKAGE / "prompts" / name) for name in ("player.md", "reflection.md")] + ([note] if note else [])
-        text = "\n\n".join(p.read_text() for p in parts)
-        addendum = out / f"player_{ctx.suite}_{ctx.task_id}_addendum.md"
-        write_new(addendum, text.replace("{{PLAYER_COMMAND}}", player_command(ctx.aspire_root, ctx)))
-        args += ["--append", str(addendum)]
-        sources += [*parts, addendum]
-    result = official(ctx.aspire_root, "dispatch.py", args, capture=True)
-    if result.stderr:
-        print(result.stderr, file=sys.stderr, end="")
+        library = skill_library.prepare(ctx)
+        parts = [(PACKAGE / "prompts" / name) for name in
+                 ("worker-base.md", "api-contract.md", "artifact-contract.md", "player.md", "reflection.md")]
+        settings = context.read_campaign(ctx.run_root)
+        values = {"BENCHMARK": ctx.benchmark, "SUITE": ctx.suite, "TASK_ID": ctx.task_id,
+                  "GPU": ctx.gpu, "RUN_ROOT": ctx.run_root, "TASK_DIR": ctx.task_dir,
+                  "ASPIRE_ROOT": ctx.aspire_root, "MAX_STEPS": settings.get("max_steps", 1000),
+                  "DEV_SEEDS": json.dumps(list(ctx.dev_seeds)), "UNSEEN_SEEDS": json.dumps(list(ctx.unseen_seeds)),
+                  "HELDOUT_COUNT": ctx.heldout_count, "SKILL_LIBRARY_DIR": skill_library.snapshot_path(ctx),
+                  "SKILL_LIBRARY_SHA": library["skill_library_sha"],
+                  "PLAYER_COMMAND": player_command(ctx.aspire_root, ctx)}
+        text = "\n\n".join(p.read_text(encoding="utf-8") for p in parts)
+        for key, value in values.items():
+            text = text.replace("{{" + key + "}}", str(value))
+        if note:
+            text += "\n\n" + note.read_text(encoding="utf-8")
+        write_new(package, text)
+        sources = [*parts, skill_library.manifest_path(ctx), *sorted(skill_library.snapshot_path(ctx).rglob("*.md"))]
+        if note:
+            sources.append(note)
+    else:
+        sources = [root / "scripts/dispatch.py", root / "verifier-prompt.md"]
+        result = official(ctx.aspire_root, "dispatch.py", args, capture=True)
+        if result.stderr:
+            print(result.stderr, file=sys.stderr, end="")
     receipt(ctx.aspire_root, package, sources)
     return package
 
@@ -100,12 +115,15 @@ def stage_worker(ctx: context.TaskContext, role: str, note: Path | None = None) 
 def stage_coordinator(root: Path, run_root: Path) -> Path:
     if not (run_root / "campaign.json").is_file():
         raise CliError("an initialised campaign (campaign.json) is required")
-    original = workflow(root) / "main-agent-prompt.md"
+    inputs = SimpleNamespace(run_root=run_root)
+    skill_library.prepare(inputs)
+    original = PACKAGE / "prompts/coordinator-base.md"
     overlay = PACKAGE / "prompts/coordinator.md"
     path = run_root / "player-prompts/coordinator.txt"
-    text = original.read_text() + "\n\n" + overlay.read_text().replace("{{PLAYER_COMMAND}}", player_command(root))
+    command = player_command(root) + " --run-root " + shlex.quote(str(run_root))
+    text = original.read_text(encoding="utf-8") + "\n\n" + overlay.read_text(encoding="utf-8").replace("{{PLAYER_COMMAND}}", command)
     write_new(path, text + f"\n\nASPIRE_ROOT: {root}\nRUN_ROOT: {run_root}\n")
-    receipt(root, path, [original, overlay])
+    receipt(root, path, [original, overlay, skill_library.manifest_path(inputs)])
     return path
 
 
@@ -179,6 +197,10 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("role", choices=("worker", "verify"))
     d.add_argument("--note", type=Path, help="task-specific notes appended after the Player prompt (workers only)")
     sub.add_parser("coordinator", help="stage the official coordinator prompt plus the Player overlay")
+    skills = sub.add_parser("skills-check", help="inspect and validate the frozen campaign skill library")
+    choice = skills.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--skill-library-sha", action="store_true")
+    choice.add_argument("--validate-skill-report", type=Path)
     for name in OFFICIAL_SCRIPTS:
         sub.add_parser(name, help="forward the arguments after -- to the official ASPIRE script").add_argument(
             "args", nargs=argparse.REMAINDER)
@@ -229,6 +251,16 @@ def dispatch_command(args) -> int:
         print(stage_worker(ctx, args.role, args.note))
         return 0
     ledger = Ledger(ctx.task_dir, ctx.meta)
+    if args.command == "skills-check":
+        library = skill_library.load(ctx)
+        if args.skill_library_sha:
+            print(library["skill_library_sha"])
+            return 0
+        problems = skill_library.validate_report(ctx, args.validate_skill_report)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        print("OK" if not problems else f"{len(problems)} problem(s)")
+        return 1 if problems else 0
     if args.command == "pre-a":
         event = record_pre_a(ctx, ledger, args.version, args.targets, args.based_on, read_body(args.file))
         print(json.dumps({"recorded": "PRE-A", "version": args.version, "relation": event["data"]["relation"],

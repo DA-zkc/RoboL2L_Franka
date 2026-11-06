@@ -39,13 +39,17 @@ class TaskContext:
 
 
 def read_campaign(run_root: Path) -> dict:
-    settings = {"heldout_count": 50, "dev_seeds": list(_DEV), "unseen_seeds": list(_UNSEEN)}
+    settings = {"heldout_count": 50, "dev_seeds": list(_DEV), "unseen_seeds": list(_UNSEEN),
+                "prior_skill_library": None}
     path = Path(run_root) / "campaign.json"
     if path.is_file():
         try:
             settings.update(json.loads(path.read_text()))
         except (OSError, ValueError) as exc:
             raise ContextError(f"unreadable {path}: {exc}") from exc
+    prior = settings["prior_skill_library"]
+    if prior is not None and (not isinstance(prior, str) or not prior.strip() or not Path(prior).is_absolute()):
+        raise ContextError("prior_skill_library must be null or an explicit absolute directory path")
     return settings
 
 

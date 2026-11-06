@@ -1,7 +1,7 @@
 
 # Task reflection
 
-Write `task_reflection.md` last: after `findings.md` and `skill_report.json` are written and valid, and after the unseen check is recorded. By then you know how the task ended, and the unseen check has shown what remains unsolved. `findings.md` reports what to promote into the shared robot-skill library; this file looks back at how you worked, for the Coaches. It adds to those two files and replaces neither.
+Write `task_reflection.md` last: after `findings.md` and `skill_report.json` are written and valid, and after the unseen check is recorded. By then you know how the task ended, and the unseen check has shown what remains unsolved. `findings.md` records evidence and possible new skill proposals; proposals are archived without changing any Player's frozen input library. This file looks back at how you worked, for the Coaches. It adds to those two files and replaces neither.
 
 Read the initial learning roadmap in `task_analysis.md`, `learning_journal.md` in full, then `attempts.jsonl`, then `player summary`. The summary gives you the counts (complete development versions used from `v00` onward, how often you changed failure mode, hits, misses and inconclusive predictions) so you do not have to recount them.
 

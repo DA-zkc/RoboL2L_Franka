@@ -1,4 +1,4 @@
-"""Keep the single-cycle CLI; add `acv loop` for the five-round branch protocol."""
+"""Single-cycle and A2A loop CLI, with optional fixed-round evaluation."""
 import argparse
 import json
 import sys
@@ -12,7 +12,7 @@ def main(argv=None):
             print("Five-round workflow: python -m acv loop --help\n")
         from .campaign import main as cycle_main
         return cycle_main(argv)
-    from .loop import BranchStore, read_json
+    from .loop import BranchStore, MAX_ROUNDS, read_json
     from .outer import MetaLoop
     parser = argparse.ArgumentParser(description="1105: naive V and at most five task-family AC rounds")
     parser.add_argument("--root", type=Path, required=True, help="private persistent store outside Player campaigns")
@@ -25,6 +25,8 @@ def main(argv=None):
             command.add_argument("--context", type=Path, required=True)
             command.add_argument("--model", required=True)
             command.add_argument("--effort", required=True)
+            command.add_argument("--fixed-rounds", type=int, choices=range(1, MAX_ROUNDS + 1),
+                                 help="evaluate exactly N AC candidates before selecting the best; default stops on first gain")
         if name == "submit-ac":
             command.add_argument("--response", type=Path, required=True)
             command.add_argument("--guided-run-root", type=Path, required=True)
@@ -42,7 +44,8 @@ def main(argv=None):
     store = BranchStore(args.root)
     try:
         if args.command == "init":
-            result = store.start(args.branch, read_json(args.family), read_json(args.context), args.model, args.effort)
+            result = store.start(args.branch, read_json(args.family), read_json(args.context), args.model, args.effort,
+                                 fixed_rounds=args.fixed_rounds)
         elif args.command == "submit-ac":
             result = store.submit_ac(args.branch, read_json(args.response), args.guided_run_root)
         elif args.command in {"coach-ready", "outer-status", "tg-index"}:

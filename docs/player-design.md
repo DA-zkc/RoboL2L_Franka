@@ -1,6 +1,6 @@
 # Player
 
-The Player is a thin, enforced analysis layer over the official ASPIRE worker. The worker still explores, writes programs, debugs on the development seeds, checks the unseen seeds, writes `findings.md` and grades the shared robot skills. The coordinator still runs held-out validation, the independent verifier and skill promotion. The Player adds:
+The Player uses ASPIRE's public execution tools with a neutral RoboL2L worker prompt. The worker explores, writes programs, debugs on the development seeds, checks the unseen seeds and writes findings and a skill report. New campaigns start with an empty prior-experience library; validation and promotion are not automatically launched. The Player provides:
 
 1. a written record around every program version (PRE-A, PRE-B, POST),
 2. two gates that refuse to launch or advance a version unless that record exists,
@@ -33,7 +33,7 @@ Keep that file as the initial snapshot. Record new observations and material roa
 
 ## Gates
 
-`player run` is the only launcher. It builds the official `cap-harness run-batch` command from the profile in the worker template, so flags and output roots are the official ones.
+`player run` is the version launcher. It builds the official `cap-harness run-batch` command from the benchmark profile; standalone probes use `player probe`.
 
 | Gate | Refuses unless |
 |---|---|
@@ -63,6 +63,16 @@ Run against the saved programs of the 80-task campaign's tasks 1 and 3, the lint
 
 Schema v1 ledgers remain readable with their original rendering, decimal version names and promotion records. They are not migrated or rewritten. Appending to a v1 ledger and mixing schemas within one ledger are refused; use the frozen old implementation to continue an old experiment. New V metrics accept only the schema v2 full-development protocol, count `v00` as learning iteration 1, and reject cross-protocol comparisons rather than reinterpreting historical results.
 
+## Prior experience inputs
+
+`campaign.json.prior_skill_library` defaults to `null`, including when omitted. This means no historical robot skills. An explicit absolute directory opts into its Markdown documents. At preparation, the selected documents are copied to `RUN_ROOT/player-inputs/skills`; `skills-manifest.json` beside that directory freezes the configuration, file hashes and ASPIRE-compatible library hash. A truly empty library has hash `e3b0c44298fc1c14`; its directory contains no instructional README.
+
+The same policy applies to direct Player commands, single-cycle AC and A2A. All mutations validate or prepare the snapshot before proceeding. Guided campaigns copy the baseline's frozen input, never reread the original source or import a prior Player's proposals. Source edits after freezing have no effect; snapshot/configuration changes are refused. Existing ASPIRE skill files are never changed. Historical runs without the manifest remain readable but cannot be resumed or silently assigned the new empty policy.
+
+Public API contracts and runtime capabilities remain available. Worker and coordinator prompts are assembled from this repository's neutral bases and protocol overlays, without the upstream skill-reading instructions, historical strategy addenda or task solutions. This is an input and instruction boundary, not a claim of OS-level access isolation.
+
+`skill_report.json` remains required. Its hash and task identity must match the frozen input. In empty mode, `consulted` and `proposed_edits` are empty; `proposed_new` may record supported findings from this run, but is not automatically promoted. The wrapper retains ASPIRE's snippet validation and permits a new Markdown filename for a new proposal. Reports cannot claim to have consulted files absent from the snapshot.
+
 ## Commands
 
 ```
@@ -72,7 +82,9 @@ player run     --version V [--program P] [--dry-run] [--timeout-s N] [-- extra c
 player post    --version V --root-cause C [--interrupted] < body
 player probe   --program code/probe_<slug>.py --question "..." [--seed N]
 player check   [--final]        player summary        player lint --program P
-player dispatch worker|verify   player coordinator    player init|progress|validate|skills-check -- ARGS
+player dispatch worker|verify   player coordinator    player init|progress|validate -- ARGS
+player skills-check --skill-library-sha
+player skills-check --validate-skill-report PATH
 ```
 
 Global options (`--aspire-root --run-root --benchmark --suite --task-id --gpu`) go before the subcommand. The staged worker prompt defines a shell function `player` that already carries them.
@@ -84,7 +96,7 @@ python -m player --aspire-root ../ASPIRE --run-root RUN --benchmark libero-pro \
   --suite libero_goal_swap --task-id 3 --gpu 0 dispatch worker
 ```
 
-This runs the official `dispatch.py worker` unchanged and appends `player.md` and `reflection.md` through its `--append` option. The prompt says explicitly which official statements it replaces: launch commands, first-seed training, the initial analysis order and the probe command. Every development version uses all seeds within the eight-version budget; successful-first-version ablations remain required. `player coordinator` applies the same sequence and planning replacements to the coordinator guide. A provenance file with source hashes is written next to each staged prompt. Verifier prompts are the official ones, unchanged.
+This stages `worker-base.md`, `player.md` and `reflection.md`, plus an explicitly supplied note. It freezes the prior-experience selection and binds the resulting prompt to that snapshot. It does not append the upstream worker template or historical dispatcher addenda. Every development version uses all seeds within the eight-version budget; successful-first-version ablations remain required. `player coordinator` similarly uses a neutral base plus the coordinator overlay, with no automatic skill promotion. A provenance file with source hashes is written next to each staged prompt. The separate verifier role still uses official staging.
 
 ## Not covered
 

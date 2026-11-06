@@ -24,12 +24,13 @@ class LoopPlayerIntegration(PlayerCase):
         settings["dev_seeds"] = list(range(51, 66))
         (self.run_root / "campaign.json").write_text(json.dumps(settings))
         self.ctx = context.build(**ctx)
-        self.store.start("branch", family(self.tmp, task=self.ctx.meta), ctx, "test-model", "high")
+        self.store.start("branch", family(self.tmp, task=self.ctx.meta), ctx, "test-model", "high",
+                         fixed_rounds=getattr(self, "fixed_rounds", None))
         (self.task / "task_analysis.md").write_text("scene analysis")
 
     def program(self, name, marker=""):
         marker = marker.replace("# PASS: 51,52,53,66,67", "# PASS: "+",".join(str(n) for n in range(51, 68)))
-        return super().program(name, marker)
+        return PlayerCase.program(self, name, marker)
 
     def finish(self, extra_attempt=False):
         if not extra_attempt:
@@ -80,6 +81,7 @@ class LoopPlayerIntegration(PlayerCase):
         self.point_to(state["rounds"][-1]["guided_handoff"]["player"])
         self.finish()
         self.assertEqual(self.store.verify("branch")["phase"], "ac")
+
         self.assertEqual(self.store.library(), [])
 
     def test_real_adapter_acceptance_meta_tg_and_next_family_baseline(self):
@@ -150,3 +152,65 @@ class LoopPlayerIntegration(PlayerCase):
         self.point_to(state["rounds"][0]["guided_handoff"]["player"])
         self.finish()
         self.assertEqual(self.store.verify("branch")["phase"], "ac")
+
+
+class FixedLoopPlayerIntegration(PlayerCase):
+    fixed_rounds = 3
+    program = LoopPlayerIntegration.program
+    finish = LoopPlayerIntegration.finish
+    point_to = LoopPlayerIntegration.point_to
+
+    def setUp(self):
+        # Reuse setup behavior without inheriting the default early-stop test cases.
+        super().setUp()
+        (self.task / "task_analysis.md").unlink()
+        self.store = BranchStore(self.tmp / "branch-store")
+        ctx = {"aspire_root": str(self.aspire), "run_root": str(self.run_root),
+               "benchmark": self.ctx.benchmark, "suite": self.ctx.suite, "task_id": self.ctx.task_id, "gpu": "0"}
+        settings = json.loads((self.run_root / "campaign.json").read_text())
+        settings["dev_seeds"] = list(range(51, 66))
+        (self.run_root / "campaign.json").write_text(json.dumps(settings))
+        self.ctx = context.build(**ctx)
+        self.store.start("branch", family(self.tmp, task=self.ctx.meta), ctx, "test-model", "high", fixed_rounds=3)
+        (self.task / "task_analysis.md").write_text("scene analysis")
+
+    def test_fixed_three_real_handoffs_keep_best_first_round_and_empty_inputs(self):
+        from player import skill_library
+        self.finish(extra_attempt=True)
+        state = self.store.baseline_ready("branch")
+        frozen = skill_library.load(self.ctx)["skill_library_sha"]
+        for number in range(1, 4):
+            req = load_ref(state["rounds"][-1]["ac_request"])
+            candidate = {"guidance": {"strategic": "Establish dependencies using current observations.",
+                                      "tactical": "Compare observable outcomes before changing the program."},
+                         "reconstruction": "Synthetic baseline evidence", "diagnosis": "Synthetic limits",
+                         "audit": "PRIVATE_AUDIT", "predictions": [
+                             {"trigger": "uncertainty", "behavior": "observe", "evidence": "fixture"}]*2}
+            if number > 1:
+                candidate["revision"] = {"parent_candidate_sha256": req["parent_candidate_sha256"],
+                    "failure_analysis": "Earlier gain has limits", "changes": "Retain supported parts",
+                    "evidence": req["required_revision_evidence"]}
+            state = self.store.submit_ac("branch", {"request_id": req["request_id"], "candidate": candidate},
+                                         self.tmp / f"guided-{number}")
+            handoff = state["rounds"][-1]["guided_handoff"]
+            task = Path(handoff["player"]["run_root"]) / "libero-pro/libero_goal_swap/task_3"
+            self.assertEqual(list((task / "code").iterdir()), [])
+            self.assertFalse((task / "task_analysis.md").exists())
+            prompt = Path(handoff["package"]).read_text()
+            self.assertIn("## Initial Learning Plan and Adaptive Exploration", prompt)
+            self.assertNotIn("PRIVATE_AUDIT", prompt)
+            self.point_to(handoff["player"])
+            self.assertEqual(list(skill_library.snapshot_path(self.ctx).iterdir()), [])
+            self.assertEqual(skill_library.load(self.ctx)["skill_library_sha"], frozen)
+            self.finish(extra_attempt=number > 1)
+            state = self.store.verify("branch")
+            if number < 3:
+                self.assertEqual(state["phase"], "ac")
+                self.assertEqual(self.store.library(), [])
+        self.assertEqual((state["phase"], state["round"], state["best_round"]), ("accepted", 3, 1))
+        self.assertEqual(len(state["rounds"]), 3)
+        entry = self.store.library()[0]
+        self.assertEqual(entry["candidate"], state["rounds"][0]["candidate"])
+        self.assertEqual(entry["verdict"], state["rounds"][0]["verdict"])
+        self.assertEqual(load_ref(state["rounds"][-1]["verdict"])["decision"], "ADJUST")
+        self.assertEqual(self.store.verify("branch"), state)
