@@ -56,6 +56,8 @@ python -m player --aspire-root /absolute/path/to/ASPIRE \
 
 此命令只生成提示词和来源记录，不启动模型或仿真。调用方通过现有宿主启动新 worker 会话，遵循生成的提示词。初始化与协调器入口见 [Player 命令说明](docs/player-design.md#commands)。模型、推理深度、GPU、seed 和预算由实际实验显式指定。
 
+`campaign.json.seed_workers` 默认为 4，必须是正整数。开发和 unseen 每版使用 `min(seed_workers, seed 数量)` 个进程；15-seed 并行实验显式设为 15。配置随协议冻结并由 guided 继承，禁止通过额外 CLI 参数覆盖。每次运行保存独立的 batch 元数据快照并在最终审计中核验；版本间和 P→AC 阶段间仍顺序执行。历史运行没有此收据时保持原有只读审计。
+
 所有新实验的 `campaign.json` 默认 `"prior_skill_library": null`，缺省也表示空经验库。只有显式设置绝对目录路径才加载历史 `.md` 技能；准备阶段将内容冻结到 `player-inputs/skills` 并保存 manifest。后续只读快照，修改原始库不会改变实验输入。单轮、A2A 和直接 Player 入口使用同一规则；guided 复制 baseline 的初始快照，不继承本次其他 Player 的技能提案。旧共享库保留原样。
 
 打包后的命令为 `robol2l-player` 和 `robol2l-acv`，发行包名为 `robol2l-player`。

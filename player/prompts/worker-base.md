@@ -65,6 +65,11 @@ initial-state mode, output paths, and concurrency. For LIBERO the initial-state 
 is `seeded`; never replace it with saved initial states. Do not run held-out seeds
 1 through HELDOUT_COUNT or launch separate validation.
 
+The frozen campaign assigns SEED_WORKERS={{SEED_WORKERS}}. Development and unseen
+sweeps use min(SEED_WORKERS, number of assigned seeds) independent processes on
+the same program. Do not override workers through extra command-line arguments.
+Versions and Player/Coach phases remain sequential.
+
 Use v00 through v07 in order, at most eight complete development versions, all on
 DEV_SEEDS. Debug by evidenced failure mode; there is no per-mode version cap. Each
 additional attempt needs an evidence-backed learning question or repair. Record

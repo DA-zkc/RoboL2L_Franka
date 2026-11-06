@@ -84,6 +84,24 @@ class CoachCycleTests(PlayerCase):
         self.assertEqual(result["requested_version_episodes"], 5)
         self.assertEqual(result["missing_episode_results"], 0)
 
+    def test_worker_configuration_is_frozen_and_guided_change_is_rejected(self):
+        self.assertEqual(read(self.cycle / "protocol.json")["campaign"]["seed_workers"], 4)
+        self.finish()
+        campaign.stage(self.cycle, self.candidate_path, self.guided)
+        path = self.guided / "campaign.json"
+        settings = read(path)
+        self.assertEqual(settings["seed_workers"], 4)
+        settings["seed_workers"] = 15
+        path.write_text(json.dumps(settings))
+        with self.assertRaisesRegex(ValueError, "handoff changed"):
+            campaign.report(self.cycle)
+        path = self.run_root / "campaign.json"
+        settings = read(path)
+        settings["seed_workers"] = 15
+        path.write_text(json.dumps(settings))
+        with self.assertRaisesRegex(ValueError, "campaign settings changed"):
+            campaign.contract(self.cycle)
+
     def test_missing_post_or_final_records_cannot_feed_coach(self):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             campaign.index(self.cycle)

@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from . import records, skill_library
+from . import batch_contract, records, skill_library
 from .context import TaskContext
 from .journal import Ledger, LedgerError, assemble, probes, sha256_file
 from .versions import FULL_VERSION_LIMIT
@@ -93,6 +93,7 @@ def audit(ctx: TaskContext, ledger: Ledger, final: bool = False) -> tuple[list[s
             if not a["pre_b"]:
                 problems.append(f"{name}: ran without a PRE-B")
         for run in a["runs"]:
+            problems.extend(f"{name}: {p}" for p in batch_contract.audit(ctx, run))
             program = task / run["program"]["path"]
             if not program.is_file():
                 problems.append(f"{name}: program {run['program']['path']} is gone")

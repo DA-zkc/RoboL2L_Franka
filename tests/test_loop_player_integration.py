@@ -31,7 +31,8 @@ class LoopPlayerIntegration(PlayerCase):
         (self.task / "task_analysis.md").write_text("scene analysis")
 
     def program(self, name, marker=""):
-        marker = marker.replace("# PASS: 51,52,53,66,67", "# PASS: "+",".join(str(n) for n in range(51, 68)))
+        marker = marker.replace("# PASS: 51,52,53,66,67", "# PASS: "+",".join(
+            str(n) for n in (*self.ctx.dev_seeds, *self.ctx.unseen_seeds)))
         return PlayerCase.program(self, name, marker)
 
     def finish(self, extra_attempt=False):
@@ -251,6 +252,8 @@ class FixedLoopPlayerIntegration(PlayerCase):
                "benchmark": self.ctx.benchmark, "suite": self.ctx.suite, "task_id": self.ctx.task_id, "gpu": "0"}
         settings = json.loads((self.run_root / "campaign.json").read_text())
         settings["dev_seeds"] = list(range(51, 66))
+        settings["unseen_seeds"] = list(range(66, 81))
+        settings["seed_workers"] = 15
         (self.run_root / "campaign.json").write_text(json.dumps(settings))
         self.ctx = context.build(**ctx)
         self.store.start("branch", family(self.tmp, task=self.ctx.meta), ctx, "test-model", "high", fixed_rounds=3)
@@ -282,9 +285,15 @@ class FixedLoopPlayerIntegration(PlayerCase):
             self.assertIn("## Initial Learning Plan and Adaptive Exploration", prompt)
             self.assertNotIn("PRIVATE_AUDIT", prompt)
             self.point_to(handoff["player"])
+            self.assertEqual(self.ctx.seed_workers, 15)
+            self.assertIn("SEED_WORKERS=15", prompt)
             self.assertEqual(list(skill_library.snapshot_path(self.ctx).iterdir()), [])
             self.assertEqual(skill_library.load(self.ctx)["skill_library_sha"], frozen)
             self.finish(extra_attempt=number > 1)
+            for attempt in assemble(self.ledger.read()).values():
+                for run in attempt["runs"]:
+                    self.assertEqual(run["worker_contract"]["effective"], 15)
+                    self.assertEqual(run["end"]["batch_validation"]["problems"], [])
             state = self.store.verify("branch")
             if number < 3:
                 self.assertEqual(state["phase"], "ac")

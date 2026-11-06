@@ -18,10 +18,11 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 from collections import Counter
 from pathlib import Path
 
-from . import lint, records, skill_library
+from . import batch_contract, lint, records, skill_library
 from .context import TaskContext, seeds_arg, seeds_argv
 from .journal import Ledger, LedgerError, assemble, file_ref, sha256_file, task_relative
 from .versions import (FAILURE_MODES, FULL_VERSION_LIMIT, PRE_A_TARGETS, UNSEEN, UNSEEN_PROGRAM,
@@ -356,8 +357,13 @@ def _finish(ctx: TaskContext, run: dict, status: str, exit_code, seconds: float)
     results = ctx.task_dir / run["results_jsonl"]
     seeds = [int(s) for s in run["seeds"]]
     outcome = summarize(ctx.task_dir, results, seeds)
-    return {"status": status, "exit_code": exit_code, "seconds": round(seconds, 1), "outcome": outcome,
-            "checkpoints": collect_checkpoints(ctx.task_dir, outcome["per_seed"])}
+    end = {"status": status, "exit_code": exit_code, "seconds": round(seconds, 1), "outcome": outcome,
+           "checkpoints": collect_checkpoints(ctx.task_dir, outcome["per_seed"])}
+    if run.get("worker_contract") and outcome["seeds_total"]:
+        end["batch_validation"] = batch_contract.capture(ctx.task_dir, run)
+        if end["batch_validation"]["problems"] and status == "completed" and exit_code == 0:
+            end.update(status="batch-contract-error", exit_code=1)
+    return end
 
 
 # ------------------------------------------------------------------ launching
@@ -436,6 +442,18 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
     """Pass both gates, then launch the official `cap-harness run-batch` and record what happened."""
     ledger.require_writable()
     skill_library.require_writable(ctx)
+    # argparse accepts abbreviated long options and --name=value. Neither may
+    # override the frozen launch contract through the harness passthrough.
+    owned = ("--workers", "--seeds", "--program", "--output-root", "--log-dir", "--results-jsonl")
+    for arg in extra_args:
+        option = arg.split("=", 1)[0]
+        if option.startswith("--") and len(option) > 2 and any(name.startswith(option) for name in owned):
+            raise GateRefused("extra arguments cannot override frozen launch settings: " + option)
+    for attempt in assemble(ledger.read()).values():
+        for run in attempt["runs"]:
+            problems = batch_contract.audit(ctx, run)
+            if problems:
+                raise GateRefused(problems)
     version = parse(version_name)
     profile = _profile(ctx)
     rel = UNSEEN_PROGRAM if version.is_unseen else task_relative(ctx.task_dir, program_rel or "")
@@ -454,7 +472,7 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
             "--benchmark", ctx.benchmark, "--suite", ctx.suite, "--task-id", str(ctx.task_id),
             "--seeds", *seeds_argv(seeds), "--program", str(ctx.task_dir / rel),
             "--output-root", str(where["output_root"]), "--flat-run-dir", "--init-mode", profile["init_mode"],
-            "--workers", str(min(4, len(seeds))), "--log-dir", str(where["log_dir"]),
+            "--workers", str(min(ctx.seed_workers, len(seeds))), "--log-dir", str(where["log_dir"]),
             "--results-jsonl", str(where["results"]), *extra_args]
 
     program["lint"] = _lint_or_block(ctx, ledger, version, rel, "run")
@@ -472,6 +490,8 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
         "log_dir": where["log_dir"].relative_to(ctx.task_dir).as_posix(),
         "results_jsonl": where["results"].relative_to(ctx.task_dir).as_posix(),
         "lint_rules": program["lint"]["rules"], "selected_version": None,
+        "worker_contract": {"configured": ctx.seed_workers, "effective": min(ctx.seed_workers, len(seeds)),
+                            "receipt": "debug/worker-receipts/" + uuid.uuid4().hex + ".json"},
     }
 
     def guard(events):
@@ -489,6 +509,7 @@ def run_version(ctx: TaskContext, ledger: Ledger, version_name: str, program_rel
     status, code, seconds = _execute(argv, _environment(ctx, profile), ctx.aspire_root, timeout)
     end = _finish(ctx, data, status, code, seconds)
     ledger.append("run_end", version.name, end)
+    status, code = end["status"], end["exit_code"]
     outcome = end["outcome"]
     print(f"player: {version.name} {status} (exit {code}) in {end['seconds']}s: "
           f"{outcome['task_success']}/{outcome['seeds_expected']} seeds task_success, "

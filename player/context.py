@@ -28,6 +28,7 @@ class TaskContext:
     unseen_seeds: tuple[int, ...]
     heldout_count: int
     task_dir: Path
+    seed_workers: int = 4
 
     @property
     def meta(self) -> dict:
@@ -40,7 +41,7 @@ class TaskContext:
 
 def read_campaign(run_root: Path) -> dict:
     settings = {"heldout_count": 50, "dev_seeds": list(_DEV), "unseen_seeds": list(_UNSEEN),
-                "prior_skill_library": None}
+                "prior_skill_library": None, "seed_workers": 4}
     path = Path(run_root) / "campaign.json"
     if path.is_file():
         try:
@@ -48,6 +49,8 @@ def read_campaign(run_root: Path) -> dict:
         except (OSError, ValueError) as exc:
             raise ContextError(f"unreadable {path}: {exc}") from exc
     prior = settings["prior_skill_library"]
+    if type(settings["seed_workers"]) is not int or settings["seed_workers"] < 1:
+        raise ContextError("seed_workers must be a positive integer")
     if prior is not None and (not isinstance(prior, str) or not prior.strip() or not Path(prior).is_absolute()):
         raise ContextError("prior_skill_library must be null or an explicit absolute directory path")
     return settings
@@ -86,6 +89,7 @@ def build(
         unseen_seeds=unseen,
         heldout_count=int(campaign["heldout_count"]),
         task_dir=directory,
+        seed_workers=campaign["seed_workers"],
     )
 
 

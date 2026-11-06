@@ -28,6 +28,7 @@ parser.add_argument("--seed", type=int)
 parser.add_argument("--program", required=True)
 parser.add_argument("--output-root", required=True)
 parser.add_argument("--results-jsonl")
+parser.add_argument("--workers", type=int)
 parsed, other = parser.parse_known_args(args)
 command = parsed.command
 
@@ -73,6 +74,10 @@ if command == "run-batch":
     with open(opt("--results-jsonl"), "a") as handle:
         for row in rows:
             handle.write(json.dumps(row) + "\n")
+    if "# NO-BATCH" not in program:
+        workers = 999 if "# BAD-WORKERS" in program else parsed.workers
+        (out / "batch.json").write_text(json.dumps({
+            "workers": workers, "seeds": len(wanted), "results": rows, "missing": []}))
 m = re.search(r"# EXIT: ([0-9]+)", program)
 sys.exit(int(m.group(1)) if m else 0)
 '''

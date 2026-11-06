@@ -90,6 +90,7 @@ def stage_worker(ctx: context.TaskContext, role: str, note: Path | None = None) 
         values = {"BENCHMARK": ctx.benchmark, "SUITE": ctx.suite, "TASK_ID": ctx.task_id,
                   "GPU": ctx.gpu, "RUN_ROOT": ctx.run_root, "TASK_DIR": ctx.task_dir,
                   "ASPIRE_ROOT": ctx.aspire_root, "MAX_STEPS": settings.get("max_steps", 1000),
+                  "SEED_WORKERS": ctx.seed_workers,
                   "DEV_SEEDS": json.dumps(list(ctx.dev_seeds)), "UNSEEN_SEEDS": json.dumps(list(ctx.unseen_seeds)),
                   "HELDOUT_COUNT": ctx.heldout_count, "SKILL_LIBRARY_DIR": skill_library.snapshot_path(ctx),
                   "SKILL_LIBRARY_SHA": library["skill_library_sha"],

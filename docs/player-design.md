@@ -77,6 +77,15 @@ Public API contracts and runtime capabilities remain available. Worker and coord
 
 ## Commands
 
+`campaign.json.seed_workers` is a positive integer, default 4. Both development
+and unseen use `min(seed_workers, assigned seed count)` independent processes on
+the same frozen program. The campaign protocol freezes this setting and guided
+Players inherit it. Harness passthrough arguments cannot override workers or the
+program/seed/output fields needed to verify the batch. Each launch with results
+archives an immutable batch receipt; missing or inconsistent worker metadata
+blocks completion. Historical runs without this receipt remain read-only
+auditable under their original records. Versions and P/AC phases are sequential.
+
 ```
 player pre-a   --version V --targets T --based-on FILE... < body
 player pre-b   --version V --program code/V_<slug>.py < body
