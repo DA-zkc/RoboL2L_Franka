@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "source_commit": "68f05e3f979314cdc2a602a00ac85c66db1379cc",
+  "source_archive_sha256": "74f1f9e82816901e17751861f5e873543745e42016819d82e2ebdefdf1d2d404",
+  "experiment_root": "/mnt/local_data/agentic-rsi/pengbo/robol2l/experiments/20261106T175740Z-bowl-plate-15w-ac3",
+  "original_plan_preserved": true,
+  "amendment_sha256": "375aa91171049f0ad00b8ba0f354908c3a2479c8e1c3ee189bfd87314ece665c",
+  "delivery_archive_relative_path": "private/delivery.tar",
+  "delivery_archive_sha256": "002a73cf8f60ebc09c667a873c5115825c50b93a6619bc1af59a73c83a218195",
+  "delivery_archive_scope": "Reports, responses, receipts, test logs and helper scripts; episode logs remain in Player directories.",
+  "delivery_files_sha256": {
+    "final-report.json": "0d20da896b8e1d33a556c0253ecc311ccd8335e21fffa181a3ec508faeeced1d",
+    "final-audit.json": "ffddda2a1a64efeb390a40f2a1fbd479dec965151fe52b4592f2016a477aa635",
+    "AC1-response.json": "f1ad40d8a7750ef3a7f6faba958a651db4f40bc9b3d6aca806664300b8e4efa0",
+    "AC2-response.json": "98548f5e9f3ae9b8d5855389a6c7c81305edbde45d038278583257ac3b88d758",
+    "selection.json": "2b050d3ad473921a9f37b6a00b56208d262b39f2ad27b2534ea94a8aa17bfb4d",
+    "admission.json": "9073f06fcf7c75a8a109acda1944385350f36d405396f55771b5f2646a63a8d4",
+    "amendment.json": "375aa91171049f0ad00b8ba0f354908c3a2479c8e1c3ee189bfd87314ece665c",
+    "experiment-spec.json": "49e59e816af66a7fb9435562c3a99093374496e8a9004ffbf56596d08e5f65dc",
+    "host-session-guided2.json": "71842c88427a098c4780127ff223327c43f8f1dbc760b286cbf4c51dd647260c",
+    "runtime-freeze.json": "92b1b64318ae0754c60c3b19318eeadd7c8435cd98a358e0712f1e2fd2bafd70",
+    "implementation.diff": "1f964ce4a6eef3cb3605247b0d066101d3808ab5fa4a4e73a1ca21f1e030eec1",
+    "full-final.log": "2852d39dc85e62d344ebf3e7bd76325803c7898dfef6fdf15a9b1041d4766ff1",
+    "compat-parity.log": "9b6cfc45905a5e58057a331688a6b8162d91271c23c93b2a9da98f941bfcea7c",
+    "two-round-amendment-test.log": "eb06dce7186bf26440cc1bc8f39ee050fe9ffa688162ef8b09538ce19b7f833b",
+    "comparison.csv": "d0b0632b54bdc15ddded72c42a2f216a993166bb625696dadc11562e60ea80a8",
+    "plots/development_all.csv": "accbf76c78ffceea613811cc55eaa8b61e7209509357083631a6563158c151f2",
+    "plots/unseen.csv": "3a371ed2af379338d106ef147cd95d176cf34a7aff4b7337928fe9750c96c74e",
+    "plots/learning_and_unseen.png": "697d103d681ce7b612993cd44a855d46f7f97a44813df3519960424140c403ab",
+    "plots/learning_and_unseen.svg": "020ee4ba1b405e80e6ad5e0e16c4567494ded6bdfdddb7aa9a678244d044edff"
+  },
+  "publication_transform": "CSV/SVG newlines normalized to LF and SVG trailing whitespace removed; guidance strings unchanged; summary/provenance are selected fields from archived evidence.",
+  "family_identity_sha256": "2f66024d843de2981dafb2211571e6b9ffd00bf3cdcba1039006444dc23f12c6",
+  "registration_sha256": "77bdbfbe52490a52f5828fe508571665e02c926a812046a93b6f1d05e5d69465",
+  "runtime": {
+    "original_head": "510b4ff8232e8f0626a50f9e8a6e7680fb042ca2",
+    "runtime_sha256": "6831972c9d1a8aa827aa6cf17b972a7a4e476c6f36704e6274f37ce922e93545",
+    "source_tree_sha256": "a26fde85976ac0b69c6ac52f6b695d00acd08917d6d9159887d50ce1f766fc9a"
+  },
+  "runtime_freeze_sha256": "92b1b64318ae0754c60c3b19318eeadd7c8435cd98a358e0712f1e2fd2bafd70",
+  "runtime_fix_scope": "External isolated ASPIRE compatibility runtime, not a RoboL2L source change.",
+  "audit": {
+    "status": "passed",
+    "input_policy": "own current run plus exactly two AC guidance strings; empty frozen skill library",
+    "runtime_source_files_verified": 320,
+    "task_asset_files_verified": 107,
+    "old_training_trajectories_used_as_Player_or_AC_input": false
+  },
+  "player_inputs_and_programs": [
+    {
+      "group": "baseline",
+      "package_sha256": "e167ffa91cff73331b894efcaa3ac29cd15348f61a8f76613da84e5515fc6cfa",
+      "skill_snapshot_sha256": "62ebb7f8e50333718bd54bf145af431ab5ef0d894afe0934e1e873c1ad70b3fa",
+      "campaign_sha256": "2a791e8e602eb152b7540f065617b71d35e1be58175bb503151fc2ae099aa784",
+      "worker_count": 15,
+      "programs": [
+        {
+          "version": "v00",
+          "sha256": "72554c387418b83e773f09f9ce9df303656a88af7b3c52592915829b4ab57a41",
+          "seed_count": 15
+        },
+        {
+          "version": "v01",
+          "sha256": "3c64e75719b7313880a0a474b64c3ea2ea3e0d35b2f9fd913aa725e5d28a8314",
+          "seed_count": 15
+        },
+        {
+          "version": "v02",
+          "sha256": "35fb33570cad5e92b6157e3bcb14231a3298fd86de6ada1fdfa21ae77dd30c4c",
+          "seed_count": 15
+        },
+        {
+          "version": "v03",
+          "sha256": "d24101a1f9fb32d8ba70867a0ee1364d6a13cc12b16d1a4b4d85fccc970c38cd",
+          "seed_count": 15
+        },
+        {
+          "version": "v04",
+          "sha256": "24b73d4b746da81df3222e61bee6fb4605d0e113aab9f790eb8c6683b2004081",
+          "seed_count": 15
+        },
+        {
+          "version": "v05",
+          "sha256": "346a1d00608af914185ba3ca92f9b54941e12824cbcd9fdff8016d5b3d466c02",
+          "seed_count": 15
+        },
+        {
+          "version": "v06",
+          "sha256": "7719e5180da0f680578d443e71ee4e21031c0593cd2481a17dd1bc18c03ce849",
+          "seed_count": 15
+        },
+        {
+          "version": "v07",
+          "sha256": "81696ea5bd9eb06645e08c41d9c97170203a8434c97e5b36f5bd0d4e0bfc4a44",
+          "seed_count": 15
+        },
+        {
+          "version": "unseen",
+          "sha256": "346a1d00608af914185ba3ca92f9b54941e12824cbcd9fdff8016d5b3d466c02",
+          "seed_count": 15
+        }
+      ],
+      "ledger_head": "b442344febe762a178c775e04695dcd979c6184495238f4550f3bd0e3b5b9582"
+    },
+    {
+      "group": "AC1",
+      "package_sha256": "c2fb43306143d9b539d5b45403d6024d49cd2dd64e21d459f3ef9398e90cc030",
+      "skill_snapshot_sha256": "62ebb7f8e50333718bd54bf145af431ab5ef0d894afe0934e1e873c1ad70b3fa",
+      "campaign_sha256": "e22745bd4e4a291c9d4ec8910fa998617fefd6af2d527a99dd46076b0af8448b",
+      "worker_count": 15,
+      "programs": [
+        {
+          "version": "v00",
+          "sha256": "17b5cefa4f590cc7acc5e1734f3f9a32a5710f128714ad77660d9e37d6713886",
+          "seed_count": 15
+        },
+        {
+          "version": "v01",
+          "sha256": "530a2575507775b5e5cdfc9c5a4f5cff83dbaac994991cf1a503fa894ac25ab6",
+          "seed_count": 15
+        },
+        {
+          "version": "v02",
+          "sha256": "27a5da7dbb4fc35bf933267dd23798edd4ae75bc69b7cf7fa8bdcac7a72e5ceb",
+          "seed_count": 15
+        },
+        {
+          "version": "v03",
+          "sha256": "c5c80e1211efbc5ac5c4a9b9e33724281b475ca41679a26b8d77115ebaa5e744",
+          "seed_count": 15
+        },
+        {
+          "version": "v04",
+          "sha256": "6755054b7a83c36b58ffbcf94d6f3ad147bb031231df6bc6c6a2d5920b098504",
+          "seed_count": 15
+        },
+        {
+          "version": "v05",
+          "sha256": "f4284bed9690c99f94ca68dfca7fcd4bbea6dec44d9189fdef0b447c123151a0",
+          "seed_count": 15
+        },
+        {
+          "version": "v06",
+          "sha256": "26d9391153b41b45cb6d8f9d1b920943748ab254a426a4cf1f578df6ef459c65",
+          "seed_count": 15
+        },
+        {
+          "version": "v07",
+          "sha256": "88701db0385b0203df32daf53fa38d77c3115ed831689301a89fcd3620a6a949",
+          "seed_count": 15
+        },
+        {
+          "version": "unseen",
+          "sha256": "c5c80e1211efbc5ac5c4a9b9e33724281b475ca41679a26b8d77115ebaa5e744",
+          "seed_count": 15
+        }
+      ],
+      "ledger_head": "60b7a204a208bc7fcd6cb3931fc69265bd5361d33c4599a397233d13f55a212e"
+    },
+    {
+      "group": "AC2",
+      "package_sha256": "9fc3c36a963641a76e71249f4329507705d94e9946935846c471856231327209",
+      "skill_snapshot_sha256": "62ebb7f8e50333718bd54bf145af431ab5ef0d894afe0934e1e873c1ad70b3fa",
+      "campaign_sha256": "e22745bd4e4a291c9d4ec8910fa998617fefd6af2d527a99dd46076b0af8448b",
+      "worker_count": 15,
+      "programs": [
+        {
+          "version": "v00",
+          "sha256": "5be01cd4b54329724297e7f34ad0ebfa28fc6c341412df1a3d2b7803d789de49",
+          "seed_count": 15
+        },
+        {
+          "version": "v01",
+          "sha256": "777b34ef5665aca27866a6e07b0506ef8f994e08e264faa4e176324259836169",
+          "seed_count": 15
+        },
+        {
+          "version": "v02",
+          "sha256": "4ab3324b092e6c001d992819f552e297e6ace7a5d9fcce9173010839c988c547",
+          "seed_count": 15
+        },
+        {
+          "version": "v03",
+          "sha256": "c51e98914fdb65a8f1a02980ff49a1d2b97f2e5d0e611679c2c12db0e3bd1088",
+          "seed_count": 15
+        },
+        {
+          "version": "v04",
+          "sha256": "b8b86b9c6620b60cf3ee4cc4463e4a5d8c9bae29aa9a95348317f4941c681db1",
+          "seed_count": 15
+        },
+        {
+          "version": "v05",
+          "sha256": "3e2d40368c695e927b6ab7c26c0fea9833f9c5258ddfea5675d76f7fbacab1dd",
+          "seed_count": 15
+        },
+        {
+          "version": "v06",
+          "sha256": "391aeb28a66f0ae1682d768cf3ac50238d70e4c1283bfcf131a44f4c3e8d7c09",
+          "seed_count": 15
+        },
+        {
+          "version": "v07",
+          "sha256": "1ae03a7f80368567dcd7734a34ef9a63afd9bc7a50214f9bd9e5e45841733518",
+          "seed_count": 15
+        },
+        {
+          "version": "unseen",
+          "sha256": "c51e98914fdb65a8f1a02980ff49a1d2b97f2e5d0e611679c2c12db0e3bd1088",
+          "seed_count": 15
+        }
+      ],
+      "ledger_head": "a991e4e00bed8ec9c6d108a734e7c8cac1c7cba0215ee74d3ceba51bbb74f0eb"
+    }
+  ],
+  "selected_candidate_sha256": "e85a9953563b8b5b4214a808c2fb75e913a67dbc3b0b460a6fc7cab72f79ffc4",
+  "verdict_sha256_by_round": [
+    "e918e43ba838be677e373b833200eaebb1962e813dbff559c5a97aaa27c28523",
+    "077836d38517aac81b29a4a838ade1547301034ce8625623636e9031c2081099"
+  ],
+  "tests": [
+    {
+      "suite": "Linux full offline",
+      "total": 227,
+      "passed": 225,
+      "skipped": 2,
+      "seconds": 41.991,
+      "log": "full-final.log"
+    },
+    {
+      "suite": "Compatible ASPIRE runtime parity",
+      "total": 2,
+      "passed": 2,
+      "skipped": 0,
+      "seconds": 0.098,
+      "log": "compat-parity.log"
+    },
+    {
+      "suite": "Two-round amendment with real PlayerAdapter and fake harness",
+      "total": 1,
+      "passed": 1,
+      "skipped": 0,
+      "seconds": 2.996,
+      "log": "two-round-amendment-test.log"
+    }
+  ]
+}

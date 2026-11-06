@@ -1,0 +1,4 @@
+group,status,joint_successes,seed_count,selected_version,observed_episode_count,program_ok_count,task_success_count
+baseline,completed,14,15,v05,15,15,14
+AC1,completed,14,15,v03,15,15,14
+AC2,completed,14,15,v03,15,15,14

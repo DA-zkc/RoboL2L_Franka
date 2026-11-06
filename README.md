@@ -4,7 +4,21 @@
 
 Player 保留官方 ASPIRE 的公开 API、程序执行和验证工具；默认不加载旧实验积累的机器人经验。worker 内附经过来源核对的中性 API 与输出契约，不默认读取夹有历史任务经验的上游文档。Python 包负责记录、检查与提示词准备，不自动派发模型。
 
-## 1105 版本：A2A 与 Meta→TG
+## 2026-11-07 版本：学习路线图、空经验库与并行训练
+
+[本版完整修改说明](docs/releases/2026-11-07.md) · [两轮 AC 实验报告与学习曲线](docs/results/2026-11-07-bowl-plate/README.md)。相对 `47c3524`，本版新增并默认使用 AC 第六版 prompt；baseline 与 guided 都有 Initial Learning Plan，直接从 `v00` 开始完整开发轮；默认使用空经验库；支持固定 AC 轮数，以及随实验冻结的 seed 并发配置。成功后消融、记录门控和一次 unseen 检查继续保留。
+
+本次真实实验采用 `libero-pro / libero_goal_swap / task_id=8`（把碗放到盘子上）、`gpt-6-astra / high`、15 workers、相同空技能快照。按用户调整后的要求完成 baseline 和两轮 AC，第三轮未运行。实际训练源码为 `68f05e3`；发布提交增加结果归档和版本文档。
+
+| 组别 | 首次开发 15/15 所需迭代 | unseen | V / 最终选择 |
+|---|---:|---:|---|
+| baseline | 6 | 14/15 | 基准 |
+| AC1 | 4 | 14/15 | ACCEPT，入本次独立 store |
+| AC2 | 4 | 14/15 | ACCEPT，同分选择较早的 AC1 |
+
+本次共 405 个正式 episodes，全部正常执行；27 个批次均核验 15 workers。三组 unseen 均在 seed 68 失败。该结果只支持本任务族内的学习迭代改善，不证明跨任务泛化，也不是 4→15 workers 的受控加速比实验。Linux 离线套件 225 项通过、2 项依赖检查随后单独通过；另有两轮终止链路检查通过。原始训练记录与完整交付包保留在服务器，仓库保存可核对的指标、曲线、两轮 guidance 和归档 hash。
+
+## A2A 与 Meta→TG 协议
 
 [1105 交互看板](dashboards/1105-loop.html) · [完整协议与 CLI](docs/1105-loop.md) · [A2B 归档](docs/archive/1105-a2b.md)。基于 main `f98f603` 开发的 1105 A2A 版本，代码、协议与看板一同纳入版本管理。
 
@@ -89,4 +103,4 @@ python -m unittest discover -s tests -v
 
 旧 `actor/` 实现、专用配置、工程脚本、报告及重复源码快照已从当前 main 移除；历史可从 [清理前提交 69a5cc2](https://github.com/Wzz-D/RoboL2L/tree/69a5cc2e2f102b6cbb6d5957ccf5e27a3ae3bb10) 查询。旧实验成绩不作为当前 Player 的验收结果。
 
-运行日志、实验产物、部署配置与凭据保存在源码仓库之外。
+原始运行日志、大型实验产物、部署配置与凭据保存在源码仓库之外；经整理的结果报告、聚合数据与归档校验信息位于 `docs/results/`，仅供查阅，不作为 Player 的默认经验输入。

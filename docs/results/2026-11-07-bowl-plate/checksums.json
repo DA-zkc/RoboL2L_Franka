@@ -1,0 +1,15 @@
+{
+  "algorithm": "sha256",
+  "scope": "All sibling files except checksums.json itself.",
+  "files": {
+    "comparison.csv": "15e9db515810849fdf75c2eddf8d1061b0ea56a33b072397d6c6a610e30e0fb0",
+    "development.csv": "e68e39239cdb014045bb7ab1028e1d184c90ab0295fd8621d8db2f83f4b50c26",
+    "guidance.json": "dc31e4767dc4ac3f435c166bafdc89e6993f92b4ef22e0665849fc4c0bcf9ea2",
+    "learning_and_unseen.png": "697d103d681ce7b612993cd44a855d46f7f97a44813df3519960424140c403ab",
+    "learning_and_unseen.svg": "e0c9b4e262c3d0113336e8d502cd0c6d42fc6e46f0f99b9e848c898f2646d026",
+    "provenance.json": "daeea108f185d6b8449b8fad23c668850462aaa5e2e38d08e7cebaeaadbfeec5",
+    "README.md": "c2049f25d633989a3e215f12772796ec8c32033a10ed314398062e785925ed19",
+    "summary.json": "20b314e52a4bf9a4286168d9ba419f517ae7acd30661fb042a62bed806863b3f",
+    "unseen.csv": "22f3ed97e43def2b659e3f2728a3c563632baecf7b2a1b118935ba4da0ee4535"
+  }
+}

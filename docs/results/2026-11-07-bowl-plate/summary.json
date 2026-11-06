@@ -1,0 +1,787 @@
+{
+  "schema_version": 1,
+  "task": {
+    "benchmark": "libero-pro",
+    "suite": "libero_goal_swap",
+    "task_id": 8
+  },
+  "model": "gpt-6-astra",
+  "reasoning_effort": "high",
+  "learning_protocol": "full-development-v2",
+  "configuration": {
+    "heldout_count": 50,
+    "dev_seeds": [
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+    ],
+    "unseen_seeds": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80
+    ],
+    "prior_skill_library": null,
+    "max_steps": 1000,
+    "seed_workers": 15
+  },
+  "round_policy": "fixed",
+  "effective_rounds": 2,
+  "original_rounds": 3,
+  "players": [
+    {
+      "group": "baseline",
+      "metrics": {
+        "final_successes": 15,
+        "final_trials": 15,
+        "final_version": "v07",
+        "full_version_limit": 8,
+        "full_versions": 8,
+        "learning_iterations": 8,
+        "learning_protocol": "full-development-v2",
+        "rows": [
+          {
+            "iterations": 1,
+            "kind": "full",
+            "successes": 0,
+            "trials": 15,
+            "version": "v00"
+          },
+          {
+            "iterations": 2,
+            "kind": "full",
+            "successes": 0,
+            "trials": 15,
+            "version": "v01"
+          },
+          {
+            "iterations": 3,
+            "kind": "full",
+            "successes": 0,
+            "trials": 15,
+            "version": "v02"
+          },
+          {
+            "iterations": 4,
+            "kind": "full",
+            "successes": 0,
+            "trials": 15,
+            "version": "v03"
+          },
+          {
+            "iterations": 5,
+            "kind": "full",
+            "successes": 4,
+            "trials": 15,
+            "version": "v04"
+          },
+          {
+            "iterations": 6,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v05"
+          },
+          {
+            "iterations": 7,
+            "kind": "full",
+            "successes": 0,
+            "trials": 15,
+            "version": "v06"
+          },
+          {
+            "iterations": 8,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v07"
+          }
+        ],
+        "solve_iterations": 6,
+        "status": "solved"
+      },
+      "first_success_version": "v05",
+      "selected_version": "v05",
+      "unseen": {
+        "status": "closed",
+        "expected_seeds": [
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80
+        ],
+        "observed_episode_count": 15,
+        "program_ok_count": 15,
+        "task_success_count": 14,
+        "joint_success_count": 14,
+        "control_steps": {
+          "total": 4476,
+          "observed_subtotal": 4476,
+          "measured_count": 15,
+          "missing_count": 0
+        }
+      },
+      "unseen_failed_seeds": [
+        68
+      ],
+      "costs": {
+        "formal_episodes": 135,
+        "total_control_steps": 50382,
+        "learning_control_steps": 36807,
+        "ledger_seconds": 1229,
+        "probes": 2,
+        "probe_control_steps": 0
+      },
+      "timing": {
+        "learning_batch_seconds": 340.90000000000003,
+        "formal_batch_seconds": 484.6,
+        "probe_launcher_seconds": 25.0,
+        "throughput_ep_per_s": 0.2786
+      },
+      "timing_note": "CSV batch_seconds are launcher sums; ledger_seconds is a ledger span, not complete model latency.",
+      "llm_tokens": null
+    },
+    {
+      "group": "AC1",
+      "metrics": {
+        "final_successes": 14,
+        "final_trials": 15,
+        "final_version": "v07",
+        "full_version_limit": 8,
+        "full_versions": 8,
+        "learning_iterations": 8,
+        "learning_protocol": "full-development-v2",
+        "rows": [
+          {
+            "iterations": 1,
+            "kind": "full",
+            "successes": 0,
+            "trials": 15,
+            "version": "v00"
+          },
+          {
+            "iterations": 2,
+            "kind": "full",
+            "successes": 4,
+            "trials": 15,
+            "version": "v01"
+          },
+          {
+            "iterations": 3,
+            "kind": "full",
+            "successes": 13,
+            "trials": 15,
+            "version": "v02"
+          },
+          {
+            "iterations": 4,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v03"
+          },
+          {
+            "iterations": 5,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v04"
+          },
+          {
+            "iterations": 6,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v05"
+          },
+          {
+            "iterations": 7,
+            "kind": "full",
+            "successes": 9,
+            "trials": 15,
+            "version": "v06"
+          },
+          {
+            "iterations": 8,
+            "kind": "full",
+            "successes": 14,
+            "trials": 15,
+            "version": "v07"
+          }
+        ],
+        "solve_iterations": 4,
+        "status": "solved"
+      },
+      "first_success_version": "v03",
+      "selected_version": "v03",
+      "unseen": {
+        "status": "closed",
+        "expected_seeds": [
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80
+        ],
+        "observed_episode_count": 15,
+        "program_ok_count": 15,
+        "task_success_count": 14,
+        "joint_success_count": 14,
+        "control_steps": {
+          "total": 3815,
+          "observed_subtotal": 3815,
+          "measured_count": 15,
+          "missing_count": 0
+        }
+      },
+      "unseen_failed_seeds": [
+        68
+      ],
+      "costs": {
+        "formal_episodes": 135,
+        "total_control_steps": 41645,
+        "learning_control_steps": 21528,
+        "ledger_seconds": 1078,
+        "probes": 1,
+        "probe_control_steps": 0
+      },
+      "timing": {
+        "learning_batch_seconds": 210.3,
+        "formal_batch_seconds": 458.4,
+        "probe_launcher_seconds": 13.5,
+        "throughput_ep_per_s": 0.2945
+      },
+      "timing_note": "CSV batch_seconds are launcher sums; ledger_seconds is a ledger span, not complete model latency.",
+      "llm_tokens": null
+    },
+    {
+      "group": "AC2",
+      "metrics": {
+        "final_successes": 15,
+        "final_trials": 15,
+        "final_version": "v07",
+        "full_version_limit": 8,
+        "full_versions": 8,
+        "learning_iterations": 8,
+        "learning_protocol": "full-development-v2",
+        "rows": [
+          {
+            "iterations": 1,
+            "kind": "full",
+            "successes": 0,
+            "trials": 15,
+            "version": "v00"
+          },
+          {
+            "iterations": 2,
+            "kind": "full",
+            "successes": 4,
+            "trials": 15,
+            "version": "v01"
+          },
+          {
+            "iterations": 3,
+            "kind": "full",
+            "successes": 4,
+            "trials": 15,
+            "version": "v02"
+          },
+          {
+            "iterations": 4,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v03"
+          },
+          {
+            "iterations": 5,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v04"
+          },
+          {
+            "iterations": 6,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v05"
+          },
+          {
+            "iterations": 7,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v06"
+          },
+          {
+            "iterations": 8,
+            "kind": "full",
+            "successes": 15,
+            "trials": 15,
+            "version": "v07"
+          }
+        ],
+        "solve_iterations": 4,
+        "status": "solved"
+      },
+      "first_success_version": "v03",
+      "selected_version": "v03",
+      "unseen": {
+        "status": "closed",
+        "expected_seeds": [
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80
+        ],
+        "observed_episode_count": 15,
+        "program_ok_count": 15,
+        "task_success_count": 14,
+        "joint_success_count": 14,
+        "control_steps": {
+          "total": 3794,
+          "observed_subtotal": 3794,
+          "measured_count": 15,
+          "missing_count": 0
+        }
+      },
+      "unseen_failed_seeds": [
+        68
+      ],
+      "costs": {
+        "formal_episodes": 135,
+        "total_control_steps": 43387,
+        "learning_control_steps": 22417,
+        "ledger_seconds": 1069,
+        "probes": 1,
+        "probe_control_steps": 0
+      },
+      "timing": {
+        "learning_batch_seconds": 212.2,
+        "formal_batch_seconds": 456.2,
+        "probe_launcher_seconds": 13.3,
+        "throughput_ep_per_s": 0.2959
+      },
+      "timing_note": "CSV batch_seconds are launcher sums; ledger_seconds is a ledger span, not complete model latency.",
+      "llm_tokens": null
+    }
+  ],
+  "verdicts": [
+    {
+      "round": 1,
+      "decision": "ACCEPT",
+      "improved": true,
+      "criterion": "solve_iterations",
+      "reason": "Guided Player strictly improves."
+    },
+    {
+      "round": 2,
+      "decision": "ACCEPT",
+      "improved": true,
+      "criterion": "solve_iterations",
+      "reason": "Guided Player strictly improves."
+    }
+  ],
+  "selection": {
+    "decision": "ACCEPT",
+    "best_round": 1,
+    "reason": "Best strictly improving candidate selected after all fixed rounds.",
+    "ranking": "Strict gain over baseline required; solved before exhausted; fewer solve iterations or higher terminal success rate; earliest round on ties."
+  },
+  "admission_scope": "This independent experiment store only; C/TG not executed.",
+  "formal_episodes": 405,
+  "formal_control_steps": 135414,
+  "prior_formal_episodes_excluded_from_learning": 150,
+  "cumulative_formal_episodes": 555,
+  "current_player_probes": 4,
+  "cumulative_probe_and_preflight_episodes": 36,
+  "current_additional_registration_resets": 0,
+  "cumulative_registration_resets": 105,
+  "concurrency_preflight": {
+    "status": "passed",
+    "formal_episodes": 0,
+    "preflight_episodes": 15,
+    "workers": 15,
+    "distinct_worker_pids": [
+      3936064,
+      3936067,
+      3936070,
+      3936073,
+      3936076,
+      3936079,
+      3936082,
+      3936185,
+      3936277,
+      3936343,
+      3936384,
+      3936483,
+      3936541,
+      3936544,
+      3936547
+    ],
+    "wall_seconds": 20.87358522415161,
+    "batch_elapsed_seconds": 20.304,
+    "peak_gpu_memory_mib": 6039,
+    "control_steps": 30,
+    "comparison_speedup_claim": null,
+    "peak_episode_overlap": 15
+  },
+  "measured_batches": [
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 48.18,
+      "seed_wall_seconds_sum": 528.144,
+      "episodes_per_second": 0.31133250311332505
+    },
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 52.67,
+      "seed_wall_seconds_sum": 594.909,
+      "episodes_per_second": 0.284792101765711
+    },
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 53.692,
+      "seed_wall_seconds_sum": 408.715,
+      "episodes_per_second": 0.2793712284884154
+    },
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 48.74,
+      "seed_wall_seconds_sum": 524.102,
+      "episodes_per_second": 0.30775543701272057
+    },
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 73.621,
+      "seed_wall_seconds_sum": 858.975,
+      "episodes_per_second": 0.2037462137161951
+    },
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 58.51,
+      "seed_wall_seconds_sum": 658.605,
+      "episodes_per_second": 0.256366433088361
+    },
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 49.36,
+      "seed_wall_seconds_sum": 552.402,
+      "episodes_per_second": 0.3038897893030794
+    },
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 53.271,
+      "seed_wall_seconds_sum": 591.185,
+      "episodes_per_second": 0.281579095567945
+    },
+    {
+      "group": "baseline",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 45.026,
+      "seed_wall_seconds_sum": 489.068,
+      "episodes_per_second": 0.3331408519522054
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 49.916,
+      "seed_wall_seconds_sum": 545.482,
+      "episodes_per_second": 0.30050484814488343
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 48.615,
+      "seed_wall_seconds_sum": 521.029,
+      "episodes_per_second": 0.308546744831842
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 48.638,
+      "seed_wall_seconds_sum": 529.893,
+      "episodes_per_second": 0.3084008388502817
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 56.893,
+      "seed_wall_seconds_sum": 643.065,
+      "episodes_per_second": 0.2636528219640378
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 54.181,
+      "seed_wall_seconds_sum": 613.338,
+      "episodes_per_second": 0.2768498182019527
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 49.887,
+      "seed_wall_seconds_sum": 548.887,
+      "episodes_per_second": 0.3006795357507968
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 48.565,
+      "seed_wall_seconds_sum": 522.806,
+      "episodes_per_second": 0.3088644085246577
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 49.91,
+      "seed_wall_seconds_sum": 540.684,
+      "episodes_per_second": 0.30054097375275496
+    },
+    {
+      "group": "AC1",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 50.229,
+      "seed_wall_seconds_sum": 528.718,
+      "episodes_per_second": 0.2986322642298274
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 47.559,
+      "seed_wall_seconds_sum": 523.213,
+      "episodes_per_second": 0.3153977165205324
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 50.508,
+      "seed_wall_seconds_sum": 551.41,
+      "episodes_per_second": 0.29698265621287717
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 54.558,
+      "seed_wall_seconds_sum": 623.471,
+      "episodes_per_second": 0.27493676454415483
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 47.562,
+      "seed_wall_seconds_sum": 525.327,
+      "episodes_per_second": 0.3153778226315126
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 47.575,
+      "seed_wall_seconds_sum": 511.959,
+      "episodes_per_second": 0.3152916447714135
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 56.53,
+      "seed_wall_seconds_sum": 648.175,
+      "episodes_per_second": 0.2653458340704051
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 49.552,
+      "seed_wall_seconds_sum": 549.28,
+      "episodes_per_second": 0.3027123022279625
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 47.739,
+      "seed_wall_seconds_sum": 520.415,
+      "episodes_per_second": 0.3142085087664174
+    },
+    {
+      "group": "AC2",
+      "workers": 15,
+      "seeds": 15,
+      "distinct_pids": 15,
+      "peak_episode_overlap": 15,
+      "elapsed_seconds": 52.544,
+      "seed_wall_seconds_sum": 600.175,
+      "episodes_per_second": 0.2854750304506699
+    }
+  ],
+  "stage_to_admission_wall_seconds": 5447.498754024506,
+  "ac_phase_wall_spans": [
+    {
+      "round": 1,
+      "request_to_archived_response_wall_s": 538.6555852890015,
+      "note": "Host wall span includes reading, reasoning, review and transfer; not model-only latency.",
+      "raw_response_sha256": "f1ad40d8a7750ef3a7f6faba958a651db4f40bc9b3d6aca806664300b8e4efa0"
+    },
+    {
+      "round": 2,
+      "request_to_archived_response_wall_s": 329.81886100769043,
+      "note": "Host wall span includes reading, reasoning, review and transfer; not model-only latency.",
+      "raw_response_sha256": "98548f5e9f3ae9b8d5855389a6c7c81305edbde45d038278583257ac3b88d758"
+    }
+  ],
+  "metric_notes": [
+    "V verdicts and archived metrics are read verbatim; no private AC candidates are opened.",
+    "Learning curves require both task_success and program_ok. v00 is iteration 1.",
+    "steps_executed is taken only from outcome.json; reset settling is excluded from that control-step field.",
+    "Sum of per-episode wall time measures aggregate episode work. Parallel batch elapsed time is reported separately and should not be added to it.",
+    "All missing metrics stay null; observed_subtotal is explicitly incomplete when missing_count > 0.",
+    "Unseen and probe results are outside V learning iterations. No heldout evaluation is inferred.",
+    "Measured throughput only; different tasks do not establish a parallel speedup ratio."
+  ],
+  "limitations": [
+    "Single task family, one run per condition; no cross-task claim.",
+    "No controlled comparison against 4 workers.",
+    "No reliable model token usage record.",
+    "All three groups failed unseen seed 68; no post-unseen development."
+  ]
+}
