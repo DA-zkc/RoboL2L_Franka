@@ -1,0 +1,439 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:robosuite/ToolHang/tool@f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454:record-950022919412f367",
+      "entity": "component_0_tool",
+      "manifest_id": "manifest:source_record/950022919412f3672d00fc1e51b44ebbbce526f937231fde546e2d43060f922f"
+    },
+    {
+      "asset_ref": "asset:robosuite/ToolHang/frame@eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62:record-287bf13a11b7294c",
+      "entity": "component_0_frame",
+      "manifest_id": "manifest:source_record/287bf13a11b7294c8cdb6b11ad930627e9a94bfe324bfe3a3b49612412a4653e"
+    },
+    {
+      "asset_ref": "asset:robosuite/ToolHang/stand@058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8:record-37bc1334e5a4592d",
+      "entity": "component_0_stand",
+      "manifest_id": "manifest:source_record/37bc1334e5a4592da2875def941e8665d7eca9085c8e622d583187b4d41926e5"
+    },
+    {
+      "asset_ref": "asset:robosuite/ToolHang/tool@f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454:record-950022919412f367",
+      "entity": "component_1_tool",
+      "manifest_id": "manifest:source_record/950022919412f3672d00fc1e51b44ebbbce526f937231fde546e2d43060f922f"
+    },
+    {
+      "asset_ref": "asset:robosuite/ToolHang/frame@eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62:record-287bf13a11b7294c",
+      "entity": "component_1_frame",
+      "manifest_id": "manifest:source_record/287bf13a11b7294c8cdb6b11ad930627e9a94bfe324bfe3a3b49612412a4653e"
+    },
+    {
+      "asset_ref": "asset:robosuite/ToolHang/stand@058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8:record-37bc1334e5a4592d",
+      "entity": "component_1_stand",
+      "manifest_id": "manifest:source_record/37bc1334e5a4592da2875def941e8665d7eca9085c8e622d583187b4d41926e5"
+    }
+  ],
+  "checker_profile": "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804",
+  "definition": {
+    "composition": {
+      "dependencies": [],
+      "schema_version": "task_composition_v1",
+      "stages": [
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_0_hung"
+          ],
+          "family": "F08",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_0_tool"
+              ],
+              "role": "tool"
+            },
+            {
+              "entities": [
+                "component_0_frame"
+              ],
+              "role": "frame"
+            },
+            {
+              "entities": [
+                "component_0_stand"
+              ],
+              "role": "stand"
+            }
+          ],
+          "source_operation_id": "source_operation_0",
+          "source_structure_id": "structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b:composable-v1:binding-26f56723edb5b4bb",
+          "stage_id": "component_0_stage_source_operation_0"
+        },
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_1_hung"
+          ],
+          "family": "F08",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_1_tool"
+              ],
+              "role": "tool"
+            },
+            {
+              "entities": [
+                "component_1_frame"
+              ],
+              "role": "frame"
+            },
+            {
+              "entities": [
+                "component_1_stand"
+              ],
+              "role": "stand"
+            }
+          ],
+          "source_operation_id": "source_operation_0",
+          "source_structure_id": "structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b:composable-v1:binding-a46adc9feb786904",
+          "stage_id": "component_1_stage_source_operation_0"
+        }
+      ]
+    },
+    "entities": [
+      {
+        "affordance_refs": [
+          "source:tool"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/tool@f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454:record-950022919412f367",
+        "id": "component_0_tool",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:frame"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/frame@eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62:record-287bf13a11b7294c",
+        "id": "component_0_frame",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:stand"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/stand@058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8:record-37bc1334e5a4592d",
+        "id": "component_0_stand",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:tool"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/tool@f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454:record-950022919412f367",
+        "id": "component_1_tool",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:frame"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/frame@eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62:record-287bf13a11b7294c",
+        "id": "component_1_frame",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:stand"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/stand@058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8:record-37bc1334e5a4592d",
+        "id": "component_1_stand",
+        "role": "target"
+      }
+    ],
+    "example_only": false,
+    "family": "F08",
+    "gap_id": "checker-fixture:F08",
+    "goal": {
+      "checker_profile": "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804",
+      "conditions": [
+        {
+          "id": "component_0_hung",
+          "predicate": "hung",
+          "profile_ref": "goal:source_record/9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f:binding-35880d7439995980",
+          "subject": "component_0_tool",
+          "target": "component_0_frame"
+        },
+        {
+          "id": "component_1_hung",
+          "predicate": "hung",
+          "profile_ref": "goal:source_record/9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f:binding-25bd0e4f391c68b5",
+          "subject": "component_1_tool",
+          "target": "component_1_frame"
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Hang the source component_0_tool on the already assembled and explicitly fixed source support. Hang the source component_1_tool on the already assembled and explicitly fixed source support.",
+    "learning_intent": {
+      "condition_delta": "Original source wrench/frame/stand geometry, source-checker-accepted ready fixed support; no assembly action.",
+      "evidence_refs": [],
+      "observable_evidence": "Actual two-face crossing, matched hook contact, gravity load fraction, release and time stability; failed search remains unknown.",
+      "question": "Manual native source hanging checker acceptance, not an LLM proposal.",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Explicit fixed-root already assembled support extraction for F08; not the full assembly+hanging source ToolHang task."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_0_tool"
+            ],
+            "role": "tool"
+          },
+          {
+            "entities": [
+              "component_0_frame"
+            ],
+            "role": "frame"
+          },
+          {
+            "entities": [
+              "component_0_stand"
+            ],
+            "role": "stand"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ],
+        "structure_id": "structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b:composable-v1:binding-26f56723edb5b4bb"
+      },
+      {
+        "changes": [
+          "Explicit fixed-root already assembled support extraction for F08; not the full assembly+hanging source ToolHang task."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_1_tool"
+            ],
+            "role": "tool"
+          },
+          {
+            "entities": [
+              "component_1_frame"
+            ],
+            "role": "frame"
+          },
+          {
+            "entities": [
+              "component_1_stand"
+            ],
+            "role": "stand"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ],
+        "structure_id": "structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b:composable-v1:binding-a46adc9feb786904"
+      }
+    ],
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "scene": {
+      "layout_intent": "Source stand/frame retain actual source-checker-accepted preassembled poses under explicit fixed roots; tool starts separately on the tabletop.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "component_0_tool",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_0_stand",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_tool",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_stand",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "common-f08-composition-v1",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "component_0_stand",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.1,
+        -0.2,
+        0.98
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_0_frame",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.05625000000000001,
+        -0.15500000000000003,
+        1.04445
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_0_tool",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.15,
+        -0.45,
+        0.915
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_1_stand",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.1,
+        0.2,
+        0.98
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_1_frame",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.05625000000000001,
+        0.245,
+        1.04445
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_1_tool",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.15,
+        -0.04999999999999999,
+        0.915
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/0",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/1",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/2",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/3",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/4",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/5",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+}

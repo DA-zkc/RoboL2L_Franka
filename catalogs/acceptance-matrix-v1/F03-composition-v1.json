@@ -1,0 +1,344 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+      "entity": "component_0_object",
+      "manifest_id": "manifest:native/alphabet_soup"
+    },
+    {
+      "asset_ref": "asset:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+      "entity": "component_0_container",
+      "manifest_id": "manifest:native/basket"
+    },
+    {
+      "asset_ref": "asset:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+      "entity": "component_1_object",
+      "manifest_id": "manifest:native/alphabet_soup"
+    },
+    {
+      "asset_ref": "asset:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+      "entity": "component_1_container",
+      "manifest_id": "manifest:native/basket"
+    }
+  ],
+  "checker_profile": "checker:native/f03_released_candidate_v1",
+  "definition": {
+    "composition": {
+      "dependencies": [],
+      "schema_version": "task_composition_v1",
+      "stages": [
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_0_placed"
+          ],
+          "family": "F03",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_0_object"
+              ],
+              "role": "object"
+            },
+            {
+              "entities": [
+                "component_0_container"
+              ],
+              "role": "container"
+            }
+          ],
+          "source_operation_id": "contain",
+          "source_structure_id": "structure:native/f03_source_pair_v1:composable-v1:binding-87f91af8ab055bc4",
+          "stage_id": "component_0_stage_contain"
+        },
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_1_placed"
+          ],
+          "family": "F03",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_1_object"
+              ],
+              "role": "object"
+            },
+            {
+              "entities": [
+                "component_1_container"
+              ],
+              "role": "container"
+            }
+          ],
+          "source_operation_id": "contain",
+          "source_structure_id": "structure:native/f03_source_pair_v1:composable-v1:binding-f381a81d0364d3f3",
+          "stage_id": "component_1_stage_contain"
+        }
+      ]
+    },
+    "entities": [
+      {
+        "affordance_refs": [
+          "graspable"
+        ],
+        "asset_ref": "asset:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+        "id": "component_0_object",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "open_interior"
+        ],
+        "asset_ref": "asset:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+        "id": "component_0_container",
+        "role": "container"
+      },
+      {
+        "affordance_refs": [
+          "graspable"
+        ],
+        "asset_ref": "asset:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+        "id": "component_1_object",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "open_interior"
+        ],
+        "asset_ref": "asset:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+        "id": "component_1_container",
+        "role": "container"
+      }
+    ],
+    "example_only": false,
+    "family": "F03",
+    "gap_id": "native_experiment:F03",
+    "goal": {
+      "checker_profile": "checker:native/f03_released_candidate_v1",
+      "conditions": [
+        {
+          "id": "component_0_placed",
+          "predicate": "inside_released",
+          "profile_ref": "goal:native/f03_released_candidate_v1:binding-a74ea61997455db5",
+          "subject": "component_0_object",
+          "target": "component_0_container.contain_region"
+        },
+        {
+          "id": "component_1_placed",
+          "predicate": "inside_released",
+          "profile_ref": "goal:native/f03_released_candidate_v1:binding-d630a1c3e6d83c9c",
+          "subject": "component_1_object",
+          "target": "component_1_container.contain_region"
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [
+        "object_xy",
+        "object_yaw"
+      ],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "component_0_container_ready",
+        "component_1_container_ready",
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Grasp the original alphabet_soup and place it fully inside the original basket and release it. Grasp the original alphabet_soup and place it fully inside the original basket and release it.",
+    "learning_intent": {
+      "condition_delta": "Vary object_xy/object_yaw only within future explicitly calibrated domains while preserving the complete F03 source goal.",
+      "evidence_refs": [],
+      "observable_evidence": "Actual generated native task must satisfy inside_released after release. Current private candidate experiments are not formal family calibration, task qualification, or training.",
+      "question": "Can the original fixed Panda place the grasped source object fully inside the true ready cavity and release it under source-compatible layout variation?",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Preserve the source goal pair and native part; instantiate a new isolated tabletop candidate with only the two core source objects. Source background clutter is not claimed to be reproduced."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_0_object"
+            ],
+            "role": "object"
+          },
+          {
+            "entities": [
+              "component_0_container"
+            ],
+            "role": "container"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "structure_id": "structure:native/f03_source_pair_v1:composable-v1:binding-87f91af8ab055bc4"
+      },
+      {
+        "changes": [
+          "Preserve the source goal pair and native part; instantiate a new isolated tabletop candidate with only the two core source objects. Source background clutter is not claimed to be reproduced."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_1_object"
+            ],
+            "role": "object"
+          },
+          {
+            "entities": [
+              "component_1_container"
+            ],
+            "role": "container"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "structure_id": "structure:native/f03_source_pair_v1:composable-v1:binding-f381a81d0364d3f3"
+      }
+    ],
+    "runtime_profile": "runtime:native/f03_source_panda_v2",
+    "scene": {
+      "layout_intent": "New candidate tabletop layout from measured source collision bottoms; each object initially supported and goal false.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "component_0_object",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_0_container",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_object",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_container",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "common-f03-composition-v1",
+    "verification_profile": "verify:F03_candidate_v1"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "component_0_object",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        -0.32,
+        0.9353779100907935
+      ],
+      "position_radius_m": 0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "entity": "component_0_container",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        -0.05000000000000002,
+        0.8962870397413512
+      ],
+      "position_radius_m": 0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "entity": "component_1_object",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        0.08000000000000002,
+        0.9353779100907935
+      ],
+      "position_radius_m": 0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "entity": "component_1_container",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        0.35,
+        0.8962870397413512
+      ],
+      "position_radius_m": 0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/0",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/1",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/2",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/3",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    }
+  ],
+  "runtime_profile": "runtime:native/f03_source_panda_v2",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verify:F03_candidate_v1"
+}

@@ -1,0 +1,122 @@
+{
+  "schema_version": "family_reference_catalog_v1",
+  "families": [
+    {
+      "family": "F01",
+      "label": "F01 抓取与抬升",
+      "core": "从可直接接近的支撑面抓取自由物体，使其离开支撑面、达到抬升目标；不追加另一个目的地任务",
+      "allowed_variations": "可抓物体、质量/摩擦、可抓部位、起始姿态、抬升方向/高度；夹持与释放判据在具体 task 内明确",
+      "forbidden_other_cores": "抬起后必须入篮/摆盘（F02/F03）、堆叠（F04）、插接（F06）；先开容器取物（F09/F10）",
+      "source_notes": "robosuite Lift、robomimic Lift；完整任务参考。[Lift 源码][RS-lift]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F02",
+      "label": "F02 搬运与支撑面／区域放置",
+      "core": "将物体移到已就绪的支撑面或目标区域；满足位置/朝向/支撑关系。终点不是机械配合或新建叠层结构",
+      "allowed_variations": "物体、桌面/盘/层板/炉面、目标方位、朝向、同类多物体分配；从已经打开的抽屉取出；已开启炉灶作为保持条件",
+      "forbidden_other_cores": "必须打开/关闭门或抽屉（F09/F10）、操作旋钮/拨杆开火（F11a/F11b）、创建叠层（F04）、机械插接/穿环（F06/F07）；追加容器收纳目标（F03）",
+      "source_notes": "LIBERO-PRO Spatial、多数 Goal、部分 Long；D4RL kettle 的目标位姿结构。开放层板虽可在原 BDDL 中使用 In，仍按承接层板的角色审查。[任务目录][LP-map]、[Kitchen 目标][D4RL-env]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F03",
+      "label": "F03 开放容器收纳",
+      "core": "将指定物体放入可直接进入、无需操作开口的容器/分格；目标强调容纳关系及对象到容器的对应",
+      "allowed_variations": "篮、碗、托盘、箱格、笔筒分格、已打开的抽屉；单物体/多物体分类收纳；容器大小和可行入场方向",
+      "forbidden_other_cores": "先开或最后关容器（F09/F10）、堆叠后收纳（F04）、螺母套柱/精密配合（F06）、用工具铲入/倒入；搬动容器本身成为额外目标（F02）",
+      "source_notes": "robosuite PickPlace 及单物体版本、robomimic Can、MimicGen PickPlace；PRO Object 和同类 Long。[PickPlace][RS-place]、[MimicGen 变体][MG-place]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F04",
+      "label": "F04 堆叠与叠层结构形成",
+      "core": "创建自由物体之间的上下承载或同类嵌叠关系；释放后形成要求的叠层结构",
+      "allowed_variations": "两件到多件、对象形状/尺寸、堆叠顺序、指定支撑关系、初始分散布局；保留纯堆叠结构",
+      "forbidden_other_cores": "堆叠后必须整体搬运/入篮（F02/F03）、把零件插入配合孔（F06）、打开存放物体的抽屉（F09）",
+      "source_notes": "robosuite Stack；MimicGen Stack / StackThree；PRO 同仓 libero_90 的 bowl stacking。[Stack][RS-stack]、[StackThree][MG-stack]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F05",
+      "label": "F05 平面接触推移",
+      "core": "通过非抓取的持续/分段接触，使物体主要在支撑面上平移或转向并到达目标；推移方式是任务的一部分",
+      "allowed_variations": "可推物体、目标平面区域、摩擦、姿态、可绕行障碍、推触位置；不要求新增障碍清理目标",
+      "forbidden_other_cores": "抓起跨越障碍（F01/F02）、用铲/锤作中介工具、推开抽屉（F09）、顺带把表面擦干净（当前范围外）",
+      "source_notes": "PRO Goal 的 push plate；**原判据仅检查终点，尚不能保证实际采用推移**。必须在生成配置中明确动作方式的可验证约束，或明确将其改归 F02。[原任务表][LP-map]、[谓词实现][LP-pred]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F06",
+      "label": "F06 刚体插接／套接装配",
+      "core": "对齐几何配合件，使其沿可行装配方向形成要求的配合/就位关系；可含同机制的多件装配依赖，无螺纹加工",
+      "allowed_variations": "方/圆等真实配合几何、配合间隙、方向、初始位姿、装配次序；单螺母与多螺母、原生三片装配结构作为不同完整任务",
+      "forbidden_other_cores": "开箱取件（F09/F10）、先装支架再挂工具（F08）、拧螺纹、敲击压装、胶合/变形；不能仅因名称含 assembly 就认为这些受支持",
+      "source_notes": "robosuite NutAssembly / Square / Round；robomimic Square；MimicGen Square、NutAssembly、ThreePieceAssembly。[NutAssembly][RS-nut]、[三片装配][MG-assembly]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F07",
+      "label": "F07 刚体穿环",
+      "core": "让刚性杆/针穿过已就绪环孔，建立穿越关系；核心是孔轴对齐与通过，不要求成为插座式装配或承重悬挂",
+      "allowed_variations": "刚性杆/环的兼容尺寸、孔轴方向、位置、可用握持部位及进入方向",
+      "forbidden_other_cores": "穿绳、柔性线缆、缝纫、打结、拧螺纹；先装环架（F06）、穿过后必须释放并悬挂承重（F08）",
+      "source_notes": "MimicGen Threading；是刚体 needle / ring，不是柔性穿线。[Threading 源码][MG-thread]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F08",
+      "label": "F08 已就绪支架上的悬挂",
+      "core": "将有实际挂接结构的物体挂到已装好、无需再次装配的支架上；释放后由挂接结构支撑",
+      "allowed_variations": "具有兼容挂孔/挂点的物体、挂杆方向/高度、接近方向、初始位姿",
+      "forbidden_other_cores": "先组装/插好支架（F06）、开柜取工具（F09/F10）、挂好后再敲击或使用工具；无挂点模型不能仅改名后投入",
+      "source_notes": "从 robosuite / robomimic ToolHang **提取悬挂结构**。原版完整 ToolHang 属 C03；新场景必须明确预装支架，不能冒称原任务。[ToolHang 成功判定][RS-hang]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F09",
+      "label": "F09 直线关节开合",
+      "core": "操作被轨道约束的抽屉或滑门，使其达到指定开/闭程度；作用对象仍连接在装置上",
+      "allowed_variations": "抽屉、滑门、直线轴方向、把手形状/位置、行程、起止开度、同类多个关节目标",
+      "forbidden_other_cores": "放入/取出另一物品成为独立目标（F02/F03）、旋钮/拨杆控制或解锁（F11a/F11b）、铰链门（F10）；物品阻挡导致必须先清理其他目标",
+      "source_notes": "PRO drawer open/close；D4RL slide cabinet；同仓“关下抽屉、开上抽屉”。[PRO 目录][LP-map]、[Kitchen elements][D4RL-env]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F10",
+      "label": "F10 铰接门／盖开合",
+      "core": "围绕既定铰链打开或关闭门/盖，达到目标开度；装置不要求额外解锁或装配",
+      "allowed_variations": "微波炉门、柜门、盖板；铰链轴、把手、开向、目标开度；同机制多个开合目标",
+      "forbidden_other_cores": "开门后取放物品（F02/F03）、插胶囊再关盖（F06）、先操作旋钮/拨杆锁扣（F11a/F11b）、拉动直线抽屉（F09）",
+      "source_notes": "PRO 同仓 microwave open/close；D4RL microwave / hinge cabinet；robosuite Door 的 **use_latch=False 配置变体**。默认有锁 Door 单列 C10。[Door][RS-door]、[Kitchen elements][D4RL-env]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F11a",
+      "label": "F11a 旋钮类",
+      "core": "使旋钮绕自身旋转轴转到目标角度/状态；核心是旋钮转动与装置状态控制",
+      "allowed_variations": "旋钮形状/半径、安装方向、目标角度、开启/关闭、阻尼、同类多个旋钮目标",
+      "forbidden_other_cores": "拨杆操作（F11b）、开火后摆锅/装食物（F02/F03）、解锁后开门（F10）、螺纹旋拧装配；未建模的热变化",
+      "source_notes": "PRO stove on/off；D4RL top/bottom burner。按实际模型机制归类。[PRO 炉灶][LP-stove]、[D4RL 控制件][D4RL-oven]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "F11b",
+      "label": "F11b 拨杆类",
+      "core": "通过推/拉拨杆，使其绕支点摆动到目标位置/状态；核心是拨杆位移与状态控制",
+      "allowed_variations": "杆长、接触部形状、安装方向、摆动方向/行程、目标状态、阻尼、同类多个拨杆目标",
+      "forbidden_other_cores": "旋钮操作（F11a）、解锁后开门（F10）、开火后摆锅/装食物（F02/F03）；未有来源支持的直线按压按钮机制",
+      "source_notes": "D4RL light switch；MimicGen Kitchen 开关部分仅作结构参考。已核对关节和几何，**不因名称叫 button 就认定为直线按压按钮**。[D4RL 控制件][D4RL-oven]、[MimicGen 依赖模型][Zoo-button]",
+      "capability_status": "candidate_only"
+    },
+    {
+      "family": "Mix",
+      "label": "Benchmark-grounded mixed structure",
+      "core": "Preserve one referenced complete benchmark operation graph and completion mode",
+      "allowed_variations": "Only changes permitted by its source structure",
+      "forbidden_other_cores": "No unreferenced added stages; held-tool wiping is excluded",
+      "source_notes": "See frozen C01-C10 structure index",
+      "capability_status": "candidate_only"
+    }
+  ]
+}

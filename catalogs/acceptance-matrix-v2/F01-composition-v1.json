@@ -1,0 +1,230 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:robosuite/lift_cube",
+      "entity": "component_0_object",
+      "manifest_id": "manifest:public_source_cube"
+    },
+    {
+      "asset_ref": "asset:robosuite/lift_cube",
+      "entity": "component_1_object",
+      "manifest_id": "manifest:public_source_cube"
+    }
+  ],
+  "checker_profile": "checker:lift_held_v1",
+  "definition": {
+    "composition": {
+      "dependencies": [],
+      "schema_version": "task_composition_v1",
+      "stages": [
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_0_object_lifted_held"
+          ],
+          "family": "F01",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_0_object"
+              ],
+              "role": "object"
+            }
+          ],
+          "source_operation_id": "lift",
+          "source_structure_id": "structure:robosuite/Lift:composable-v1:binding-43eb5f47a53cb30b",
+          "stage_id": "component_0_stage_lift"
+        },
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_1_object_lifted_held"
+          ],
+          "family": "F01",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_1_object"
+              ],
+              "role": "object"
+            }
+          ],
+          "source_operation_id": "lift",
+          "source_structure_id": "structure:robosuite/Lift:composable-v1:binding-e5ff84f76192b546",
+          "stage_id": "component_1_stage_lift"
+        }
+      ]
+    },
+    "entities": [
+      {
+        "affordance_refs": [
+          "graspable"
+        ],
+        "asset_ref": "asset:robosuite/lift_cube",
+        "id": "component_0_object",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "graspable"
+        ],
+        "asset_ref": "asset:robosuite/lift_cube",
+        "id": "component_1_object",
+        "role": "target"
+      }
+    ],
+    "example_only": false,
+    "family": "F01",
+    "gap_id": "calibration:F01",
+    "goal": {
+      "checker_profile": "checker:lift_held_v1",
+      "conditions": [
+        {
+          "id": "component_0_object_lifted_held",
+          "predicate": "lifted_held",
+          "profile_ref": "goal:lift_held_v1:binding-1b3ccf432795d7a5",
+          "subject": "component_0_object",
+          "target": null
+        },
+        {
+          "id": "component_1_object_lifted_held",
+          "predicate": "lifted_held",
+          "profile_ref": "goal:lift_held_v1:binding-d7dc1ce96842007c",
+          "subject": "component_1_object",
+          "target": null
+        }
+      ],
+      "mode": "achievement_set",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [
+        "object_xy",
+        "object_yaw"
+      ],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Use the single fixed Panda gripper to grasp the component_0_object, lift it from the table, and hold it. Use the single fixed Panda gripper to grasp the component_1_object, lift it from the table, and hold it.",
+    "learning_intent": {
+      "condition_delta": "Propose calibration variation in object_xy and object_yaw while preserving the source Lift grasp/lift/hold core.",
+      "evidence_refs": [],
+      "observable_evidence": "A future evaluation would observe whether lifted_held is satisfied at termination. This is an untested syntactic candidate; example_only false does not establish environment qualification, training, or prior Player/AC experience.",
+      "question": "Untested calibration: can the single fixed Panda gripper grasp, lift, and hold the object under the supplied symbolic profiles?",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_0_object"
+            ],
+            "role": "object"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+        ],
+        "structure_id": "structure:robosuite/Lift:composable-v1:binding-43eb5f47a53cb30b"
+      },
+      {
+        "changes": [],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_1_object"
+            ],
+            "role": "object"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+        ],
+        "structure_id": "structure:robosuite/Lift:composable-v1:binding-e5ff84f76192b546"
+      }
+    ],
+    "runtime_profile": "runtime:fixed_panda_v1",
+    "scene": {
+      "layout_intent": "Initialize the object on the workspace table for grasping, lifting, and holding with the single fixed Panda gripper.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "component_0_object",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_object",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "common-f01-composition-v1",
+    "verification_profile": "verify:F01_v1"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "component_0_object",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        -0.2,
+        0.925
+      ],
+      "position_radius_m": 0.01,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.1,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "entity": "component_1_object",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        0.2,
+        0.925
+      ],
+      "position_radius_m": 0.01,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.1,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/0",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/1",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    }
+  ],
+  "runtime_profile": "runtime:fixed_panda_v1",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verify:F01_v1"
+}

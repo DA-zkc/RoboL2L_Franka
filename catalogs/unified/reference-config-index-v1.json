@@ -1,0 +1,83 @@
+{
+  "schema_version": "source_reference_config_index_v1",
+  "records": [
+    {
+      "family": "F01",
+      "config": "catalogs/unified/reference-configs/F01.json",
+      "source_config": "tests/fixtures/catalog_projection/source-cube-config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F02",
+      "config": "catalogs/unified/reference-configs/F02.json",
+      "source_config": "catalogs/candidates/placement/F02-source-pair-v2.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F03",
+      "config": "catalogs/unified/reference-configs/F03.json",
+      "source_config": "catalogs/candidates/placement/F03-source-pair-v2.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F06",
+      "config": "catalogs/unified/reference-configs/F06.json",
+      "source_config": "catalogs/bundles/source-source-nut-checker-v1/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F04",
+      "config": "catalogs/unified/reference-configs/F04.json",
+      "source_config": "catalogs/bundles/source-stack-checker-3-v3/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F07",
+      "config": "catalogs/unified/reference-configs/F07.json",
+      "source_config": "catalogs/bundles/source-source-threading-checker-v2/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F09",
+      "config": "catalogs/unified/reference-configs/F09.json",
+      "source_config": "catalogs/bundles/source-scalar-checker-fixtures-v6-F09/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F08",
+      "config": "catalogs/unified/reference-configs/F08.json",
+      "source_config": "catalogs/bundles/source-source-hanging-checker-v4/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "Mix",
+      "config": "catalogs/unified/reference-configs/Mix.json",
+      "source_config": "catalogs/bundles/source-source-stove-mix-checker-v1/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F11b",
+      "config": "catalogs/unified/reference-configs/F11b.json",
+      "source_config": "catalogs/bundles/source-scalar-checker-fixtures-v6-F11b/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F05",
+      "config": "catalogs/unified/reference-configs/F05.json",
+      "source_config": "catalogs/bundles/source-f05-push-experiment-v2/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F10",
+      "config": "catalogs/unified/reference-configs/F10.json",
+      "source_config": "catalogs/bundles/source-scalar-checker-fixtures-v6-F10/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    },
+    {
+      "family": "F11a",
+      "config": "catalogs/unified/reference-configs/F11a.json",
+      "source_config": "catalogs/bundles/source-scalar-checker-fixtures-v6-F11a/reference_config.json",
+      "scope": "historical_source_control_not_production_generator"
+    }
+  ]
+}

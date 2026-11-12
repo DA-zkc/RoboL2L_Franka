@@ -1,0 +1,274 @@
+{
+  "schema_version": "native_semantic_annotations_v1",
+  "revision": "source_record:13cdc6073fe68d565aea6c94fb925c47e7ceb624d44cd64aa9502cac929e0d7c",
+  "source_refs": [
+    "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+    "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+  ],
+  "assets": {
+    "manifest:source_record/4d24ff93fb864a4717bdcdfba0175d615cafc11d8e215a29d08ce7694c145a16": {
+      "native_sha256": "447743f51e0e571985bf4c77847d90d15a74e2afdec77728b2d64d148f8f059f",
+      "semantics": {
+        "source_ref": "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "affordances": [
+          "source:rigid_pushable"
+        ],
+        "physical_definition_ref": "physical:source_record/447743f51e0e571985bf4c77847d90d15a74e2afdec77728b2d64d148f8f059f",
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/447743f51e0e571985bf4c77847d90d15a74e2afdec77728b2d64d148f8f059f",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          },
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/447743f51e0e571985bf4c77847d90d15a74e2afdec77728b2d64d148f8f059f",
+            "native_kind": "body",
+            "native_ref": "{entity}_main"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14": {
+      "native_kind": "profile",
+      "native_ref": "runtime:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+      "native_sha256": "4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+      "profile": {
+        "id": "runtime:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+        "kind": "runtime",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "verification:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403": {
+      "native_kind": "profile",
+      "native_ref": "verification:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+      "native_sha256": "730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+      "profile": {
+        "id": "verification:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+        "kind": "verification",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "workspace:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14": {
+      "native_kind": "profile",
+      "native_ref": "workspace:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+      "native_sha256": "4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+      "profile": {
+        "id": "workspace:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+        "kind": "workspace",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "initialization:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14": {
+      "native_kind": "profile",
+      "native_ref": "initialization:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+      "native_sha256": "4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+      "profile": {
+        "id": "initialization:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+        "kind": "initialization",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "checker:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403": {
+      "native_kind": "profile",
+      "native_ref": "checker:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+      "native_sha256": "730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+      "profile": {
+        "id": "checker:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+        "kind": "checker",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "goal:source_record/41e03ded611f04b65d506f0b3a4a8b381232c2669ae50b5257bca5c12a54166e": {
+      "native_kind": "profile",
+      "native_ref": "goal:source_record/41e03ded611f04b65d506f0b3a4a8b381232c2669ae50b5257bca5c12a54166e",
+      "native_sha256": "1c63646eb70d84a6a8ef6a1777f222a312bac445e6c53e09824562788e97c716",
+      "profile": {
+        "id": "goal:source_record/41e03ded611f04b65d506f0b3a4a8b381232c2669ae50b5257bca5c12a54166e",
+        "kind": "goal",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "checker:source_record/bb7616534e673655ff62955a7e69be1d87bac3f6cad519c016fd3fbf6b4d3240": {
+      "native_kind": "profile",
+      "native_ref": "checker:source_record/bb7616534e673655ff62955a7e69be1d87bac3f6cad519c016fd3fbf6b4d3240",
+      "native_sha256": "bb7616534e673655ff62955a7e69be1d87bac3f6cad519c016fd3fbf6b4d3240",
+      "profile": {
+        "id": "checker:source_record/bb7616534e673655ff62955a7e69be1d87bac3f6cad519c016fd3fbf6b4d3240",
+        "kind": "checker",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "physical:source_record/447743f51e0e571985bf4c77847d90d15a74e2afdec77728b2d64d148f8f059f": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/4d24ff93fb864a4717bdcdfba0175d615cafc11d8e215a29d08ce7694c145a16",
+      "native_sha256": "447743f51e0e571985bf4c77847d90d15a74e2afdec77728b2d64d148f8f059f",
+      "profile": {
+        "id": "physical:source_record/447743f51e0e571985bf4c77847d90d15a74e2afdec77728b2d64d148f8f059f",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    }
+  },
+  "structures": {
+    "structure:source_record/f5a429bb830687ae80d250515f0c02f6f56a01c8ba5e488a9ee9a2dc02441fea": {
+      "native_sha256": "3e0e6efad600bb1bac1b560e5eecb18903dbf95f46bc2220ffd7a50399c3424e",
+      "structure": {
+        "structure_id": "structure:source_record/f5a429bb830687ae80d250515f0c02f6f56a01c8ba5e488a9ee9a2dc02441fea",
+        "family": "F05",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+        ],
+        "components": [
+          "F05"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "Source-grounded composition and quantity changes require the composable scope and real scene verification."
+        ],
+        "roles": [
+          {
+            "role": "a",
+            "required_affordances": [
+              "source:rigid_pushable"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "source_operation_0",
+              "family": "F05",
+              "roles": [
+                "a"
+              ],
+              "completion_condition_ids": [
+                "goal_a"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "checker_profile": "checker:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+          "conditions": [
+            {
+              "id": "goal_a",
+              "predicate": "pushed_to_region",
+              "profile_ref": "goal:source_record/41e03ded611f04b65d506f0b3a4a8b381232c2669ae50b5257bca5c12a54166e",
+              "subject": "a",
+              "target": "workspace.push_goal"
+            }
+          ],
+          "mode": "simultaneous_terminal",
+          "order_edges": [],
+          "process_constraints": [
+            "checker:source_record/bb7616534e673655ff62955a7e69be1d87bac3f6cad519c016fd3fbf6b4d3240"
+          ]
+        },
+        "fixed_requirements": [
+          "Historical source checker scene; not a complete benchmark or a task solution.",
+          "Preserve every supplied source/background entity and physical record."
+        ]
+      },
+      "required_profiles": [
+        "runtime:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+        "workspace:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+        "initialization:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+        "verification:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403"
+      ]
+    }
+  }
+}

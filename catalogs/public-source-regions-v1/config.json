@@ -1,0 +1,127 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:robosuite/Stack/cubeA@cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808:record-4d24ff93fb864a47",
+      "entity": "a",
+      "manifest_id": "manifest:source_record/4d24ff93fb864a4717bdcdfba0175d615cafc11d8e215a29d08ce7694c145a16"
+    }
+  ],
+  "checker_profile": "checker:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+  "definition": {
+    "entities": [
+      {
+        "affordance_refs": [
+          "source:rigid_pushable"
+        ],
+        "asset_ref": "asset:robosuite/Stack/cubeA@cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808:record-4d24ff93fb864a47",
+        "id": "a",
+        "role": "target"
+      }
+    ],
+    "example_only": false,
+    "family": "F05",
+    "gap_id": "experiment:F05",
+    "goal": {
+      "checker_profile": "checker:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403",
+      "conditions": [
+        {
+          "id": "goal_a",
+          "predicate": "pushed_to_region",
+          "profile_ref": "goal:source_record/41e03ded611f04b65d506f0b3a4a8b381232c2669ae50b5257bca5c12a54166e:public-6cb3ce95008df737",
+          "subject": "a",
+          "target": "workspace.push_goal"
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": [
+        "checker:source_record/bb7616534e673655ff62955a7e69be1d87bac3f6cad519c016fd3fbf6b4d3240"
+      ]
+    },
+    "initialization": {
+      "allowed_vary": [],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Push the cube into the blue target region marked on the tabletop, keep it on the surface, and release it.",
+    "learning_intent": {
+      "condition_delta": "New separated source Stack layout and family-specific goal/process.",
+      "evidence_refs": [],
+      "observable_evidence": "Source-bound RGB, model41, physics, native contacts/actions and finite candidate outcomes.",
+      "question": "Actual native environment and finite private controller/path candidate, not an LLM task proposal.",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Diagnostic generated task from faithful source assets; not complete source task coverage or qualification.",
+          "Use the actual source BDDL region main_table_stove_front_region with a visible blue target region and matching public task instruction; no private oracle trace is exposed."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "a"
+            ],
+            "role": "a"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+        ],
+        "structure_id": "structure:source_record/f5a429bb830687ae80d250515f0c02f6f56a01c8ba5e488a9ee9a2dc02441fea:public-6cb3ce95008df737"
+      }
+    ],
+    "runtime_profile": "runtime:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+    "scene": {
+      "layout_intent": "Initially separated source objects on the measured table, goal false.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "a",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "diagnostic_f05_source_stack_v1",
+    "verification_profile": "verification:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "a",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.04,
+        0,
+        0.92
+      ],
+      "position_radius_m": 0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Explicit private diagnostic layout; z bound to measured source lower collider and source table profile, independently verified in native model.",
+      "json_pointer": "/initialization_parameters",
+      "kind": "hard_profile",
+      "source_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    }
+  ],
+  "runtime_profile": "runtime:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verification:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403"
+}

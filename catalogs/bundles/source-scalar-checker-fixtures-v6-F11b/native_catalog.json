@@ -1,0 +1,204 @@
+{
+  "assets": {
+    "manifest:source_record/81b0caeb10861ed19746bf0e2926b754f6ac1e7033b160726c5cf18e735a6644": {
+      "adapter_modifications": [],
+      "asset_ref": "asset:task-zoo/source-lever@0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913:record-81b0caeb10861ed1",
+      "calibration_status": "pending",
+      "category": "tg_source_lever_amcfdklmadin",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/model.xml",
+      "factory": "serialized_mjcf",
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_base",
+          "{entity}_switch",
+          "{entity}_switch_pad"
+        ],
+        "joints": [
+          "{entity}_hinge"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "fixture",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        }
+      },
+      "pending_calibration_reason": "Manual scalar checker acceptance only; no family physics/Oracle/calibration qualification.",
+      "physical_content_sha256": "5047a0f1bddf1041348712f60ad0bb9031229075cb90ddb6baf47e1d8e579d1a",
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/model.xml",
+        "sha256": "0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913"
+      },
+      "realized_source_sha256": "6510db8c0420c191c18c72389a242fa305042e4d3033ded15c14eeb60357afe4",
+      "runtime_compatibility_evidence": "Pinned source ButtonObject and exact Kitchen material calls constructed; asset compiled with original source radians context. Generated scene, physical and family calibration pending.",
+      "runtime_compatible": true,
+      "scalar_joints": [
+        {
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "geometry_refs": [
+            "sha256:c9a91f6d2ac9d3a208d371bb9aabf6e12240ee370312e5810930c94f98af6bae#body=switch"
+          ],
+          "joint_ref": "{entity}_hinge",
+          "joint_type": "hinge",
+          "limits": [
+            -0.3,
+            0.3
+          ],
+          "mechanism": "pivot_lever",
+          "source_refs": [
+            "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+            "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+          ]
+        }
+      ],
+      "schema_version": "native_procedural_asset_v2",
+      "source_compiler_context": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-parent-v1.xml",
+        "sha256": "8d2723ebd989f4bea695f1034241d57869a2114b654f07d8250c06b040626be7"
+      },
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/source-definition.py",
+        "sha256": "f990440e041569b295d97decf597ee13388323fd0c50f6e2f8aa3a124328980e"
+      },
+      "source_factory": "tg_pinned_source_button.ButtonObject",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/assets/12d79079cd3a7c7eca35fab7c6afdddefc10d2967a772082ec4d1a72cf62c784.png": "d42411e594d6be26c4876ada623b163af6621402462b244d86eaf6e72aca6494",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/assets/412bf10074c34fd053b258e9bb0717785da12a7fd5069b7ab4bd183561303b45.png": "5da8dbf7af06ecd251840aceec25fedcfa98267041cea289b2829c982e008dc3",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/assets/f403d9605516fbd1e2ff96f3cdc6512b51e581932641be5788de4a68a247d531.png": "93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/model.xml": "0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913"
+      },
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s"
+    }
+  },
+  "structures": {
+    "structure:source_record/215c271ac7669fb0ed55f9aa825bd8f84799075cf40c94965506ac74db97e021": {
+      "family": "F11b",
+      "roles": [
+        "device"
+      ],
+      "predicates": [
+        "joint_in_state"
+      ],
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "max_conditions": 1,
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "source_operation_0",
+            "family": "F11b",
+            "roles": [
+              "device"
+            ],
+            "completion_condition_ids": [
+              "source_state"
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "enabled": false,
+      "reason": "Actual calibration evidence and full family Oracle pending"
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "checker:source_record/3a1d213c444d6e6ed0440b211dac44820971a9c8e61b9d0490ff758b33d0b10e": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "calibration_status": "pending",
+      "scope": "manual_native_scalar_checker_acceptance_only"
+    },
+    "goal:source_record/7d5469b4d05c84d6933bf97fe14f546d5f14b7b0ee9e43afc66588a4abe7a104": {
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "geometry_refs": [
+        "sha256:c9a91f6d2ac9d3a208d371bb9aabf6e12240ee370312e5810930c94f98af6bae#body=switch"
+      ],
+      "joint_ref": "device_hinge",
+      "joint_type": "hinge",
+      "limits": [
+        -0.3,
+        0.3
+      ],
+      "mechanism": "pivot_lever",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "target_interval": [
+        0.0,
+        0.3
+      ],
+      "state_label": "on",
+      "require_released": false,
+      "calibration_status": "pending"
+    }
+  },
+  "runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "asset_roots": [
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2",
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2"
+  ]
+}

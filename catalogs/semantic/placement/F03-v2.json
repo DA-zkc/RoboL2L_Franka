@@ -1,0 +1,312 @@
+{
+  "assets": {
+    "manifest:native/alphabet_soup": {
+      "native_sha256": "6939d906b92113b3a7a02316096b4cae728c112818bba04e70501d76eefa0235",
+      "semantics": {
+        "affordances": [
+          "graspable"
+        ],
+        "allowed_vary": [
+          "object_xy",
+          "object_yaw"
+        ],
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "parts": [
+          {
+            "affordances": [],
+            "kind": "body",
+            "name": "body",
+            "native_kind": "body",
+            "native_ref": "{entity}_main",
+            "profile_ref": "physical:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3"
+          },
+          {
+            "affordances": [
+              "graspable"
+            ],
+            "kind": "grasp_region",
+            "name": "grasp_surface",
+            "native_kind": "body",
+            "native_ref": "{entity}_main",
+            "profile_ref": "physical:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3"
+          }
+        ],
+        "physical_definition_ref": "physical:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      }
+    },
+    "manifest:native/basket": {
+      "native_sha256": "cdaae4960d7ef088aff2acbf72a1483250389cddc36227a3fee8427b9ca40aa5",
+      "semantics": {
+        "affordances": [
+          "open_interior"
+        ],
+        "allowed_vary": [
+          "object_xy",
+          "object_yaw"
+        ],
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "parts": [
+          {
+            "affordances": [],
+            "kind": "body",
+            "name": "body",
+            "native_kind": "body",
+            "native_ref": "{entity}_main",
+            "profile_ref": "physical:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253"
+          },
+          {
+            "affordances": [
+              "open_interior"
+            ],
+            "kind": "region",
+            "name": "contain_region",
+            "native_kind": "site",
+            "native_ref": "{entity}_contain_region",
+            "profile_ref": "physical:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253"
+          }
+        ],
+        "physical_definition_ref": "physical:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      }
+    }
+  },
+  "profiles": {
+    "checker:native/f03_released_candidate_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "checker:native/f03_released_candidate_v1",
+      "native_sha256": "9dc4b86fd369ab7398dccf163acbb5f89703af171a1751c5408f238920a91931",
+      "parameter_domains": [],
+      "profile": {
+        "id": "checker:native/f03_released_candidate_v1",
+        "kind": "checker",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "summary": "Exact source-pair F03 checker candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "goal:native/f03_released_candidate_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "goal:native/f03_released_candidate_v1",
+      "native_sha256": "5cb210317d2e117d42e4c04c0c792efa005c4a566bbb0a411360eaeb4ec1305b",
+      "parameter_domains": [],
+      "profile": {
+        "id": "goal:native/f03_released_candidate_v1",
+        "kind": "goal",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "summary": "Exact source-pair F03 goal candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "init:native/f03_source_small_pose_v2": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "init:native/f03_source_small_pose_v2",
+      "native_sha256": "9dc4b86fd369ab7398dccf163acbb5f89703af171a1751c5408f238920a91931",
+      "parameter_domains": [],
+      "profile": {
+        "id": "init:native/f03_source_small_pose_v2",
+        "kind": "initialization",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "summary": "Exact source-pair F03 initialization candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "physical:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3": {
+      "locked_constraints": [
+        "Exact original source asset and native binding; calibration remains pending."
+      ],
+      "native_kind": "asset",
+      "native_ref": "manifest:native/alphabet_soup",
+      "native_sha256": "6939d906b92113b3a7a02316096b4cae728c112818bba04e70501d76eefa0235",
+      "parameter_domains": [],
+      "profile": {
+        "id": "physical:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+        "kind": "physical",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "summary": "Original source alphabet_soup collision/native binding and complete XML/asset hash closure; no inferred cavity from outer bounds."
+      }
+    },
+    "physical:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253": {
+      "locked_constraints": [
+        "Exact original source asset and native binding; calibration remains pending."
+      ],
+      "native_kind": "asset",
+      "native_ref": "manifest:native/basket",
+      "native_sha256": "cdaae4960d7ef088aff2acbf72a1483250389cddc36227a3fee8427b9ca40aa5",
+      "parameter_domains": [],
+      "profile": {
+        "id": "physical:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+        "kind": "physical",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "summary": "Original source basket collision/native binding and complete XML/asset hash closure; no inferred cavity from outer bounds."
+      }
+    },
+    "runtime:native/f03_source_panda_v2": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "runtime:native/f03_source_panda_v2",
+      "native_sha256": "9dc4b86fd369ab7398dccf163acbb5f89703af171a1751c5408f238920a91931",
+      "parameter_domains": [],
+      "profile": {
+        "id": "runtime:native/f03_source_panda_v2",
+        "kind": "runtime",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "summary": "Exact source-pair F03 runtime candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "verify:F03_candidate_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "verify:F03_candidate_v1",
+      "native_sha256": "586d190bd4fad6f8564ea1bd6d620ea7b2732330f882a771b0d505fca2f3124e",
+      "parameter_domains": [],
+      "profile": {
+        "id": "verify:F03_candidate_v1",
+        "kind": "verification",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "summary": "Exact source-pair F03 verification candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "workspace:native/f03_source_tabletop_v2": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "workspace:native/f03_source_tabletop_v2",
+      "native_sha256": "9dc4b86fd369ab7398dccf163acbb5f89703af171a1751c5408f238920a91931",
+      "parameter_domains": [],
+      "profile": {
+        "id": "workspace:native/f03_source_tabletop_v2",
+        "kind": "workspace",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "summary": "Exact source-pair F03 workspace candidate profile; numerical domains and family calibration pending."
+      }
+    }
+  },
+  "revision": "semantic:libero47aaa-source-pair-f03-v2",
+  "schema_version": "native_semantic_annotations_v1",
+  "source_refs": [
+    "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+  ],
+  "structures": {
+    "structure:native/f03_source_pair_v1": {
+      "native_sha256": "a322cf1cf27390ff0510cfd5c474475f434c81c1c33f3528be03d953806e1320",
+      "required_profiles": [
+        "runtime:native/f03_source_panda_v2",
+        "workspace:native/f03_source_tabletop_v2",
+        "init:native/f03_source_small_pose_v2",
+        "verify:F03_candidate_v1"
+      ],
+      "structure": {
+        "allowed_changes": [
+          "Source-pair layout and explicitly validated asset substitutions within future calibrated hard domains; no extra mechanism prerequisite."
+        ],
+        "components": [
+          "F03"
+        ],
+        "family": "F03",
+        "fixed_requirements": [
+          "Fixed original Panda/gripper, accessible tabletop and ready destination.",
+          "Preserve the complete source On/In goal and explicit generated release criterion.",
+          "This explicit two-core-object variant omits original background clutter; no claim to full benchmark scene reproduction.",
+          "True floor/four tilted inner-wall cavity certificate bound in native goal profile; source site alone is not a free cavity certificate."
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "goal_template": {
+          "checker_profile": "checker:native/f03_released_candidate_v1",
+          "conditions": [
+            {
+              "id": "placed",
+              "predicate": "inside_released",
+              "profile_ref": "goal:native/f03_released_candidate_v1",
+              "subject": "object",
+              "target": "container.contain_region"
+            }
+          ],
+          "mode": "simultaneous_terminal",
+          "order_edges": [],
+          "process_constraints": []
+        },
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present",
+          "container_ready"
+        ],
+        "operation_graph": {
+          "edges": [],
+          "nodes": [
+            {
+              "completion_condition_ids": [
+                "placed"
+              ],
+              "family": "F03",
+              "id": "contain",
+              "roles": [
+                "object",
+                "container"
+              ]
+            }
+          ]
+        },
+        "roles": [
+          {
+            "max_count": 1,
+            "min_count": 1,
+            "required_affordances": [
+              "graspable"
+            ],
+            "role": "object"
+          },
+          {
+            "max_count": 1,
+            "min_count": 1,
+            "required_affordances": [
+              "open_interior"
+            ],
+            "role": "container"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "structure_id": "structure:native/f03_source_pair_v1"
+      }
+    }
+  }
+}

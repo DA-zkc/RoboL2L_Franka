@@ -1,0 +1,242 @@
+{
+  "goal": [
+    [
+      "And",
+      [
+        "On",
+        "plate_1",
+        "main_table_stove_front_region"
+      ]
+    ]
+  ],
+  "initial_relations": [
+    [
+      "On",
+      "wine_bottle_1",
+      "main_table_wine_bottle_region"
+    ],
+    [
+      "On",
+      "akita_black_bowl_1",
+      "main_table_akita_black_bowl_region"
+    ],
+    [
+      "On",
+      "plate_1",
+      "main_table_plate_region"
+    ],
+    [
+      "On",
+      "cream_cheese_1",
+      "main_table_cream_cheese_region"
+    ],
+    [
+      "On",
+      "wooden_cabinet_1",
+      "main_table_cabinet_region"
+    ],
+    [
+      "On",
+      "flat_stove_1",
+      "main_table_stove_region"
+    ],
+    [
+      "On",
+      "wine_rack_1",
+      "main_table_wine_rack_region"
+    ]
+  ],
+  "instances": [
+    {
+      "category": "table",
+      "kind": "fixture",
+      "name": "main_table"
+    },
+    {
+      "category": "wooden_cabinet",
+      "kind": "fixture",
+      "name": "wooden_cabinet_1"
+    },
+    {
+      "category": "flat_stove",
+      "kind": "fixture",
+      "name": "flat_stove_1"
+    },
+    {
+      "category": "wine_rack",
+      "kind": "fixture",
+      "name": "wine_rack_1"
+    },
+    {
+      "category": "akita_black_bowl",
+      "kind": "object",
+      "name": "akita_black_bowl_1"
+    },
+    {
+      "category": "cream_cheese",
+      "kind": "object",
+      "name": "cream_cheese_1"
+    },
+    {
+      "category": "wine_bottle",
+      "kind": "object",
+      "name": "wine_bottle_1"
+    },
+    {
+      "category": "plate",
+      "kind": "object",
+      "name": "plate_1"
+    }
+  ],
+  "objects_of_interest": [
+    "plate_1",
+    "main_table_stove_front_region"
+  ],
+  "problem": "LIBERO_Tabletop_Manipulation",
+  "regions": [
+    {
+      "name": "plate_region",
+      "ranges": [
+        [
+          0.04,
+          -0.03,
+          0.060000000000000005,
+          -0.01
+        ]
+      ],
+      "target": "main_table"
+    },
+    {
+      "name": "akita_black_bowl_region",
+      "ranges": [
+        [
+          -0.09999999999999999,
+          -0.01,
+          -0.08,
+          0.01
+        ]
+      ],
+      "target": "main_table"
+    },
+    {
+      "name": "wine_bottle_region",
+      "ranges": [
+        [
+          -0.21000000000000002,
+          -0.060000000000000005,
+          -0.19,
+          -0.04
+        ]
+      ],
+      "target": "main_table"
+    },
+    {
+      "name": "cream_cheese_region",
+      "ranges": [
+        [
+          -0.060000000000000005,
+          0.12000000000000001,
+          -0.04,
+          0.14
+        ]
+      ],
+      "target": "main_table"
+    },
+    {
+      "name": "stove_front_region",
+      "ranges": [
+        [
+          -0.09,
+          0.16999999999999998,
+          -0.010000000000000002,
+          0.25
+        ]
+      ],
+      "target": "main_table"
+    },
+    {
+      "name": "cabinet_region",
+      "ranges": [
+        [
+          0.02,
+          -0.25,
+          0.04,
+          -0.23
+        ]
+      ],
+      "target": "main_table"
+    },
+    {
+      "name": "stove_region",
+      "ranges": [
+        [
+          -0.42,
+          0.2,
+          -0.4,
+          0.22
+        ]
+      ],
+      "target": "main_table"
+    },
+    {
+      "name": "wine_rack_region",
+      "ranges": [
+        [
+          -0.27,
+          -0.27,
+          -0.25,
+          -0.25
+        ]
+      ],
+      "target": "main_table"
+    },
+    {
+      "name": "top_region",
+      "ranges": [],
+      "target": "wooden_cabinet_1"
+    },
+    {
+      "name": "middle_region",
+      "ranges": [],
+      "target": "wooden_cabinet_1"
+    },
+    {
+      "name": "bottom_region",
+      "ranges": [],
+      "target": "wooden_cabinet_1"
+    },
+    {
+      "name": "top_side",
+      "ranges": [],
+      "target": "wooden_cabinet_1"
+    },
+    {
+      "name": "cook_region",
+      "ranges": [],
+      "target": "flat_stove_1"
+    },
+    {
+      "name": "right_region",
+      "ranges": [],
+      "target": "bowl_drainer_1"
+    },
+    {
+      "name": "left_region",
+      "ranges": [],
+      "target": "bowl_drainer_1"
+    },
+    {
+      "name": "top_region",
+      "ranges": [],
+      "target": "wine_rack_1"
+    }
+  ],
+  "schema_version": "source_scene_inventory_v1",
+  "source_artifact": {
+    "path": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+    "sha256": "26f22f8ad39a4b2b344b049115c45661a877fa0b4821fb78246725e7e87d8c0b"
+  },
+  "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+  "source_sha256": "26f22f8ad39a4b2b344b049115c45661a877fa0b4821fb78246725e7e87d8c0b",
+  "source_text": "(define (problem LIBERO_Tabletop_Manipulation)\n  (:domain robosuite)\n  (:language Push the plate to the front of the stove)\n    (:regions\n      (plate_region\n          (:target main_table)\n          (:ranges (\n              (0.04 -0.03 0.060000000000000005 -0.01)\n            )\n          )\n      )\n      (akita_black_bowl_region\n          (:target main_table)\n          (:ranges (\n              (-0.09999999999999999 -0.01 -0.08 0.01)\n            )\n          )\n      )\n      (wine_bottle_region\n          (:target main_table)\n          (:ranges (\n              (-0.21000000000000002 -0.060000000000000005 -0.19 -0.04)\n            )\n          )\n      )\n      (cream_cheese_region\n          (:target main_table)\n          (:ranges (\n              (-0.060000000000000005 0.12000000000000001 -0.04 0.14)\n            )\n          )\n      )\n      (stove_front_region\n          (:target main_table)\n          (:ranges (\n              (-0.09 0.16999999999999998 -0.010000000000000002 0.25)\n            )\n          )\n      )\n      (cabinet_region\n          (:target main_table)\n          (:ranges (\n              (0.02 -0.25 0.04 -0.23)\n            )\n          )\n          (:yaw_rotation (\n              (3.141592653589793 3.141592653589793)\n            )\n          )\n      )\n      (stove_region\n          (:target main_table)\n          (:ranges (\n              (-0.42 0.2 -0.4 0.22)\n            )\n          )\n      )\n      (wine_rack_region\n          (:target main_table)\n          (:ranges (\n              (-0.27 -0.27 -0.25 -0.25)\n            )\n          )\n          (:yaw_rotation (\n              (3.141592653589793 3.141592653589793)\n            )\n          )\n      )\n      (top_region\n          (:target wooden_cabinet_1)\n      )\n      (middle_region\n          (:target wooden_cabinet_1)\n      )\n      (bottom_region\n          (:target wooden_cabinet_1)\n      )\n      (top_side\n          (:target wooden_cabinet_1)\n      )\n      (cook_region\n          (:target flat_stove_1)\n      )\n      (right_region\n          (:target bowl_drainer_1)\n      )\n      (left_region\n          (:target bowl_drainer_1)\n      )\n      (top_region\n          (:target wine_rack_1)\n      )\n    )\n\n  (:fixtures\n    main_table - table\n    wooden_cabinet_1 - wooden_cabinet\n    flat_stove_1 - flat_stove\n    wine_rack_1 - wine_rack\n  )\n\n  (:objects\n    akita_black_bowl_1 - akita_black_bowl\n    cream_cheese_1 - cream_cheese\n    wine_bottle_1 - wine_bottle\n    plate_1 - plate\n  )\n\n  (:obj_of_interest\n    plate_1\n    main_table_stove_front_region\n  )\n\n  (:init\n    (On wine_bottle_1 main_table_wine_bottle_region)\n    (On akita_black_bowl_1 main_table_akita_black_bowl_region)\n    (On plate_1 main_table_plate_region)\n    (On cream_cheese_1 main_table_cream_cheese_region)\n    (On wooden_cabinet_1 main_table_cabinet_region)\n    (On flat_stove_1 main_table_stove_region)\n    (On wine_rack_1 main_table_wine_rack_region)\n  )\n\n  (:goal\n    (And (On plate_1 main_table_stove_front_region))\n  )\n\n)\n"
+}

@@ -1,0 +1,311 @@
+{
+  "assets": {
+    "manifest:native/akita_black_bowl": {
+      "native_sha256": "bd259fa7380dc1e641a1287241dfc7aaf403541b79229cd25828703fa6b179b1",
+      "semantics": {
+        "affordances": [
+          "graspable"
+        ],
+        "allowed_vary": [
+          "object_xy",
+          "object_yaw"
+        ],
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "parts": [
+          {
+            "affordances": [],
+            "kind": "body",
+            "name": "body",
+            "native_kind": "body",
+            "native_ref": "{entity}_main",
+            "profile_ref": "physical:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda"
+          },
+          {
+            "affordances": [
+              "graspable"
+            ],
+            "kind": "grasp_region",
+            "name": "grasp_surface",
+            "native_kind": "geom",
+            "native_ref": "{entity}_g30",
+            "profile_ref": "physical:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda"
+          }
+        ],
+        "physical_definition_ref": "physical:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      }
+    },
+    "manifest:native/plate": {
+      "native_sha256": "b3cb18dca9d6e1a90b19f79a2c201f525f306c8b8334f8a54bd85f67e4ec10d0",
+      "semantics": {
+        "affordances": [
+          "support_surface"
+        ],
+        "allowed_vary": [
+          "object_xy",
+          "object_yaw"
+        ],
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "parts": [
+          {
+            "affordances": [],
+            "kind": "body",
+            "name": "body",
+            "native_kind": "body",
+            "native_ref": "{entity}_main",
+            "profile_ref": "physical:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6"
+          },
+          {
+            "affordances": [
+              "support_surface"
+            ],
+            "kind": "region",
+            "name": "support_surface",
+            "native_kind": "body",
+            "native_ref": "{entity}_main",
+            "profile_ref": "physical:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6"
+          }
+        ],
+        "physical_definition_ref": "physical:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      }
+    }
+  },
+  "profiles": {
+    "checker:native/f02_released_candidate_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "checker:native/f02_released_candidate_v1",
+      "native_sha256": "60473d726509a866080dbef8edf4d23f3f9ae4ecab5b251f6fde88707d60655e",
+      "parameter_domains": [],
+      "profile": {
+        "id": "checker:native/f02_released_candidate_v1",
+        "kind": "checker",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "summary": "Exact source-pair F02 checker candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "goal:native/f02_released_candidate_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "goal:native/f02_released_candidate_v1",
+      "native_sha256": "60473d726509a866080dbef8edf4d23f3f9ae4ecab5b251f6fde88707d60655e",
+      "parameter_domains": [],
+      "profile": {
+        "id": "goal:native/f02_released_candidate_v1",
+        "kind": "goal",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "summary": "Exact source-pair F02 goal candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "init:small_pose_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "init:small_pose_v1",
+      "native_sha256": "60473d726509a866080dbef8edf4d23f3f9ae4ecab5b251f6fde88707d60655e",
+      "parameter_domains": [],
+      "profile": {
+        "id": "init:small_pose_v1",
+        "kind": "initialization",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "summary": "Exact source-pair F02 initialization candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "physical:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda": {
+      "locked_constraints": [
+        "Exact original source asset and native binding; calibration remains pending."
+      ],
+      "native_kind": "asset",
+      "native_ref": "manifest:native/akita_black_bowl",
+      "native_sha256": "bd259fa7380dc1e641a1287241dfc7aaf403541b79229cd25828703fa6b179b1",
+      "parameter_domains": [],
+      "profile": {
+        "id": "physical:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+        "kind": "physical",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "summary": "Original source akita_black_bowl collision/native binding and complete XML/asset hash closure; no inferred cavity from outer bounds."
+      }
+    },
+    "physical:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6": {
+      "locked_constraints": [
+        "Exact original source asset and native binding; calibration remains pending."
+      ],
+      "native_kind": "asset",
+      "native_ref": "manifest:native/plate",
+      "native_sha256": "b3cb18dca9d6e1a90b19f79a2c201f525f306c8b8334f8a54bd85f67e4ec10d0",
+      "parameter_domains": [],
+      "profile": {
+        "id": "physical:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+        "kind": "physical",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "summary": "Original source plate collision/native binding and complete XML/asset hash closure; no inferred cavity from outer bounds."
+      }
+    },
+    "runtime:fixed_panda_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "runtime:fixed_panda_v1",
+      "native_sha256": "60473d726509a866080dbef8edf4d23f3f9ae4ecab5b251f6fde88707d60655e",
+      "parameter_domains": [],
+      "profile": {
+        "id": "runtime:fixed_panda_v1",
+        "kind": "runtime",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "summary": "Exact source-pair F02 runtime candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "verify:F02_candidate_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "verify:F02_candidate_v1",
+      "native_sha256": "9d02825eaa3a989c491f5b6dabdb778c4c3b8f5d7722011f0760ae7356b60eb3",
+      "parameter_domains": [],
+      "profile": {
+        "id": "verify:F02_candidate_v1",
+        "kind": "verification",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "summary": "Exact source-pair F02 verification candidate profile; numerical domains and family calibration pending."
+      }
+    },
+    "workspace:tabletop_v1": {
+      "locked_constraints": [
+        "Original native source/checker fields immutable; no readiness from experimental success."
+      ],
+      "native_kind": "profile",
+      "native_ref": "workspace:tabletop_v1",
+      "native_sha256": "60473d726509a866080dbef8edf4d23f3f9ae4ecab5b251f6fde88707d60655e",
+      "parameter_domains": [],
+      "profile": {
+        "id": "workspace:tabletop_v1",
+        "kind": "workspace",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "summary": "Exact source-pair F02 workspace candidate profile; numerical domains and family calibration pending."
+      }
+    }
+  },
+  "revision": "semantic:libero47aaa-source-pair-f02-v1",
+  "schema_version": "native_semantic_annotations_v1",
+  "source_refs": [
+    "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+  ],
+  "structures": {
+    "structure:native/f02_source_pair_v1": {
+      "native_sha256": "f5e568165e58d8d5e4fd8702ad7a73e5b754063bdff3605f56ac3c169a7ee2d5",
+      "required_profiles": [
+        "runtime:fixed_panda_v1",
+        "workspace:tabletop_v1",
+        "init:small_pose_v1",
+        "verify:F02_candidate_v1"
+      ],
+      "structure": {
+        "allowed_changes": [
+          "Source-pair layout and explicitly validated asset substitutions within future calibrated hard domains; no extra mechanism prerequisite."
+        ],
+        "components": [
+          "F02"
+        ],
+        "family": "F02",
+        "fixed_requirements": [
+          "Fixed original Panda/gripper, accessible tabletop and ready destination.",
+          "Preserve the complete source On/In goal and explicit generated release criterion.",
+          "This explicit two-core-object variant omits original background clutter; no claim to full benchmark scene reproduction."
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "goal_template": {
+          "checker_profile": "checker:native/f02_released_candidate_v1",
+          "conditions": [
+            {
+              "id": "placed",
+              "predicate": "on_released",
+              "profile_ref": "goal:native/f02_released_candidate_v1",
+              "subject": "object",
+              "target": "support"
+            }
+          ],
+          "mode": "simultaneous_terminal",
+          "order_edges": [],
+          "process_constraints": []
+        },
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present",
+          "support_ready"
+        ],
+        "operation_graph": {
+          "edges": [],
+          "nodes": [
+            {
+              "completion_condition_ids": [
+                "placed"
+              ],
+              "family": "F02",
+              "id": "place",
+              "roles": [
+                "object",
+                "support"
+              ]
+            }
+          ]
+        },
+        "roles": [
+          {
+            "max_count": 1,
+            "min_count": 1,
+            "required_affordances": [
+              "graspable"
+            ],
+            "role": "object"
+          },
+          {
+            "max_count": 1,
+            "min_count": 1,
+            "required_affordances": [
+              "support_surface"
+            ],
+            "role": "support"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "structure_id": "structure:native/f02_source_pair_v1"
+      }
+    }
+  }
+}

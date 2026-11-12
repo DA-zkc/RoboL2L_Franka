@@ -1,0 +1,377 @@
+{
+  "schema_version": "generator_inputs_v1",
+  "example_only": true,
+  "approved_task": {
+    "schema_version": "task_definition_v1",
+    "example_only": true,
+    "task_id": "example-task-F03",
+    "family": "F03",
+    "purpose": "success",
+    "gap_id": "gap:F03",
+    "instruction": "Put the can inside the open basket and release it.",
+    "learning_intent": {
+      "question_code": "L2",
+      "question": "Does a changed opening geometry expose a remaining containment-check gap?",
+      "evidence_refs": [
+        "metric:F03:g"
+      ],
+      "condition_delta": "Cross-source can and an open basket",
+      "observable_evidence": "Compare observation, diagnosis and revision summaries in the unchanged learning loop; do not predetermine the AC conclusion."
+    },
+    "references": [
+      {
+        "structure_id": "structure:F03:example",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "changes": [
+          "Use the stated assets and a new supported layout"
+        ],
+        "role_bindings": [
+          {
+            "role": "can",
+            "entities": [
+              "can"
+            ]
+          },
+          {
+            "role": "basket",
+            "entities": [
+              "basket"
+            ]
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "id": "can",
+        "asset_ref": "asset:robosuite/can@5ce6643f",
+        "role": "target",
+        "affordance_refs": [
+          "graspable"
+        ]
+      },
+      {
+        "id": "basket",
+        "asset_ref": "asset:libero-pro/basket@eafdb809",
+        "role": "container",
+        "affordance_refs": [
+          "open_interior"
+        ]
+      }
+    ],
+    "scene": {
+      "workspace_profile": "workspace:example_table_v1",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "can",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "basket",
+          "target": "workspace.table"
+        }
+      ],
+      "layout_intent": "Separated, reachable positions within the supplied fixture profile"
+    },
+    "initialization": {
+      "profile_ref": "init:example_small_pose_v1",
+      "allowed_vary": [
+        "object_xy"
+      ],
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present",
+        "basket_open",
+        "can_outside_basket"
+      ]
+    },
+    "goal": {
+      "mode": "simultaneous_terminal",
+      "conditions": [
+        {
+          "id": "g1",
+          "predicate": "inside_released",
+          "subject": "can",
+          "target": "basket.interior",
+          "profile_ref": "goal:example_F03_v1"
+        }
+      ],
+      "order_edges": [],
+      "process_constraints": [],
+      "checker_profile": "checker:example_F03_v1"
+    },
+    "runtime_profile": "runtime:example_panda_v1",
+    "verification_profile": "verify:example_F03_v1"
+  },
+  "asset_catalog": [
+    {
+      "asset_ref": "asset:robosuite/can@5ce6643f",
+      "manifest_id": "manifest:example_can",
+      "status": "buildable",
+      "source_ref": "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c",
+      "affordances": [
+        "graspable"
+      ],
+      "physical_definition_ref": "physical:example_v1",
+      "native_orientation_rpy_rad": [
+        0,
+        0,
+        0
+      ],
+      "allowed_vary": [
+        "object_xy"
+      ],
+      "parts": []
+    },
+    {
+      "asset_ref": "asset:libero-pro/basket@eafdb809",
+      "manifest_id": "manifest:example_basket",
+      "status": "buildable",
+      "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec",
+      "affordances": [
+        "open_interior"
+      ],
+      "physical_definition_ref": "physical:example_v1",
+      "native_orientation_rpy_rad": [
+        0,
+        0,
+        0
+      ],
+      "allowed_vary": [
+        "object_xy"
+      ],
+      "parts": [
+        {
+          "name": "interior",
+          "kind": "region",
+          "affordances": [
+            "open_interior"
+          ],
+          "profile_ref": "physical:example_v1"
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "profile": {
+        "id": "runtime:example_panda_v1",
+        "kind": "runtime",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Example-only profile. Physics/checker values are inherited from immutable fixture manifests; the model must not invent or edit them."
+      ]
+    },
+    {
+      "profile": {
+        "id": "workspace:example_table_v1",
+        "kind": "workspace",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Example-only profile. Physics/checker values are inherited from immutable fixture manifests; the model must not invent or edit them."
+      ]
+    },
+    {
+      "profile": {
+        "id": "init:example_small_pose_v1",
+        "kind": "initialization",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      "parameter_domains": [
+        {
+          "entity": "can",
+          "field": "position_m",
+          "lower": [
+            -0.2,
+            -0.2,
+            0.84
+          ],
+          "upper": [
+            -0.04,
+            -0.04,
+            0.84
+          ],
+          "unit": "m",
+          "source_ref": "init:example_small_pose_v1"
+        },
+        {
+          "entity": "can",
+          "field": "rpy_rad",
+          "lower": [
+            0,
+            0,
+            0
+          ],
+          "upper": [
+            0,
+            0,
+            0
+          ],
+          "unit": "rad",
+          "source_ref": "init:example_small_pose_v1"
+        },
+        {
+          "entity": "can",
+          "field": "position_radius_m",
+          "lower": [
+            0
+          ],
+          "upper": [
+            0.02
+          ],
+          "unit": "m",
+          "source_ref": "init:example_small_pose_v1"
+        },
+        {
+          "entity": "can",
+          "field": "rotation_radius_rad",
+          "lower": [
+            0
+          ],
+          "upper": [
+            0
+          ],
+          "unit": "rad",
+          "source_ref": "init:example_small_pose_v1"
+        },
+        {
+          "entity": "basket",
+          "field": "position_m",
+          "lower": [
+            0.1,
+            0.05,
+            0.86
+          ],
+          "upper": [
+            0.2,
+            0.15,
+            0.86
+          ],
+          "unit": "m",
+          "source_ref": "init:example_small_pose_v1"
+        },
+        {
+          "entity": "basket",
+          "field": "rpy_rad",
+          "lower": [
+            0,
+            0,
+            0
+          ],
+          "upper": [
+            0,
+            0,
+            0
+          ],
+          "unit": "rad",
+          "source_ref": "init:example_small_pose_v1"
+        },
+        {
+          "entity": "basket",
+          "field": "position_radius_m",
+          "lower": [
+            0
+          ],
+          "upper": [
+            0
+          ],
+          "unit": "m",
+          "source_ref": "init:example_small_pose_v1"
+        },
+        {
+          "entity": "basket",
+          "field": "rotation_radius_rad",
+          "lower": [
+            0
+          ],
+          "upper": [
+            0
+          ],
+          "unit": "rad",
+          "source_ref": "init:example_small_pose_v1"
+        }
+      ],
+      "locked_constraints": [
+        "Example-only profile. Physics/checker values are inherited from immutable fixture manifests; the model must not invent or edit them."
+      ]
+    },
+    {
+      "profile": {
+        "id": "physical:example_v1",
+        "kind": "physical",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Example-only profile. Physics/checker values are inherited from immutable fixture manifests; the model must not invent or edit them."
+      ]
+    },
+    {
+      "profile": {
+        "id": "checker:example_F03_v1",
+        "kind": "checker",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Example-only profile. Physics/checker values are inherited from immutable fixture manifests; the model must not invent or edit them."
+      ]
+    },
+    {
+      "profile": {
+        "id": "verify:example_F03_v1",
+        "kind": "verification",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Example-only profile. Physics/checker values are inherited from immutable fixture manifests; the model must not invent or edit them."
+      ]
+    },
+    {
+      "profile": {
+        "id": "goal:example_F03_v1",
+        "kind": "goal",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Example-only profile. Physics/checker values are inherited from immutable fixture manifests; the model must not invent or edit them."
+      ]
+    }
+  ],
+  "benchmark_priors": [
+    {
+      "id": "prior:source-F03-example",
+      "family": "F03",
+      "structure_id": "structure:F03:example",
+      "status": "source",
+      "summary": "Source provides open-container placement structure, not empirical validity of this new can/basket combination.",
+      "profile_refs": [
+        "init:example_small_pose_v1"
+      ]
+    }
+  ],
+  "generated_priors": [],
+  "build_constraints": [
+    "No raw code output",
+    "All coordinates here are synthetic fixture values, not measured assets",
+    "Asset/profile/goal identifiers must remain unchanged",
+    "Only the declared parameter_domains permit numeric choices"
+  ]
+}

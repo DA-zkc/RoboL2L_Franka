@@ -1,0 +1,493 @@
+{
+  "annotations_ref": {
+    "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/annotations.json",
+    "sha256": "96e609a4d7dc0dfacdc7f1ebc6d2d7b51d2c8721b7008efbf764b5940118a69e"
+  },
+  "cases": [
+    {
+      "case_id": "F01-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F01-source-v1.json",
+        "sha256": "5ea3ea4be1f5a0e4721c6ebc14985d526a3be9e9e528bf882ea51686b10d2379"
+      },
+      "family": "F01",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 1,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F01-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F01-composition-v1.json",
+        "sha256": "bd3fa7a32565b5df2a81d861bc1598b2327f13900e0da757c323f0584d27cf92"
+      },
+      "family": "F01",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 2,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F02-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F02-source-v1.json",
+        "sha256": "9e2dc62f2176ca45857bb5e72c4accc1a9f1d4e9bfbdfc26db933b7856227d0f"
+      },
+      "family": "F02",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 7,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F02-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F02-composition-v1.json",
+        "sha256": "86d82e5a4b21ac851a9aa1073ad5d9223b5c9a991ff5bcb37bcbcb4cef8908f0"
+      },
+      "family": "F02",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 14,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F03-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F03-source-v1.json",
+        "sha256": "e59d64bc75a49acdac12d16c5ae79e421c822be46c0bd147b23ce91f9f78c379"
+      },
+      "family": "F03",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 7,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F03-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F03-composition-v1.json",
+        "sha256": "d9351c6c097c917caee104449d73caeb9d3ca7ffc3d3496d4d315b5dc8f5975c"
+      },
+      "family": "F03",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 14,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F06-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F06-source-v1.json",
+        "sha256": "37fe554961a06c265cad9ca4696bc29eea816768f58c59c8395fb179798ef2fa"
+      },
+      "family": "F06",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 2,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F06-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F06-composition-v1.json",
+        "sha256": "e48a0e5503fbce1d32f3cc4edce4b77a213d5b866b3ca26f376f1e524597c168"
+      },
+      "family": "F06",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 4,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F04-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F04-source-v1.json",
+        "sha256": "73099a7ef6763e054a66e636df758ed2700711f2ecc7487400622acb0d6baf0d"
+      },
+      "family": "F04",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 2,
+        "entity_count": 3,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F04-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F04-composition-v1.json",
+        "sha256": "6946bf9ca0dddba1d7954719e1a9b02f08c89ee96a7796b4b0c885d090fe0ef9"
+      },
+      "family": "F04",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 4,
+        "entity_count": 6,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F07-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F07-source-v1.json",
+        "sha256": "3bb48647992ae04aaec95150c64f8203ad0f3b871aa562ed82a65e88e3b758a6"
+      },
+      "family": "F07",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 2,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F07-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F07-composition-v1.json",
+        "sha256": "b88bce5a033cc98cac77ad3835f81d6b29bb434898fb4d020c0cf02feaa88a70"
+      },
+      "family": "F07",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 4,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F09-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F09-source-v1.json",
+        "sha256": "854e57935fbc00c3d34d34fd0dae06f72cd979b52f5606e71633fd114ea35573"
+      },
+      "family": "F09",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 1,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F09-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F09-composition-v1.json",
+        "sha256": "c2a1691455449012c010a3d0dd8ac186cf2a738d790d8b8216897574348f5a7e"
+      },
+      "family": "F09",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 2,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F08-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F08-source-v1.json",
+        "sha256": "94b2cf22ffd21a69de44ffd35b89c90d7e5fd2f2f078b8aa3b7e6eb26c55d123"
+      },
+      "family": "F08",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 3,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F08-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F08-composition-v1.json",
+        "sha256": "61df30c431083ae8a3306dfa054c88ea538723cf0aadcac3903b85e33b4dad01"
+      },
+      "family": "F08",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 6,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "Mix-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/Mix-source-v1.json",
+        "sha256": "e32555bfebea896eab075564d0456d1aaa22ec89fd8a471b44765d84faedee80"
+      },
+      "family": "Mix",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 2,
+        "entity_count": 3,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "Mix-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/Mix-composition-v1.json",
+        "sha256": "4a8a16cb185fdcca13c223dd07ed615d38b98cf1e72482e063b1aaf4beebd480"
+      },
+      "family": "Mix",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 3,
+        "entity_count": 4,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F11b-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F11b-source-v1.json",
+        "sha256": "b1710de865451cfbf496ba9c0f6405c3fc5c8d37e2842bdf9aea19a317e597e5"
+      },
+      "family": "F11b",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 1,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F11b-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F11b-composition-v1.json",
+        "sha256": "4b01d735114ab4c399a99cbb4364888cd918b26c8f913981a3e8df50703ea0d2"
+      },
+      "family": "F11b",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 2,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F05-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F05-source-v1.json",
+        "sha256": "b18376a5f901a2709742dbb78f9e1f2a398a828ab47ef445c21d0d0ae8fb5725"
+      },
+      "family": "F05",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 1,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F05-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F05-composition-v1.json",
+        "sha256": "5479e074785a34cef9b22741f55ba64bc40e21130db1796cf67ae1f39824a8d0"
+      },
+      "family": "F05",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 2,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F10-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F10-source-v1.json",
+        "sha256": "f42659dfdf93165150de7b4de1e42c9c4c2b2c231f0d4a84609680718820ea7e"
+      },
+      "family": "F10",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 1,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F10-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F10-composition-v1.json",
+        "sha256": "31266be9471d07639ebf707e4f5ce7f3acf9ab0912ddc73dea3845bf50492592"
+      },
+      "family": "F10",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 2,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    },
+    {
+      "case_id": "F11a-source-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F11a-source-v1.json",
+        "sha256": "da15d0b3618dcf702e5d14d09efbc93ff8beaea3e5ccd18de256d45690bf2242"
+      },
+      "family": "F11a",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "variation": {
+        "component_count": 1,
+        "condition_count": 1,
+        "entity_count": 1,
+        "kind": "source",
+        "status": "unverified_source_control"
+      }
+    },
+    {
+      "case_id": "F11a-composition-v1",
+      "config_ref": {
+        "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/F11a-composition-v1.json",
+        "sha256": "49f7bd490f7c576dde9dc180a2e6e166d55783bba9d590a70977f31686e385d0"
+      },
+      "family": "F11a",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "variation": {
+        "component_count": 2,
+        "condition_count": 2,
+        "entity_count": 2,
+        "kind": "composition",
+        "status": "unverified_composition_candidate"
+      }
+    }
+  ],
+  "native_catalog_ref": {
+    "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/acceptance-matrix-v3/native-catalog.json",
+    "sha256": "cb081fc1e0b80479e807e95e55e5253425858420ac70d3cc58cad23996ab794b"
+  },
+  "schema_version": "common_source_reference_matrix_v1",
+  "scope": "Source controls and common composition candidates; no native or calibration qualification claimed."
+}

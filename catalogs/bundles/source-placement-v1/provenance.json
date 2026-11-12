@@ -1,0 +1,15 @@
+{
+  "schema_version": "catalog_source_bundle_v1",
+  "status": "source_records_preserved_not_requalified",
+  "source_directory": ".test-temp/placement-catalog-composition-v2",
+  "files": {
+    "native_catalog.json": "67d5acd1676b4890bf11d3b1a19ebfa2b74933aeb8a3b7d6f0f3bb9edc3db226",
+    "annotations.json": "46ae2bd33cebb353e0499b7e8b9dbdcd780f4206d3051bfc66314235e06b22bb"
+  },
+  "limitations": [
+    "F01 calibration evidence retains its original exact source/model scope.",
+    "F02/F03 remain candidate-only; missing parameter domains and calibration are not fabricated.",
+    "Source scene background inventory is incomplete and requires import before representative-scene acceptance.",
+    "Absolute source asset paths are deployment references and must be verified in the locked runtime."
+  ]
+}

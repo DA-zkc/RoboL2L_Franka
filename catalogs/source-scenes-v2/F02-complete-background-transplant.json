@@ -1,0 +1,421 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+      "entity": "object",
+      "manifest_id": "manifest:native/akita_black_bowl"
+    },
+    {
+      "asset_ref": "asset:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+      "entity": "support",
+      "manifest_id": "manifest:native/plate"
+    },
+    {
+      "asset_ref": "asset:source_scene/3eddf3d53d57a4ce479c9a3356434528b0e6d9c8a1e5eb5c3a89075e368d9c08",
+      "entity": "wooden_cabinet_1",
+      "manifest_id": "manifest:source_scene/3eddf3d53d57a4ce479c9a3356434528b0e6d9c8a1e5eb5c3a89075e368d9c08"
+    },
+    {
+      "asset_ref": "asset:source_scene/30e7b3237deefef3f3b36bdb10b43db72a67b7ba3aab7da7ca7a73a67e5d8b17",
+      "entity": "flat_stove_1",
+      "manifest_id": "manifest:source_scene/30e7b3237deefef3f3b36bdb10b43db72a67b7ba3aab7da7ca7a73a67e5d8b17"
+    },
+    {
+      "asset_ref": "asset:source_scene/371da4ea777b97a391ad12de769b3511f73f374a0cce43b7c7e01f70d82e4d48",
+      "entity": "akita_black_bowl_2",
+      "manifest_id": "manifest:source_scene/371da4ea777b97a391ad12de769b3511f73f374a0cce43b7c7e01f70d82e4d48"
+    },
+    {
+      "asset_ref": "asset:source_scene/51e721ce92ed7c3f3983449b6afb59ee405b1ac83c8d355c889216e1f91727b9",
+      "entity": "cookies_1",
+      "manifest_id": "manifest:source_scene/51e721ce92ed7c3f3983449b6afb59ee405b1ac83c8d355c889216e1f91727b9"
+    },
+    {
+      "asset_ref": "asset:source_scene/b98f498513dcd3d2392d6cc91e66a092979b896fe19187f526d9e85aae2d71a9",
+      "entity": "glazed_rim_porcelain_ramekin_1",
+      "manifest_id": "manifest:source_scene/b98f498513dcd3d2392d6cc91e66a092979b896fe19187f526d9e85aae2d71a9"
+    }
+  ],
+  "checker_profile": "checker:native/f02_released_candidate_v1",
+  "definition": {
+    "entities": [
+      {
+        "affordance_refs": [
+          "graspable"
+        ],
+        "asset_ref": "asset:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+        "id": "object",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "support_surface"
+        ],
+        "asset_ref": "asset:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+        "id": "support",
+        "role": "support"
+      },
+      {
+        "affordance_refs": [],
+        "asset_ref": "asset:source_scene/3eddf3d53d57a4ce479c9a3356434528b0e6d9c8a1e5eb5c3a89075e368d9c08",
+        "id": "wooden_cabinet_1",
+        "role": "distractor"
+      },
+      {
+        "affordance_refs": [],
+        "asset_ref": "asset:source_scene/30e7b3237deefef3f3b36bdb10b43db72a67b7ba3aab7da7ca7a73a67e5d8b17",
+        "id": "flat_stove_1",
+        "role": "distractor"
+      },
+      {
+        "affordance_refs": [],
+        "asset_ref": "asset:source_scene/371da4ea777b97a391ad12de769b3511f73f374a0cce43b7c7e01f70d82e4d48",
+        "id": "akita_black_bowl_2",
+        "role": "distractor"
+      },
+      {
+        "affordance_refs": [],
+        "asset_ref": "asset:source_scene/51e721ce92ed7c3f3983449b6afb59ee405b1ac83c8d355c889216e1f91727b9",
+        "id": "cookies_1",
+        "role": "distractor"
+      },
+      {
+        "affordance_refs": [],
+        "asset_ref": "asset:source_scene/b98f498513dcd3d2392d6cc91e66a092979b896fe19187f526d9e85aae2d71a9",
+        "id": "glazed_rim_porcelain_ramekin_1",
+        "role": "distractor"
+      }
+    ],
+    "example_only": false,
+    "family": "F02",
+    "gap_id": "native_experiment:F02",
+    "goal": {
+      "checker_profile": "checker:native/f02_released_candidate_v1",
+      "conditions": [
+        {
+          "id": "placed",
+          "predicate": "on_released",
+          "profile_ref": "goal:native/f02_released_candidate_v1",
+          "subject": "object",
+          "target": "support"
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [
+        "object_xy",
+        "object_yaw"
+      ],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present",
+        "support_ready"
+      ]
+    },
+    "instruction": "Grasp the original akita_black_bowl and place it on the original plate and release it.",
+    "learning_intent": {
+      "condition_delta": "Vary object_xy/object_yaw only within future explicitly calibrated domains while preserving the complete F02 source goal.",
+      "evidence_refs": [],
+      "observable_evidence": "Actual generated native task must satisfy on_released after release. Current private candidate experiments are not formal family calibration, task qualification, or training.",
+      "question": "Can the original fixed Panda place the grasped source object on the ready support and release it under source-compatible layout variation?",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Preserve every nonarena source scene instance and source XY layout; translate source workspace by [0, 0, 0.9] meters into the generated workspace. This is an explicit transplant, not original-world replay."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "object"
+            ],
+            "role": "object"
+          },
+          {
+            "entities": [
+              "support"
+            ],
+            "role": "support"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "structure_id": "structure:native/f02_source_pair_v1"
+      }
+    ],
+    "runtime_profile": "runtime:native/f02_source_panda_v2",
+    "scene": {
+      "layout_intent": "New candidate tabletop layout from measured source collision bottoms; each object initially supported and goal false.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "object",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "support",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "fixed_to",
+          "subject": "wooden_cabinet_1",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "fixed_to",
+          "subject": "flat_stove_1",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "akita_black_bowl_2",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "cookies_1",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "glazed_rim_porcelain_ramekin_1",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "native_candidate_f02_source_pair_v1",
+    "verification_profile": "verify:F02_candidate_v1"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "object",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.07500000000000001,
+        0.0,
+        0.9538936711803166
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        1.5707963267948966,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "support",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.060000000000000005,
+        0.2,
+        0.9683873228991791
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        1.5707963267948966,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "wooden_cabinet_1",
+      "joints": [
+        {
+          "distribution": "constant",
+          "joint_ref": "wooden_cabinet_1_top_level",
+          "range_rad_or_m": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "distribution": "constant",
+          "joint_ref": "wooden_cabinet_1_middle_level",
+          "range_rad_or_m": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "distribution": "constant",
+          "joint_ref": "wooden_cabinet_1_bottom_level",
+          "range_rad_or_m": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.03,
+        -0.27,
+        0.9992339755663733
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        1.1780972450961724,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "flat_stove_1",
+      "joints": [
+        {
+          "distribution": "constant",
+          "joint_ref": "flat_stove_1_button",
+          "range_rad_or_m": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.41000000000000003,
+        -0.14,
+        0.92
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "akita_black_bowl_2",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.01,
+        0.31,
+        0.9538936711803166
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        1.5707963267948966,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "cookies_1",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.07,
+        0.03,
+        0.94131
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        1.5707963267948966,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "glazed_rim_porcelain_ramekin_1",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.2,
+        0.2,
+        0.9444282717563638
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        1.5707963267948966,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Original source region center/orientation plus explicit workspace translation; actual seed checks remain required.",
+      "json_pointer": "/initialization_parameters/0",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Original source region center/orientation plus explicit workspace translation; actual seed checks remain required.",
+      "json_pointer": "/initialization_parameters/1",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Original source region center/orientation plus explicit workspace translation; actual seed checks remain required.",
+      "json_pointer": "/initialization_parameters/2",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Original source region center/orientation plus explicit workspace translation; actual seed checks remain required.",
+      "json_pointer": "/initialization_parameters/3",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Original source region center/orientation plus explicit workspace translation; actual seed checks remain required.",
+      "json_pointer": "/initialization_parameters/4",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Original source region center/orientation plus explicit workspace translation; actual seed checks remain required.",
+      "json_pointer": "/initialization_parameters/5",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Original source region center/orientation plus explicit workspace translation; actual seed checks remain required.",
+      "json_pointer": "/initialization_parameters/6",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source scalar limits; source zero state explicitly initialized.",
+      "json_pointer": "/initialization_parameters/2/joints",
+      "kind": "hard_profile",
+      "source_ref": "physical:source_scene/3eddf3d53d57a4ce479c9a3356434528b0e6d9c8a1e5eb5c3a89075e368d9c08"
+    },
+    {
+      "explanation": "Actual source scalar limits; source zero state explicitly initialized.",
+      "json_pointer": "/initialization_parameters/3/joints",
+      "kind": "hard_profile",
+      "source_ref": "physical:source_scene/30e7b3237deefef3f3b36bdb10b43db72a67b7ba3aab7da7ca7a73a67e5d8b17"
+    }
+  ],
+  "runtime_profile": "runtime:native/f02_source_panda_v2",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verify:F02_candidate_v1"
+}

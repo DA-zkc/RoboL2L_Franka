@@ -1,0 +1,214 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:robosuite/Stack/cubeA@cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808:record-685311664fc8fc7b",
+      "entity": "a",
+      "manifest_id": "manifest:source_record/685311664fc8fc7b2ba49cdb32c810114751898cd77bbbc7d381bea0955fe167"
+    },
+    {
+      "asset_ref": "asset:robosuite/Stack/cubeB@c08377b1b2e515c8ad60ca3add87ba73c90e85bda124423184aa9c383aad8325:record-6eff3e4541decb7c",
+      "entity": "b",
+      "manifest_id": "manifest:source_record/6eff3e4541decb7c6aca1759e4512efd1e57c7a767ebe5eba33292b56aaa080f"
+    },
+    {
+      "asset_ref": "asset:robosuite/Stack/cubeB@c08377b1b2e515c8ad60ca3add87ba73c90e85bda124423184aa9c383aad8325:record-6eff3e4541decb7c",
+      "entity": "c",
+      "manifest_id": "manifest:source_record/6eff3e4541decb7c6aca1759e4512efd1e57c7a767ebe5eba33292b56aaa080f"
+    }
+  ],
+  "checker_profile": "checker:source_record/731d5c27ee873d437a5285a0ded98d4902b2344039afca40d745dd9e8bd143b1",
+  "definition": {
+    "entities": [
+      {
+        "affordance_refs": [
+          "source:stackable"
+        ],
+        "asset_ref": "asset:robosuite/Stack/cubeA@cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808:record-685311664fc8fc7b",
+        "id": "a",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:stackable"
+        ],
+        "asset_ref": "asset:robosuite/Stack/cubeB@c08377b1b2e515c8ad60ca3add87ba73c90e85bda124423184aa9c383aad8325:record-6eff3e4541decb7c",
+        "id": "b",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:stackable"
+        ],
+        "asset_ref": "asset:robosuite/Stack/cubeB@c08377b1b2e515c8ad60ca3add87ba73c90e85bda124423184aa9c383aad8325:record-6eff3e4541decb7c",
+        "id": "c",
+        "role": "target"
+      }
+    ],
+    "example_only": false,
+    "family": "F04",
+    "gap_id": "checker-fixture:F04",
+    "goal": {
+      "checker_profile": "checker:source_record/731d5c27ee873d437a5285a0ded98d4902b2344039afca40d745dd9e8bd143b1",
+      "conditions": [
+        {
+          "id": "stack_a",
+          "predicate": "stack_stable",
+          "profile_ref": "goal:source_record/6978ddb91d4f2dcbddef42c0d96f6d958aac933bc84d70f53bae2645ef3bc76a",
+          "subject": "a",
+          "target": "b"
+        },
+        {
+          "id": "stack_b",
+          "predicate": "stack_stable",
+          "profile_ref": "goal:source_record/61b6561bf71cf12153467066517d92d8f8734126bde34f4b4205b020f5ffef2b",
+          "subject": "b",
+          "target": "c"
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Manual native grounded source-object stack checker fixture.",
+    "learning_intent": {
+      "condition_delta": "Original source Stack cubeA/cubeB; optional duplicated cubeB for artificial three-body support chain.",
+      "evidence_refs": [],
+      "observable_evidence": "Actual positive and adverse native geometry/time witnesses only.",
+      "question": "Manual native grounded support-chain checker acceptance, not LLM proposal.",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Manual checker fixture, source asset physics preserved; three-body variant is not a complete source StackThree execution."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "a"
+            ],
+            "role": "a"
+          },
+          {
+            "entities": [
+              "b"
+            ],
+            "role": "b"
+          },
+          {
+            "entities": [
+              "c"
+            ],
+            "role": "c"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ],
+        "structure_id": "structure:source_record/db85677ce7fcb208a1559f257b3150cc64746dda96ba4b465d796862c4ab7836"
+      }
+    ],
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "scene": {
+      "layout_intent": "Place the single source cube on workspace.table in the proposed generic initialization domain for a single fixed Panda robot with one gripper.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "a",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "b",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "c",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "manual_source_stack_3",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "a",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        0.12,
+        0.94
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "b",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.01999999999999999,
+        0.12,
+        0.94
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "c",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.13999999999999999,
+        0.12,
+        0.94
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Deterministic artificial native checker initial poses, no proposal or physical reachability claim.",
+      "json_pointer": "/initialization_parameters",
+      "kind": "hard_profile",
+      "source_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+}

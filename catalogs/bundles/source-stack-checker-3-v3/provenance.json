@@ -1,0 +1,25 @@
+{
+  "schema_version": "catalog_source_bundle_v1",
+  "source_directory": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/stack-checker-3-v3",
+  "source_input_sha256": {
+    "catalog.json": "883e960b864fbc24bb868d6aecc40525df03f442a8f234867d38373e792fa483",
+    "config.json": "863a640f605a35bc66817fb8ee815e063e5522a7a4678b6922a506cf2a0baee9"
+  },
+  "source_runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "files": {
+    "reference_config.json": "e861ca07e72b02df0b844833905ede5fd51465774f4bec7a5acc7d4759889753",
+    "native_catalog.json": "b6c2249253a7464b108dd0bc458ff99e32fa92b6639981d988020dec6a8176a0",
+    "annotations.json": "2ab02ea0d812e93a7ea23bb80d4837eeec0d9b1c2be7d475fb9b01dcbf814fbb"
+  },
+  "status": "historical_source_records_not_new_calibration",
+  "limitations": [
+    "Parameter domains and complete source-scene provenance remain separate obligations.",
+    "Reference configuration is a historical checker control, not a production generator."
+  ]
+}

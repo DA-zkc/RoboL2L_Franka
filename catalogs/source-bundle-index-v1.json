@@ -1,0 +1,16 @@
+{
+  "schema_version": "source_bundle_index_v1",
+  "bundles": [
+    "catalogs/bundles/source-placement-v1",
+    "catalogs/bundles/source-stack-checker-3-v3",
+    "catalogs/bundles/source-source-nut-checker-v1",
+    "catalogs/bundles/source-source-hanging-checker-v4",
+    "catalogs/bundles/source-scalar-checker-fixtures-v6-F10",
+    "catalogs/bundles/source-scalar-checker-fixtures-v6-F11b",
+    "catalogs/bundles/source-scalar-checker-fixtures-v6-F11a",
+    "catalogs/bundles/source-scalar-checker-fixtures-v6-F09",
+    "catalogs/bundles/source-source-threading-checker-v2",
+    "catalogs/bundles/source-f05-push-experiment-v2",
+    "catalogs/bundles/source-source-stove-mix-checker-v1"
+  ]
+}

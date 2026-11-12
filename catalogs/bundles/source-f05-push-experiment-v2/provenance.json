@@ -1,0 +1,24 @@
+{
+  "schema_version": "catalog_source_bundle_v1",
+  "source_directory": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2",
+  "source_input_sha256": {
+    "catalog.json": "de16ffc6238b266170910f952b7c0530cea05cd840d3b0e30268f90ea1e9a64e",
+    "config.json": "3f4701c6f64911bc42053480133a30762521812c5c8164c2e39f6c7d295c15a8"
+  },
+  "source_runtime_lock": {
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "robot": "MountedPanda",
+    "scope": "independent_F04_F05_diagnostic_calibration_runtime"
+  },
+  "files": {
+    "reference_config.json": "15e1db01cb8985f1e4f404d1866d6b2605ce045888b89a3a5c5d112fa699b5b8",
+    "native_catalog.json": "7dccaffd2176c09e70cb2321791326cb836567c09115939cbb55fd51b92906eb",
+    "annotations.json": "6914e9fb98ce6580b13adfae19402883699219990cf1e5d4ebb927d59145add8"
+  },
+  "status": "historical_source_records_not_new_calibration",
+  "limitations": [
+    "Parameter domains and complete source-scene provenance remain separate obligations.",
+    "Reference configuration is a historical checker control, not a production generator."
+  ]
+}

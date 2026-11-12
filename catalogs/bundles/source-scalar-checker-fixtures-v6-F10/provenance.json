@@ -1,0 +1,25 @@
+{
+  "schema_version": "catalog_source_bundle_v1",
+  "source_directory": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/scalar-checker-fixtures-v6/F10",
+  "source_input_sha256": {
+    "catalog.json": "86a8ac04a384bcd67bbfa51a01a067b6c1fcdc47a34c4303da87ece48c7219e7",
+    "config.json": "24ea38835c14af8a9bbd0d2207804f1e3e793fe7f88775ca990fbe5060837772"
+  },
+  "source_runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "files": {
+    "reference_config.json": "4e5bbda560983a99151a6013f4599352bd7f5eee0e80f03e72c0bae41d675a00",
+    "native_catalog.json": "4ca6eace1d30d97f8e944f1618e2d7c35e4396374021d403b5081490814bc99f",
+    "annotations.json": "24e4aa0ddb548acbc20899c94e0dc1c82e74bc756eeb28373ca10a2826861731"
+  },
+  "status": "historical_source_records_not_new_calibration",
+  "limitations": [
+    "Parameter domains and complete source-scene provenance remain separate obligations.",
+    "Reference configuration is a historical checker control, not a production generator."
+  ]
+}

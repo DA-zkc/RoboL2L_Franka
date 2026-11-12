@@ -1,0 +1,590 @@
+{
+  "schema_version": "source_geometry_inventory_v2",
+  "records": {
+    "asset:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.05378391289946679,
+        -0.05389367118031663,
+        0.0015899999999999998
+      ],
+      "collision_upper_m": [
+        0.05341602742461118,
+        0.053113530189681464,
+        0.05213192852348779
+      ],
+      "collision_radius_m": 0.0789032269104177,
+      "collision_geom_count": 40,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/akita_black_bowl.xml": "18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/texture.png": "8a646d98b084b7400dd91beed9c83e10b4a4dca572896b3974356b7937a4bd85",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/visual/akita_black_bowl_vis.msh": "6474d536a740e995c3a2eaeb74c61e14da94131b0b222c250b61b30b13d11229"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.03134342535642978,
+        -0.03859,
+        -0.0348779100907935
+      ],
+      "collision_upper_m": [
+        0.031085888120213512,
+        0.03760000000000001,
+        0.02752
+      ],
+      "collision_radius_m": 0.07088179831007502,
+      "collision_geom_count": 21,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/alphabet_soup.xml": "09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/texture_map.png": "cd47556b3b2916ae138e8fd370d4f5192a2fe100369eec254c3c173409f48674",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/visual/textured_vis.msh": "a9f36a95f4ad97cb141f134251114d46cc4f3950229d76ac815e751cc0cf121e"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.08411017862594256,
+        -0.0785264070786995,
+        0.0042129602586488315
+      ],
+      "collision_upper_m": [
+        0.0854096986340664,
+        0.07881155647128965,
+        0.1456858522640898
+      ],
+      "collision_radius_m": 0.20423242278342996,
+      "collision_geom_count": 5,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/basket.xml": "9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/texture.png": "89c2107a39ce27d7dffc383153153e021958408cd6fffd8bf8f318a0bb2c302b",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/visual/basket_vis.msh": "51ca04e71fbca8a4fdd5fa86362867d414e401923e1cb9b0daed488513b46734"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.06799319077995433,
+        -0.06838732289917904,
+        -0.002513184865432291
+      ],
+      "collision_upper_m": [
+        0.06962803125361858,
+        0.06908258911734327,
+        0.016433184865432292
+      ],
+      "collision_radius_m": 0.08321366882489699,
+      "collision_geom_count": 10,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/plate.xml": "72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/texture.png": "6b742142bf0e29a90d76c4b0254a4481e9eff4807eff3ac6c4ac67a5888fb005",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/visual/model_vis.msh": "7d3278b1cefb2ed496094cad18f0c66004ee65ab933122ec8d5efdc78daa96b4"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/lift_cube": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.020218203766637712,
+        -0.02082211324460871,
+        -0.02094025364494911
+      ],
+      "collision_upper_m": [
+        0.020218203766637712,
+        0.02082211324460871,
+        0.02094025364494911
+      ],
+      "collision_radius_m": 0.035788690758889144,
+      "collision_geom_count": 1,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/assets/12d79079cd3a7c7eca35fab7c6afdddefc10d2967a772082ec4d1a72cf62c784.png": "d42411e594d6be26c4876ada623b163af6621402462b244d86eaf6e72aca6494",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/model.xml": "cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/Stack/cubeA@cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808:record-685311664fc8fc7b": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.02,
+        -0.02,
+        -0.02
+      ],
+      "collision_upper_m": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "collision_radius_m": 0.034641016151377546,
+      "collision_geom_count": 1,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/assets/12d79079cd3a7c7eca35fab7c6afdddefc10d2967a772082ec4d1a72cf62c784.png": "d42411e594d6be26c4876ada623b163af6621402462b244d86eaf6e72aca6494",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/model.xml": "cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/Stack/cubeB@c08377b1b2e515c8ad60ca3add87ba73c90e85bda124423184aa9c383aad8325:record-6eff3e4541decb7c": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.025,
+        -0.025,
+        -0.025
+      ],
+      "collision_upper_m": [
+        0.025,
+        0.025,
+        0.025
+      ],
+      "collision_radius_m": 0.04330127018922194,
+      "collision_geom_count": 1,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeB/assets/edb673a3d203699db5bc9c997843494e8849ff91c4771edcf39176809b563a24.png": "e4fd42ec6dea58f46aa96fc1d78d57c52450a6497dcad887ae8e2ff8c4af3797",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeB/model.xml": "c08377b1b2e515c8ad60ca3add87ba73c90e85bda124423184aa9c383aad8325"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/NutAssembly/square@d6113c933673f04427613d4f14ffc5f74d3fe112a85fe99d9b09434399d3b93f:record-89b2152a6c5b225d": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.043750000000000004,
+        -0.043750000000000004,
+        -0.01
+      ],
+      "collision_upper_m": [
+        0.07925,
+        0.043750000000000004,
+        0.01
+      ],
+      "collision_radius_m": 0.08545756069691354,
+      "collision_geom_count": 5,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/assets/4fb4ab982b0fa56f0b25193db12912aefed4d50c542432302efb6e4f6947fa7e.png": "246007818045b92276631294bb61d797806f2381d7044e98b6e3c4465f8e085c",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/model.xml": "d6113c933673f04427613d4f14ffc5f74d3fe112a85fe99d9b09434399d3b93f"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/NutAssembly/peg1@65d5bfbd56da22706c83368f90a11febe251756c214eb37021c500948ff70c7b:record-67342582e6f50f77": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.015999999999999986,
+        -0.016,
+        -0.09999999999999998
+      ],
+      "collision_upper_m": [
+        0.015999999999999986,
+        0.016,
+        0.09999999999999998
+      ],
+      "collision_radius_m": 0.10252804494381039,
+      "collision_geom_count": 1,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/assets/4fb4ab982b0fa56f0b25193db12912aefed4d50c542432302efb6e4f6947fa7e.png": "246007818045b92276631294bb61d797806f2381d7044e98b6e3c4465f8e085c",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/model.xml": "65d5bfbd56da22706c83368f90a11febe251756c214eb37021c500948ff70c7b"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/ToolHang/tool@f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454:record-950022919412f367": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.10970073509136852,
+        -0.01616789181894752,
+        -0.015000000000000003
+      ],
+      "collision_upper_m": [
+        0.10673879532511286,
+        0.01616789181894752,
+        0.015000000000000003
+      ],
+      "collision_radius_m": 0.11468636004454213,
+      "collision_geom_count": 18,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/assets/acfe507e58c453d2820035cef9abd41c48354f8c89171fdaa693ea16e5687a0d.png": "7e22a111d516cc84addde9b2b18353d8a6ec521b9b79ec5e9c169e2d9000d3fe",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/model.xml": "f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/ToolHang/frame@eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62:record-287bf13a11b7294c": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.0475,
+        -0.0127,
+        -0.13445000000000001
+      ],
+      "collision_upper_m": [
+        0.05645,
+        0.0127,
+        0.10200000000000001
+      ],
+      "collision_radius_m": 0.1426379611267369,
+      "collision_geom_count": 56,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/assets/4fb4ab982b0fa56f0b25193db12912aefed4d50c542432302efb6e4f6947fa7e.png": "246007818045b92276631294bb61d797806f2381d7044e98b6e3c4465f8e085c",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/assets/acfe507e58c453d2820035cef9abd41c48354f8c89171fdaa693ea16e5687a0d.png": "7e22a111d516cc84addde9b2b18353d8a6ec521b9b79ec5e9c169e2d9000d3fe",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/assets/fd634aa3882c9270a773cd6ef439155e20403797d264b13c14ca5117ad03d556.png": "beef464a2aa9143ba6a25a44adcbfd1f1aff16c5969edbf08019b61025388402",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/model.xml": "eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/ToolHang/stand@058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8:record-37bc1334e5a4592d": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.06,
+        -0.07,
+        -0.08
+      ],
+      "collision_upper_m": [
+        0.06,
+        0.07,
+        0.08
+      ],
+      "collision_radius_m": 0.16733092656309695,
+      "collision_geom_count": 5,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/assets/4fb4ab982b0fa56f0b25193db12912aefed4d50c542432302efb6e4f6947fa7e.png": "246007818045b92276631294bb61d797806f2381d7044e98b6e3c4465f8e085c",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/model.xml": "058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/microwave@d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf:record-4d8a093a0cb89070": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.17250000000000001,
+        -0.152,
+        0.0
+      ],
+      "collision_upper_m": [
+        0.17250000000000001,
+        0.11105,
+        0.1885
+      ],
+      "collision_radius_m": 0.5360227040606239,
+      "collision_geom_count": 10,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/micro.stl": "0825383a47b711561328d1db63ee9aa15c2c182f362298c315ee2cb2cd0fba1d",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microbutton.stl": "d932505444c465f2a73aebbb4f2bf220f4b0978ebafd1e49f2e1c0a23f9f27b7",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microdoor.stl": "e65499c915972f081c969636022ffe8a31a884ea9f0fa8aa9252993644575976",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microfeet.stl": "07dc873d4e1f9a2fc5dc6e376729e5b4f5b8ed11a54e10d0bc7a22c6c7bd6bec",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microhandle.stl": "b0610f828666b21e38d63c78b1e561ad28bb0914633f8af46a1dc64396b9aeab",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microwindow.stl": "9f9638d4dbded50ee3ee25e6b77aa8f8abda3b17ce801528fb5c8e85d1adc7ae",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/microwave.xml": "d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/textures/metal1.png": "0d25fa8affbb0f579220f0cdad6ee74f875495822ee79bb5afd23d73671f6363"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:task-zoo/source-lever@0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913:record-81b0caeb10861ed1": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.03999999999999998,
+        -0.04,
+        -0.02
+      ],
+      "collision_upper_m": [
+        0.03999999999999998,
+        0.04,
+        0.11270776533166905
+      ],
+      "collision_radius_m": 0.18763139720814415,
+      "collision_geom_count": 3,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/assets/12d79079cd3a7c7eca35fab7c6afdddefc10d2967a772082ec4d1a72cf62c784.png": "d42411e594d6be26c4876ada623b163af6621402462b244d86eaf6e72aca6494",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/assets/412bf10074c34fd053b258e9bb0717785da12a7fd5069b7ab4bd183561303b45.png": "5da8dbf7af06ecd251840aceec25fedcfa98267041cea289b2829c982e008dc3",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/assets/f403d9605516fbd1e2ff96f3cdc6512b51e581932641be5788de4a68a247d531.png": "93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/model.xml": "0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/yellow_stove@bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176:record-51e16e26a95ad5d2": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.05202209181940781,
+        -0.095,
+        -0.02
+      ],
+      "collision_upper_m": [
+        0.245,
+        0.095,
+        0.05002000000000001
+      ],
+      "collision_radius_m": 0.3093512188258819,
+      "collision_geom_count": 21,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove.xml": "bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/button_dark_texture.png": "b580ec34ba56309227e4f797531f87417007b3ca2758d3d2e2b62d9e19377adc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/metal.png": "96198923ff98cf6c70d8b5a508b73c99f947495b35ecaaa988d0215bc3039cc6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_burner/burnerplate.stl": "93526fc3f2585e828c115f0f20d5ff43129ce7dc46c9fcc8216c4015c717bd00",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_knob_base/visual/stove_knob_base_vis.msh": "d65ed847f007e5f3e1a01edb45c63ccb9f881f92479ec516028fb654f4077ddc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_knob_button/visual/stove_knob_button_vis.msh": "b7cff7b5899505d5abcfed347a86fe7ef837203560838b9d9453196a91f8a743"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/wooden_cabinet@eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af:record-ff15abaa26df85dc": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.12335000000000002,
+        -0.10931,
+        0.004586809838061776
+      ],
+      "collision_upper_m": [
+        0.13123,
+        0.11170429438331654,
+        0.22299
+      ],
+      "collision_radius_m": 0.4764002685997495,
+      "collision_geom_count": 36,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet.xml": "eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/dark_fine_wood.png": "9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/metal.png": "93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_base/visual/wooden_cabinet_base_vis.msh": "8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_bottom/visual/wooden_cabinet_bottom_vis.msh": "23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_bottom_handle/visual/wooden_cabinet_bottom_handle_vis.msh": "a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_middle/visual/wooden_cabinet_middle_vis.msh": "580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_middle_handle/visual/wooden_cabinet_middle_handle_vis.msh": "1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_top/visual/wooden_cabinet_top_vis.msh": "2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_top_handle/visual/wooden_cabinet_top_handle_vis.msh": "58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:mimicgen/Threading/needle@7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f:record-8d56b60070b336ec": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.02,
+        -0.08,
+        -0.02
+      ],
+      "collision_upper_m": [
+        0.02,
+        0.08,
+        0.02
+      ],
+      "collision_radius_m": 0.09464101615137754,
+      "collision_geom_count": 2,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/assets/412bf10074c34fd053b258e9bb0717785da12a7fd5069b7ab4bd183561303b45.png": "5da8dbf7af06ecd251840aceec25fedcfa98267041cea289b2829c982e008dc3",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/model.xml": "7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:mimicgen/Threading/ring@3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005:record-640cf78cc4ee83ce": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.06414213257452939,
+        -0.06414213674408639,
+        -0.10171208431259919
+      ],
+      "collision_upper_m": [
+        0.06866025403953797,
+        0.06414213646528544,
+        0.1
+      ],
+      "collision_radius_m": 0.12488851938354607,
+      "collision_geom_count": 25,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/assets/4a2411f6b9950752bf20df8e519e8f216b36ffb469a47f58932de616dc6040c0.png": "967be64bdb170d36283bc43c2ae5d525ec88f78bc837dc7d0efc9a28d68caad1",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/model.xml": "3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:robosuite/Stack/cubeA@cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808:record-4d24ff93fb864a47": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.02,
+        -0.02,
+        -0.02
+      ],
+      "collision_upper_m": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "collision_radius_m": 0.034641016151377546,
+      "collision_geom_count": 1,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/assets/12d79079cd3a7c7eca35fab7c6afdddefc10d2967a772082ec4d1a72cf62c784.png": "d42411e594d6be26c4876ada623b163af6621402462b244d86eaf6e72aca6494",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/model.xml": "cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/yellow_stove@bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176:record-3046f83ab59e533d": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.05202209181940781,
+        -0.095,
+        -0.02
+      ],
+      "collision_upper_m": [
+        0.245,
+        0.095,
+        0.05002000000000001
+      ],
+      "collision_radius_m": 0.3093512188258819,
+      "collision_geom_count": 21,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove.xml": "bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/button_dark_texture.png": "b580ec34ba56309227e4f797531f87417007b3ca2758d3d2e2b62d9e19377adc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/metal.png": "96198923ff98cf6c70d8b5a508b73c99f947495b35ecaaa988d0215bc3039cc6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_burner/burnerplate.stl": "93526fc3f2585e828c115f0f20d5ff43129ce7dc46c9fcc8216c4015c717bd00",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_knob_base/visual/stove_knob_base_vis.msh": "d65ed847f007e5f3e1a01edb45c63ccb9f881f92479ec516028fb654f4077ddc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_knob_button/visual/stove_knob_button_vis.msh": "b7cff7b5899505d5abcfed347a86fe7ef837203560838b9d9453196a91f8a743"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/yellow_moka_pot@b42223663280e10a755a65b395f3d6ef4f2e2ac476024a50c1e66cff9bfe5215:record-febc4dbe78f39c75": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.04056816803691844,
+        -0.05631,
+        -0.06611000000000002
+      ],
+      "collision_upper_m": [
+        0.040848168036918445,
+        0.09122806405296909,
+        0.08568999999999999
+      ],
+      "collision_radius_m": 0.10976860313186554,
+      "collision_geom_count": 15,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/metal_diff.png": "179f78634ad90867b37e2f88358f660c42cc8d41b5c53264fc574a2dbcd8445a",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/rubber_black.png": "8147f34af7c3e5c6b7c8496e34f848662a91d10cb55aae5bab8150eb7ff02e81",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/visual/moka_pot_body_vis.msh": "5b3009030d48d383572e7a3930ef0bbb55e16b59e9f2451a798c904dfdc227ca",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/visual/moka_pot_handle_vis.msh": "a9eb6b68faa6bb883cfa4c3d308935d4b777041a750e52ddebb048d387dc95b8",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/yellow_moka_pot.xml": "b42223663280e10a755a65b395f3d6ef4f2e2ac476024a50c1e66cff9bfe5215"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    },
+    "asset:native/chefmate_8_frypan@8ba227a630dfb2f25f4b4285659460f5eddb59d8b7c90013a0c5ea0812da2376:record-f5ecfd947265227b": {
+      "schema_version": "source_collision_envelope_v1",
+      "collision_lower_m": [
+        -0.0968178347049557,
+        -0.10323391082858265,
+        0.0007999999999999995
+      ],
+      "collision_upper_m": [
+        0.25931066998079205,
+        0.10114782716954443,
+        0.05871553009624521
+      ],
+      "collision_radius_m": 0.2655242055399091,
+      "collision_geom_count": 25,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/chefmate_8_frypan/chefmate_8_frypan.xml": "8ba227a630dfb2f25f4b4285659460f5eddb59d8b7c90013a0c5ea0812da2376",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/chefmate_8_frypan/texture.png": "7b6adc65fc2f18030a1aa0c3dde2c1719e7b74431e0e5279bea9b6416af7deb6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/chefmate_8_frypan/visual/chefmate_8_frypan_vis.msh": "65e0483c19250107aef692fa80a8d597ef89bcf7ea28e6e9c2a4adcfa775acd2"
+      },
+      "parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      },
+      "mujoco_version": "3.3.0",
+      "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration"
+    }
+  },
+  "errors": {}
+}

@@ -1,0 +1,25 @@
+{
+  "families": {
+    "F02": {
+      "annotations_sha256": "e9981453bbb1a21639f93fba1674761b276a8cc8c21b92bc679f21a939e587c2",
+      "native_catalog_sha256": "9fb7cb70824fd09daf226a5e3684d5a863e6b93b4122d7ceebef26e1ec4fc758",
+      "profile_ids": {
+        "init:small_pose_v1": "init:native/f02_source_small_pose_v2",
+        "runtime:fixed_panda_v1": "runtime:native/f02_source_panda_v2",
+        "workspace:tabletop_v1": "workspace:native/f02_source_tabletop_v2"
+      },
+      "revision": "semantic:libero47aaa-source-pair-f02-v2"
+    },
+    "F03": {
+      "annotations_sha256": "d74f7117b2540bac1a850ef1a1a94a37843773e6b4237f34f0f31a4bbf5e1169",
+      "native_catalog_sha256": "5dc569fb418ca7ac9cc167194a1a42ee0e006704a58bba6a75a5131ca937f1eb",
+      "profile_ids": {
+        "init:small_pose_v1": "init:native/f03_source_small_pose_v2",
+        "runtime:fixed_panda_v1": "runtime:native/f03_source_panda_v2",
+        "workspace:tabletop_v1": "workspace:native/f03_source_tabletop_v2"
+      },
+      "revision": "semantic:libero47aaa-source-pair-f03-v2"
+    }
+  },
+  "schema_version": "placement_profile_namespaces_v2"
+}

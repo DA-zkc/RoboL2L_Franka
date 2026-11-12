@@ -1,0 +1,140 @@
+[
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f03-native-experiment-v2/source-cavity-certificate.json",
+    "sha256": "3ac6803486065218a5b4458e1bf4ad9fa0c26e7dab3b6e1cc44500f58b55633f"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/model.xml",
+    "sha256": "0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lever-v2/asset/source-definition.py",
+    "sha256": "f990440e041569b295d97decf597ee13388323fd0c50f6e2f8aa3a124328980e"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/model.xml",
+    "sha256": "cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/source-definition.py",
+    "sha256": "1c352afe445f2d1b0545977396535d0210c7ad05e6b637364e83de3508ea90c1"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/model.xml",
+    "sha256": "65d5bfbd56da22706c83368f90a11febe251756c214eb37021c500948ff70c7b"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/source-definition.py",
+    "sha256": "5e6c3b3380332249908d7907bc4c1102c0bf14076248c8244d03314f6b2e2078"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/model.xml",
+    "sha256": "d6113c933673f04427613d4f14ffc5f74d3fe112a85fe99d9b09434399d3b93f"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/source-definition.py",
+    "sha256": "0a51f16aeb26a2e2b3acb4f955faf3552316e02b8b8b89f7c891b2ca3e365b1c"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-parent-v1.xml",
+    "sha256": "8d2723ebd989f4bea695f1034241d57869a2114b654f07d8250c06b040626be7"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/model.xml",
+    "sha256": "cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/source-definition.py",
+    "sha256": "1c352afe445f2d1b0545977396535d0210c7ad05e6b637364e83de3508ea90c1"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeB/model.xml",
+    "sha256": "c08377b1b2e515c8ad60ca3add87ba73c90e85bda124423184aa9c383aad8325"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeB/source-definition.py",
+    "sha256": "1c352afe445f2d1b0545977396535d0210c7ad05e6b637364e83de3508ea90c1"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/model.xml",
+    "sha256": "7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/source-definition.py",
+    "sha256": "816793277a01a543c1ad01c0ca737b1c63d7edac87016367873e1a66067aaf16"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/model.xml",
+    "sha256": "3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/source-definition.py",
+    "sha256": "18564b6c78be0004c0e3f8c16e1ffb3119d37b3827df7944704e0083e8a62148"
+  },
+  {
+    "git_blob_sha1": "f50d9bcbadcae815e6a309c0cc541affa44d1ae5",
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/source-closure/needle.py",
+    "sha256": "816793277a01a543c1ad01c0ca737b1c63d7edac87016367873e1a66067aaf16"
+  },
+  {
+    "git_blob_sha1": "4c8d57391b05426398a43b12d26d3d65e7c5e445",
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/source-closure/ring_tripod.py",
+    "sha256": "18564b6c78be0004c0e3f8c16e1ffb3119d37b3827df7944704e0083e8a62148"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/model.xml",
+    "sha256": "eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/source-definition.py",
+    "sha256": "db712c12fdee35fe897a6f603f90897daac7b3f7e79ab8a5c6c48eae32a03d99"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-cone.py",
+    "sha256": "20899e187f3e104332dcb5e9039cac9cc9452a26fecf997a86abb845e5e86a42"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-generated_objects.py",
+    "sha256": "a80e39a697345423a9f6c783ae71b7d168fc95329d4f223da8b5781a58a0c6bc"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-hollow_cylinder.py",
+    "sha256": "431721ea93408c788377fa128d61b5d368d903dbcf24e920608e9a338762d248"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-hook_frame.py",
+    "sha256": "db712c12fdee35fe897a6f603f90897daac7b3f7e79ab8a5c6c48eae32a03d99"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-ratcheting_wrench.py",
+    "sha256": "5382e1e83d7b007006c70975b16f0bf6b10793782f73cbefbb219995c37964e7"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-stand_with_mount.py",
+    "sha256": "5f4485113a27694f4eadbe88eb9b21eabdda67afbcfb7d8bed3df0f14deecc84"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-tool_hang.py",
+    "sha256": "e9bf145628fd31f34c746ba1d516c270871cfef1d1d440b8e71b8cf099fcf3bc"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-construction-evidence.json",
+    "sha256": "30b2e8f1c7599c5007e0dac5309cf07f26b1928a12dafd6b1e41a7eca1fb8bf6"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/model.xml",
+    "sha256": "058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/source-definition.py",
+    "sha256": "5f4485113a27694f4eadbe88eb9b21eabdda67afbcfb7d8bed3df0f14deecc84"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/model.xml",
+    "sha256": "f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454"
+  },
+  {
+    "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/source-definition.py",
+    "sha256": "5382e1e83d7b007006c70975b16f0bf6b10793782f73cbefbb219995c37964e7"
+  }
+]

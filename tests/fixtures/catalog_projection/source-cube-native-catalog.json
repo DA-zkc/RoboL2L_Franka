@@ -1,0 +1,198 @@
+{
+  "assets": {
+    "manifest:public_source_cube": {
+      "asset_ref": "asset:robosuite/lift_cube",
+      "calibration_status": "pending",
+      "category": "tg_lift_cube_mkndojpkpecp",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_geometry": {
+        "body_inertia_kg_m2": [
+          2.0500371540218432e-05,
+          1.9917731139120935e-05,
+          1.980174620340248e-05
+        ],
+        "body_inertial_position_m": [
+          0,
+          0,
+          0
+        ],
+        "body_inertial_quaternion_wxyz": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "body_mass_kg": 0.07052438347407501,
+        "collision_geoms": [
+          {
+            "aabb_local": [
+              0,
+              0,
+              0,
+              0.020218203766637712,
+              0.02082211324460871,
+              0.02094025364494911
+            ],
+            "collision_conaffinity": 1,
+            "collision_contype": 1,
+            "geom_type": 6,
+            "name": "cube_g0",
+            "size": [
+              0.020218203766637712,
+              0.02082211324460871,
+              0.02094025364494911
+            ]
+          }
+        ],
+        "frame": "source_object_root_body",
+        "lower_m": [
+          -0.020218203766637716,
+          -0.020822113244608715,
+          -0.02094025364494911
+        ],
+        "scope": "compiled_collision_bounds_and_inertia_not_grasp_or_cavity_proof",
+        "size_m": [
+          0.04043640753327543,
+          0.04164422648921743,
+          0.04188050728989822
+        ],
+        "source": "actual_original_Lift_native_MjModel_MjData",
+        "upper_m": [
+          0.020218203766637716,
+          0.020822113244608715,
+          0.02094025364494911
+        ],
+        "world_bounds": {
+          "frame": "world",
+          "geom_ids": [
+            83
+          ],
+          "lower_m": [
+            -0.008889718154474396,
+            -0.04405670285887896,
+            0.81
+          ],
+          "scope": "conservative_collision_bounds_not_cavity_or_grasp_proof",
+          "upper_m": [
+            0.048543574788970034,
+            0.01359923483039991,
+            0.8518805072898983
+          ]
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g0"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "pending_calibration_reason": "Procedural source instance exported; native reload fidelity, physical checks and family calibration pending",
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/model.xml",
+        "sha256": "cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b"
+      },
+      "realized_source_sha256": "0cffb6a252661d8c98a86578418588a7d1f9a1bdeef7fcc84aa6b3d9b8cdea81",
+      "runtime_compatibility_evidence": "Original robosuite Lift scene constructed; realized cube exported and native object factory reloaded. Generated scene/family checks pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/source-definition.py",
+        "sha256": "1c352afe445f2d1b0545977396535d0210c7ad05e6b637364e83de3508ea90c1"
+      },
+      "source_factory": "robosuite.models.objects.primitive.box.BoxObject",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/assets/12d79079cd3a7c7eca35fab7c6afdddefc10d2967a772082ec4d1a72cf62c784.png": "d42411e594d6be26c4876ada623b163af6621402462b244d86eaf6e72aca6494",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2/model.xml": "cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b"
+      },
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+      ],
+      "source_seed": 1001,
+      "status": "candidate_only",
+      "unit_source_ref": "ASPIRE_fa00f0ef_cap_harness_Pose_position_m",
+      "units": "m_kg_s"
+    }
+  },
+  "structures": {
+    "structure:robosuite/Lift": {
+      "family": "F01",
+      "roles": [
+        "object"
+      ],
+      "predicates": [
+        "lifted_held"
+      ],
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+      ],
+      "max_conditions": 1
+    }
+  },
+  "profiles": {
+    "init:small_pose_v1": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "runtime:fixed_panda_v1": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "goal:lift_held_v1": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "support_height_m": 0.9,
+      "lift_clearance_m": 0.04,
+      "generated_semantics": "object collision bottom clears source table by .04m and native bilateral grasp/contact remains; deliberately stricter than source center-height check"
+    },
+    "checker:lift_held_v1": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "verify:F01_v1": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "enabled": false,
+      "reason": "Actual calibration evidence and full family Oracle pending"
+    },
+    "workspace:tabletop_v1": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    }
+  },
+  "runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "asset_roots": [
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2"
+  ]
+}

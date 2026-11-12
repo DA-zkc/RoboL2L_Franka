@@ -1,0 +1,67 @@
+{
+  "schema_version": "build_manifest_v1",
+  "example_only": true,
+  "task_id": "example-task-F03",
+  "task_fingerprint": "143b5cdea358f71742c3a9f65e3cac00b584bbc257ff0b5475727b1912b039a9",
+  "config": {
+    "path": "/__examples_only__/resolved-config.json",
+    "sha256": "a2fe13805628283db0b94f4419989a49dc94e4c6f7a07cb7032dad66623fc972"
+  },
+  "runtime_lock": {
+    "path": "/__examples_only__/runtime-lock.json",
+    "sha256": "2d11b9ac07e4626b9a6991b6d700fab6aa1e688dd8eb30d8c1b0225933a57349"
+  },
+  "compiler_version": "example-compiler-v1",
+  "native_files": [
+    {
+      "path": "/__examples_only__/task.bddl",
+      "sha256": "54e5aca1cc89624bde1202d217de08eab4114aa950c4a64680c29cc6336c0fe1"
+    },
+    {
+      "path": "/__examples_only__/scene.xml",
+      "sha256": "a2fa42af2ab9df8bf32b3fe900ba79be4133befcbff1272dd2136579c8d55aed"
+    }
+  ],
+  "asset_manifests": [
+    {
+      "path": "/__examples_only__/can-manifest.json",
+      "sha256": "09a8bea80bed563841445a1ac046c397045d5f6cf9335b8f546bee12bc4c5aa2"
+    },
+    {
+      "path": "/__examples_only__/basket-manifest.json",
+      "sha256": "34fc46b090ac2910a35b982432d6d7561448332ec8c10efc9a986f671bbc1cff"
+    }
+  ],
+  "binding_map": [
+    {
+      "entity": "can",
+      "body": "example_can_main",
+      "joints": [
+        "example_can_free"
+      ],
+      "sites": [
+        "example_can_grasp"
+      ],
+      "geoms": [
+        "example_can_collision"
+      ]
+    },
+    {
+      "entity": "basket",
+      "body": "example_basket_main",
+      "joints": [
+        "example_basket_free"
+      ],
+      "sites": [
+        "example_basket_interior"
+      ],
+      "geoms": [
+        "example_basket_collision"
+      ]
+    }
+  ],
+  "checker_implementation": {
+    "path": "/__examples_only__/checker-version.json",
+    "sha256": "eba5d9bcb01a2b5ab1d86d1baeb19156cf59d3f3d47b9930d01ae7bacd32f323"
+  }
+}

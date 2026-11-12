@@ -1,0 +1,265 @@
+{
+  "schema_version": "native_structure_catalog_v2",
+  "structures": {
+    "structure:native/F01-lift-v2": {
+      "family": "F01",
+      "roles": [
+        "object"
+      ],
+      "predicates": [
+        "lifted_held"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "lift",
+            "family": "F01",
+            "roles": [
+              "object"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "native_extension": "collision-bottom clearance AND native grasp; generated threshold requires calibration"
+    },
+    "structure:native/F02-place-v2": {
+      "family": "F02",
+      "roles": [
+        "object",
+        "support"
+      ],
+      "predicates": [
+        "on_released"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "place",
+            "family": "F02",
+            "roles": [
+              "object",
+              "support"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "native_extension": "source On AND released with no gripper contact"
+    },
+    "structure:native/F03-contain-v2": {
+      "family": "F03",
+      "roles": [
+        "object",
+        "container"
+      ],
+      "predicates": [
+        "inside_released"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "contain",
+            "family": "F03",
+            "roles": [
+              "object",
+              "container"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "native_extension": "source In AND full collision bounds in source-measured cavity AND bounded pair penetration AND released"
+    },
+    "structure:native/F09-scalar-v2": {
+      "family": "F09",
+      "roles": [
+        "fixture"
+      ],
+      "predicates": [
+        "joint_in_state"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_goal/open_the_middle_drawer_of_the_cabinet.bddl"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "change_joint_state",
+            "family": "F09",
+            "roles": [
+              "fixture"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "native_extension": "Explicit source prismatic_drawer mechanism, named scalar joint/type/axis/limits/target interval; geometry and native calibration required",
+      "pending_reason": "Requires actual installed source geometry mechanism annotation, compiled scalar binding fidelity and positive/bad cases; no production readiness"
+    },
+    "structure:native/F10-scalar-v2": {
+      "family": "F10",
+      "roles": [
+        "fixture"
+      ],
+      "predicates": [
+        "joint_in_state"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/microwave.xml"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "change_joint_state",
+            "family": "F10",
+            "roles": [
+              "fixture"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "native_extension": "Explicit source hinged_door mechanism, named scalar joint/type/axis/limits/target interval; geometry and native calibration required",
+      "pending_reason": "Requires actual installed source geometry mechanism annotation, compiled scalar binding fidelity and positive/bad cases; no production readiness"
+    },
+    "structure:native/F11a-scalar-v2": {
+      "family": "F11a",
+      "roles": [
+        "fixture"
+      ],
+      "predicates": [
+        "joint_in_state"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/flat_stove.xml"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "change_joint_state",
+            "family": "F11a",
+            "roles": [
+              "fixture"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "native_extension": "Explicit source rotary_knob mechanism, named scalar joint/type/axis/limits/target interval; geometry and native calibration required",
+      "pending_reason": "Requires actual installed source geometry mechanism annotation, compiled scalar binding fidelity and positive/bad cases; no production readiness"
+    },
+    "structure:native/F11b-scalar-v2": {
+      "family": "F11b",
+      "roles": [
+        "fixture"
+      ],
+      "predicates": [
+        "joint_in_state"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "change_joint_state",
+            "family": "F11b",
+            "roles": [
+              "fixture"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "native_extension": "Explicit source pivot_lever mechanism, named scalar joint/type/axis/limits/target interval; geometry and native calibration required",
+      "pending_reason": "Requires actual installed source geometry mechanism annotation, compiled scalar binding fidelity and positive/bad cases; no production readiness"
+    },
+    "structure:native/F04-v2": {
+      "family": "F04",
+      "roles": [
+        "object",
+        "base"
+      ],
+      "predicates": [
+        "stack_stable"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/stack.py"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "stack",
+            "family": "F04",
+            "roles": [
+              "object",
+              "base"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "pending_reason": "Requires native source objects/handle geometry, measured profiles, positive+bad cases and family Oracle; backend code is not production readiness"
+    },
+    "structure:native/F05-v2": {
+      "family": "F05",
+      "roles": [
+        "object"
+      ],
+      "predicates": [
+        "pushed_to_region"
+      ],
+      "max_conditions": 1,
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+      ],
+      "status": "candidate_only",
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "push",
+            "family": "F05",
+            "roles": [
+              "object"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "pending_reason": "Requires native source objects/handle geometry, measured profiles, positive+bad cases and family Oracle; backend code is not production readiness"
+    }
+  },
+  "unsupported_families": [
+    "F06",
+    "F07",
+    "F08",
+    "Mix"
+  ],
+  "note": "Backend contracts for nine families; all source structures candidate_only. Remaining four predicates unimplemented. No production readiness inferred from these records."
+}

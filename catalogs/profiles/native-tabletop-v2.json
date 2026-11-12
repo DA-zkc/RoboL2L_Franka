@@ -1,0 +1,125 @@
+{
+  "schema_version": "native_profile_requirements_v2",
+  "status": "disabled_pending_native_calibration",
+  "common_required": [
+    "source_refs",
+    "calibration_status",
+    "calibration_refs"
+  ],
+  "leaf_profiles": {
+    "F01": {
+      "required": [
+        "support_height_m",
+        "lift_clearance_m"
+      ],
+      "measurement": "world-frame collision geometry bottom clearance above measured support"
+    },
+    "F02": {
+      "required": [],
+      "measurement": "source target.check_ontop(subject), native grasp and gripper contact"
+    },
+    "F03": {
+      "required": [
+        "cavity_lower_m",
+        "cavity_upper_m",
+        "max_penetration_m"
+      ],
+      "measurement": "cavity measured independently of whole-asset AABB, coordinates in target root body frame"
+    },
+    "F09": {
+      "required": [
+        "mechanism",
+        "joint_ref",
+        "joint_type",
+        "axis",
+        "limits",
+        "target_interval",
+        "state_label",
+        "geometry_refs",
+        "require_released"
+      ],
+      "measurement": "Named actual MuJoCo scalar qpos; native type/axis/limited range equals source. Hinge type alone never classifies door/knob/lever."
+    },
+    "F10": {
+      "required": [
+        "mechanism",
+        "joint_ref",
+        "joint_type",
+        "axis",
+        "limits",
+        "target_interval",
+        "state_label",
+        "geometry_refs",
+        "require_released"
+      ],
+      "measurement": "Named actual MuJoCo scalar qpos; native type/axis/limited range equals source. Hinge type alone never classifies door/knob/lever."
+    },
+    "F11a": {
+      "required": [
+        "mechanism",
+        "joint_ref",
+        "joint_type",
+        "axis",
+        "limits",
+        "target_interval",
+        "state_label",
+        "geometry_refs",
+        "require_released"
+      ],
+      "measurement": "Named actual MuJoCo scalar qpos; native type/axis/limited range equals source. Hinge type alone never classifies door/knob/lever."
+    },
+    "F11b": {
+      "required": [
+        "mechanism",
+        "joint_ref",
+        "joint_type",
+        "axis",
+        "limits",
+        "target_interval",
+        "state_label",
+        "geometry_refs",
+        "require_released"
+      ],
+      "measurement": "Named actual MuJoCo scalar qpos; native type/axis/limited range equals source. Hinge type alone never classifies door/knob/lever."
+    },
+    "F04": {
+      "required": [
+        "support_geom",
+        "base_support_geom",
+        "support_tolerance_m",
+        "support_margin_m",
+        "min_support_up_dot",
+        "max_linear_speed_m_s",
+        "max_angular_speed_rad_s",
+        "stable_duration_s",
+        "max_penetration_m"
+      ],
+      "scope": "actual box collider top face and lower-object fixed workspace support; both objects released, native-time stability; mesh/concave supports unsupported"
+    },
+    "F05": {
+      "required": [
+        "region_xy_lower_m",
+        "region_xy_upper_m",
+        "require_released",
+        "process_profile"
+      ],
+      "scope": "world workspace XY region plus explicit native_push_monitor_v1 process constraint; original source terminal goal alone is insufficient"
+    }
+  },
+  "note": "Requirements only. No numerical thresholds or production profiles are enabled by this catalog.",
+  "process_profiles": {
+    "native_push_monitor_v1": {
+      "required": [
+        "support_height_m",
+        "max_lift_m",
+        "pusher_geoms",
+        "observation_cadence"
+      ],
+      "observation_cadence": "physics_step",
+      "optional": [
+        "min_push_force_n"
+      ],
+      "scope": "actual source-gripper contact normal force, no grasp, no excessive lift; violations irreversible via existing PushMonitor"
+    }
+  }
+}

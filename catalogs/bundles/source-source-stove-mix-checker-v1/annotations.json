@@ -1,0 +1,426 @@
+{
+  "schema_version": "native_semantic_annotations_v1",
+  "revision": "source_record:fa6a6bc13be71d5eb1caf75d3a0dd5362129f0069814e2f065fa1c887f38b722",
+  "source_refs": [
+    "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl",
+    "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  ],
+  "assets": {
+    "manifest:source_record/3046f83ab59e533dfdaa4fdc2707a87711b58e9c0fc481f7a1e33069116d46f6": {
+      "native_sha256": "7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+      "semantics": {
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a",
+        "affordances": [
+          "source:stove"
+        ],
+        "physical_definition_ref": "physical:source_record/7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+        "native_orientation_rpy_rad": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+            "native_kind": "body",
+            "native_ref": "{entity}_main"
+          },
+          {
+            "name": "burner",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+            "native_kind": "site",
+            "native_ref": "{entity}_burner"
+          },
+          {
+            "name": "cook_region",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+            "native_kind": "site",
+            "native_ref": "{entity}_cook_region"
+          },
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          },
+          {
+            "name": "{entity}_button",
+            "kind": "joint",
+            "affordances": [],
+            "profile_ref": "physical:source_record/7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+            "native_kind": "joint",
+            "native_ref": "{entity}_button",
+            "unit": "rad"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    },
+    "manifest:source_record/febc4dbe78f39c75893d4158e392aacfb4963c42f2ae9f55578db88df3eea582": {
+      "native_sha256": "bd48c25aeb79ab7e6a55fd9e4449108b1373c8449c78343b869a007cf1456f62",
+      "semantics": {
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a",
+        "affordances": [
+          "source:vessel"
+        ],
+        "physical_definition_ref": "physical:source_record/bd48c25aeb79ab7e6a55fd9e4449108b1373c8449c78343b869a007cf1456f62",
+        "native_orientation_rpy_rad": [
+          0.0,
+          -0.0,
+          3.1415927410125732
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/bd48c25aeb79ab7e6a55fd9e4449108b1373c8449c78343b869a007cf1456f62",
+            "native_kind": "body",
+            "native_ref": "{entity}_main"
+          },
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/bd48c25aeb79ab7e6a55fd9e4449108b1373c8449c78343b869a007cf1456f62",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    },
+    "manifest:source_record/f5ecfd947265227bc99635fb1a37a0490b2649ec59086bd68d24b59f437bd0cb": {
+      "native_sha256": "53cb92f38b3eaa594249fc2b7be306f099e5cb00b4796ed65ce75d3b61e3faeb",
+      "semantics": {
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a",
+        "affordances": [
+          "source:background_frypan"
+        ],
+        "physical_definition_ref": "physical:source_record/53cb92f38b3eaa594249fc2b7be306f099e5cb00b4796ed65ce75d3b61e3faeb",
+        "native_orientation_rpy_rad": [
+          0.0,
+          -0.0,
+          1.5707963705062866
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/53cb92f38b3eaa594249fc2b7be306f099e5cb00b4796ed65ce75d3b61e3faeb",
+            "native_kind": "body",
+            "native_ref": "{entity}_main"
+          },
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/53cb92f38b3eaa594249fc2b7be306f099e5cb00b4796ed65ce75d3b61e3faeb",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "runtime",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "native_kind": "profile",
+      "native_ref": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+      "native_sha256": "76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+      "profile": {
+        "id": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+        "kind": "verification",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "workspace",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "initialization",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "checker:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01": {
+      "native_kind": "profile",
+      "native_ref": "checker:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01",
+      "native_sha256": "da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01",
+      "profile": {
+        "id": "checker:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01",
+        "kind": "checker",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "goal:source_record/e14611bd7f3202c0896722ee9bf6753756c40f2ca691ad88e1d5a928c514a91b": {
+      "native_kind": "profile",
+      "native_ref": "goal:source_record/e14611bd7f3202c0896722ee9bf6753756c40f2ca691ad88e1d5a928c514a91b",
+      "native_sha256": "e14611bd7f3202c0896722ee9bf6753756c40f2ca691ad88e1d5a928c514a91b",
+      "profile": {
+        "id": "goal:source_record/e14611bd7f3202c0896722ee9bf6753756c40f2ca691ad88e1d5a928c514a91b",
+        "kind": "goal",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "goal:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01": {
+      "native_kind": "profile",
+      "native_ref": "goal:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01",
+      "native_sha256": "da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01",
+      "profile": {
+        "id": "goal:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01",
+        "kind": "goal",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "physical:source_record/7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/3046f83ab59e533dfdaa4fdc2707a87711b58e9c0fc481f7a1e33069116d46f6",
+      "native_sha256": "7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+      "profile": {
+        "id": "physical:source_record/7302dcd94db77f93b800d9ecebfb61ef622c32c57ff3b4971fa3c5006b781e09",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    },
+    "physical:source_record/bd48c25aeb79ab7e6a55fd9e4449108b1373c8449c78343b869a007cf1456f62": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/febc4dbe78f39c75893d4158e392aacfb4963c42f2ae9f55578db88df3eea582",
+      "native_sha256": "bd48c25aeb79ab7e6a55fd9e4449108b1373c8449c78343b869a007cf1456f62",
+      "profile": {
+        "id": "physical:source_record/bd48c25aeb79ab7e6a55fd9e4449108b1373c8449c78343b869a007cf1456f62",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    },
+    "physical:source_record/53cb92f38b3eaa594249fc2b7be306f099e5cb00b4796ed65ce75d3b61e3faeb": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/f5ecfd947265227bc99635fb1a37a0490b2649ec59086bd68d24b59f437bd0cb",
+      "native_sha256": "53cb92f38b3eaa594249fc2b7be306f099e5cb00b4796ed65ce75d3b61e3faeb",
+      "profile": {
+        "id": "physical:source_record/53cb92f38b3eaa594249fc2b7be306f099e5cb00b4796ed65ce75d3b61e3faeb",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    }
+  },
+  "structures": {
+    "structure:source_record/d2e34e40592676e04471c3428389ecfbd8d4b5bf2e45352f7440bb2b7129ea8f": {
+      "native_sha256": "9646b0a9cdfb9811708423da1fc022ec6e5a0ac24fa6bc19958c2ded4c0c1c8c",
+      "structure": {
+        "structure_id": "structure:source_record/d2e34e40592676e04471c3428389ecfbd8d4b5bf2e45352f7440bb2b7129ea8f",
+        "family": "Mix",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+        ],
+        "components": [
+          "F02",
+          "F11a"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "Source-grounded composition and quantity changes require the composable scope and real scene verification."
+        ],
+        "roles": [
+          {
+            "role": "stove",
+            "required_affordances": [
+              "source:stove"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          },
+          {
+            "role": "vessel",
+            "required_affordances": [
+              "source:vessel"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          },
+          {
+            "role": "background_frypan",
+            "required_affordances": [
+              "source:background_frypan"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "turnon",
+              "family": "F11a",
+              "roles": [
+                "stove"
+              ],
+              "completion_condition_ids": [
+                "stove_on"
+              ]
+            },
+            {
+              "id": "place",
+              "family": "F02",
+              "roles": [
+                "vessel",
+                "stove"
+              ],
+              "completion_condition_ids": [
+                "pot_placed"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "stove_on",
+              "predicate": "joint_in_state",
+              "subject": "stove",
+              "target": null,
+              "profile_ref": "goal:source_record/e14611bd7f3202c0896722ee9bf6753756c40f2ca691ad88e1d5a928c514a91b"
+            },
+            {
+              "id": "pot_placed",
+              "predicate": "on_released",
+              "subject": "vessel",
+              "target": "stove.cook_region",
+              "profile_ref": "goal:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01"
+        },
+        "fixed_requirements": [
+          "Historical source checker scene; not a complete benchmark or a task solution.",
+          "Preserve every supplied source/background entity and physical record."
+        ]
+      },
+      "required_profiles": [
+        "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+      ]
+    }
+  }
+}

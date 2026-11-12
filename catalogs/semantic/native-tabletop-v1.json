@@ -1,0 +1,421 @@
+{
+  "schema_version": "native_semantic_annotations_v1",
+  "revision": "semantic:native-tabletop-public-v1",
+  "source_refs": [
+    "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+    "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl",
+    "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+  ],
+  "assets": {
+    "manifest:public_source_cube": {
+      "native_sha256": "1929404a08a7a68a4d8d1fbd8a5b46cc77fd1ef5559458c0350818dea1e61e19",
+      "semantics": {
+        "source_ref": "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "affordances": [
+          "graspable"
+        ],
+        "physical_definition_ref": "physical:robosuite/lift_cube@cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b",
+        "native_orientation_rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "allowed_vary": [
+          "object_xy",
+          "object_yaw"
+        ],
+        "parts": [
+          {
+            "name": "body",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:robosuite/lift_cube@cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b",
+            "native_kind": "body",
+            "native_ref": "{entity}_main"
+          },
+          {
+            "name": "grasp_surface",
+            "kind": "grasp_region",
+            "affordances": [
+              "graspable"
+            ],
+            "profile_ref": "physical:robosuite/lift_cube@cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b",
+            "native_kind": "geom",
+            "native_ref": "{entity}_g0"
+          }
+        ]
+      }
+    }
+  },
+  "profiles": {
+    "init:small_pose_v1": {
+      "native_kind": "profile",
+      "native_ref": "init:small_pose_v1",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "init:small_pose_v1",
+        "kind": "initialization",
+        "summary": "Source-locked fixed-Panda Lift initialization profile; native calibration remains pending.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Native numerical/physics/checker fields remain locked; no model override."
+      ]
+    },
+    "runtime:fixed_panda_v1": {
+      "native_kind": "profile",
+      "native_ref": "runtime:fixed_panda_v1",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "runtime:fixed_panda_v1",
+        "kind": "runtime",
+        "summary": "Source-locked fixed-Panda Lift runtime profile; native calibration remains pending.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Native numerical/physics/checker fields remain locked; no model override."
+      ]
+    },
+    "goal:lift_held_v1": {
+      "native_kind": "profile",
+      "native_ref": "goal:lift_held_v1",
+      "native_sha256": "6e798b091d2dde044b402e60932c10bef071534817c7886290276bdcd475974d",
+      "profile": {
+        "id": "goal:lift_held_v1",
+        "kind": "goal",
+        "summary": "Original source Lift height criterion adapted to collision-bottom clearance plus actual held grasp; stricter generated semantics, not byte-identical source success.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Native numerical/physics/checker fields remain locked; no model override."
+      ]
+    },
+    "checker:lift_held_v1": {
+      "native_kind": "profile",
+      "native_ref": "checker:lift_held_v1",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "checker:lift_held_v1",
+        "kind": "checker",
+        "summary": "Source-locked fixed-Panda Lift checker profile; native calibration remains pending.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Native numerical/physics/checker fields remain locked; no model override."
+      ]
+    },
+    "verify:F01_v1": {
+      "native_kind": "profile",
+      "native_ref": "verify:F01_v1",
+      "native_sha256": "76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+      "profile": {
+        "id": "verify:F01_v1",
+        "kind": "verification",
+        "summary": "Source-locked fixed-Panda Lift verification profile; native calibration remains pending.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Native numerical/physics/checker fields remain locked; no model override."
+      ]
+    },
+    "workspace:tabletop_v1": {
+      "native_kind": "profile",
+      "native_ref": "workspace:tabletop_v1",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "workspace:tabletop_v1",
+        "kind": "workspace",
+        "summary": "Source-locked fixed-Panda Lift workspace profile; native calibration remains pending.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Native numerical/physics/checker fields remain locked; no model override."
+      ]
+    },
+    "physical:robosuite/lift_cube@cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b": {
+      "native_kind": "asset",
+      "native_ref": "manifest:public_source_cube",
+      "native_sha256": "1929404a08a7a68a4d8d1fbd8a5b46cc77fd1ef5559458c0350818dea1e61e19",
+      "profile": {
+        "id": "physical:robosuite/lift_cube@cad3e9faf42f7adc6bd1a27b159018071cdcbf48300961ce642fa1a2e5306f0b",
+        "kind": "physical",
+        "summary": "Actual source Lift cube serialized collision geometry, SI units, measured mass/inertia and named source body; not a cavity or mating-port certificate.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Actual exported source asset and all dependency hashes are immutable."
+      ]
+    }
+  },
+  "structures": {
+    "structure:robosuite/Lift": {
+      "native_sha256": "32a33d27bf89d90a7ab9ed6465d25957f33ec888ce673d2e4efca140fd8827f7",
+      "structure": {
+        "structure_id": "structure:robosuite/Lift",
+        "family": "F01",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+        ],
+        "components": [
+          "F01"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "Layout and source-compatible pose distributions within explicitly supplied hard domains; no additional destination operation."
+        ],
+        "roles": [
+          {
+            "role": "object",
+            "required_affordances": [
+              "graspable"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "lift",
+              "family": "F01",
+              "roles": [
+                "object"
+              ],
+              "completion_condition_ids": [
+                "lifted"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "lifted",
+              "predicate": "lifted_held",
+              "subject": "object",
+              "target": null,
+              "profile_ref": "goal:lift_held_v1"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:lift_held_v1"
+        },
+        "fixed_requirements": [
+          "Fixed-base Panda with original gripper.",
+          "Original free cube on an accessible table; no prerequisite container opening or additional destination.",
+          "Generated goal uses collision-bottom clearance and held grasp; calibration pending, source center-height success is not substituted."
+        ]
+      },
+      "required_profiles": [
+        "runtime:fixed_panda_v1",
+        "verify:F01_v1",
+        "workspace:tabletop_v1",
+        "init:small_pose_v1"
+      ]
+    },
+    "structure:native/F02-place-v2": {
+      "native_sha256": "f99bc799ed5e46ae6c0c7b5c35d0b78505881d4e761683a89b9e3dff5ff9d7cb",
+      "structure": {
+        "structure_id": "structure:native/F02-place-v2",
+        "family": "F02",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+        ],
+        "components": [
+          "F02"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "Only explicitly source-supported assets/layout within bound hard profiles; target count remains one for this source task."
+        ],
+        "roles": [
+          {
+            "role": "object",
+            "required_affordances": [
+              "graspable"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          },
+          {
+            "role": "support",
+            "required_affordances": [
+              "support_surface"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present",
+          "support_ready"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "place",
+              "family": "F02",
+              "roles": [
+                "object",
+                "support"
+              ],
+              "completion_condition_ids": [
+                "placed"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "placed",
+              "predicate": "on_released",
+              "subject": "object",
+              "target": "support",
+              "profile_ref": "goal:native/place_released_v1"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:native/place_released_v1"
+        },
+        "fixed_requirements": [
+          "Target is directly accessible and ready; no separate opening/control mechanism goal.",
+          "Original source On plus explicit generated release criterion.",
+          "Native assets, physical semantics, numerical hard domains and calibration still require explicit separate records."
+        ]
+      },
+      "required_profiles": [
+        "runtime:fixed_panda_v1",
+        "workspace:tabletop_v1",
+        "init:small_pose_v1",
+        "verify:F02_v1"
+      ]
+    },
+    "structure:native/F03-contain-v2": {
+      "native_sha256": "3ce95b61b59d4e25e30903a35bda997765dd4859d3551df0a7af7477104b25a1",
+      "structure": {
+        "structure_id": "structure:native/F03-contain-v2",
+        "family": "F03",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "components": [
+          "F03"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "Only explicitly source-supported assets/layout within bound hard profiles; target count remains one for this source task."
+        ],
+        "roles": [
+          {
+            "role": "object",
+            "required_affordances": [
+              "graspable"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          },
+          {
+            "role": "container",
+            "required_affordances": [
+              "open_interior"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present",
+          "container_ready"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "contain",
+              "family": "F03",
+              "roles": [
+                "object",
+                "container"
+              ],
+              "completion_condition_ids": [
+                "placed"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "placed",
+              "predicate": "inside_released",
+              "subject": "object",
+              "target": "container.interior",
+              "profile_ref": "goal:native/contain_released_v1"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:native/contain_released_v1"
+        },
+        "fixed_requirements": [
+          "Target is directly accessible and ready; no separate opening/control mechanism goal.",
+          "Original source In plus measured true cavity/full containment, bounded penetration and explicit generated release criterion; outer AABB does not certify interior.",
+          "Native assets, physical semantics, numerical hard domains and calibration still require explicit separate records."
+        ]
+      },
+      "required_profiles": [
+        "runtime:fixed_panda_v1",
+        "workspace:tabletop_v1",
+        "init:small_pose_v1",
+        "verify:F03_v1"
+      ]
+    }
+  }
+}
