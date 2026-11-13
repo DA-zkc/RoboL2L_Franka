@@ -479,7 +479,9 @@ class BranchStore:
                    "branch": state["branch"], "round": r["number"], "task": r["task"],
                    "prompt": state["verifier_prompt"], "metrics": r["v_metrics"],
                    "candidate": r["candidate"], "baseline": r["baseline"], "guided": r["guided"],
-                   "prior_rounds": state["rounds"][:-1], "evidence": evidence,
+                   "prior_rounds": [{key: old[key] for key in
+                                    ("number", "baseline", "guided", "candidate", "verdict", "v_metrics")
+                                    if key in old} for old in state["rounds"][:-1]], "evidence": evidence,
                    "current_guided_evidence": [key for key in evidence if key.startswith(f"round-{r['number']}/guided/")],
                    "evidence_access": access, "response_path": str(folder / "response.json"),
                    "model_contract": {"model": state["model"], "reasoning_effort": state["effort"],

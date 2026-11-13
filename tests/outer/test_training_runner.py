@@ -187,7 +187,11 @@ class FrozenTrainingImportTests(unittest.TestCase):
                 binding=runner.original_main_binding()
             actual=Path(__file__).resolve().parents[2]
             self.assertEqual(binding['root'],str(actual))
-            self.assertEqual(len(binding['files']),48)
+            self.assertEqual(set(binding['files']), runner.protected_main_inventory(actual))
+            for name in ('player/session_scan.py', 'acv/review.py', 'acv/v_metrics.py',
+                         'acv/evidence.py', 'acv/verifier-agent.md', 'acv/revision-agent.md',
+                         'acv/prompts/06-purposeful-interaction-revised.md'):
+                self.assertIn(name, binding['files'])
             self.assertEqual(binding['files']['player/entry.py'],file_ref(actual/'player/entry.py'))
             self.assertNotEqual(binding['root'],str(fake_outer.parents[1]))
 

@@ -1,4 +1,4 @@
-"""External host connection for the unchanged original Player/AC/V loop.
+"""External host connection for the versioned Player/AC/V loop.
 
 A staged branch is not model execution. A provider item is dispatch evidence;
 an agent return is not a Player success. Only original audits advance the loop.
@@ -21,6 +21,14 @@ from .training_host_child import provider_module, validate_import_inventory
 PROTECTED_MAIN_FILES = Path(__file__).with_name('original_main_sources.json').resolve()
 
 
+def protected_main_inventory(root):
+    """Cover every Player/AC source and prompt, including newly added modules."""
+    return {path.relative_to(root).as_posix()
+            for package in ('player', 'acv') for path in (root / package).rglob('*')
+            if path.is_file() and path.suffix in ('.py', '.md')
+            and '__pycache__' not in path.parts} | {'tools/register_libero_family.py'}
+
+
 def original_main_binding():
     """Locate protected main through actual original imports, never outer __file__."""
     import acv
@@ -29,8 +37,8 @@ def original_main_binding():
     require(len(roots) == 1, 'actual original Player and AC module roots differ')
     root = roots.pop()
     hashes = read_ref(file_ref(PROTECTED_MAIN_FILES))
-    require(len(hashes) == 48 and 'player/entry.py' in hashes and 'acv/loop.py' in hashes,
-            'exact original48 source inventory required')
+    require(set(hashes) == protected_main_inventory(root),
+            'complete protected Player/AC/V source inventory required')
     files = {}
     for relative, digest in hashes.items():
         path = root / relative
@@ -134,6 +142,8 @@ class ExistingCodexHost:
         require(all(execution.get(key) == request[key] for key in
                     ('host_lock', 'child', 'model_contract', 'prompt', 'work', 'runtime_root', 'registry')),
                 'actual host execution differs from frozen request')
+        require(execution.get('evidence_access') == request.get('evidence_access'),
+                'actual host evidence access differs from frozen request')
         require(execution['environment']['TG_BUNDLE_REGISTRY'] == request['registry']['path'] and
                 execution['environment']['LIBERO_CONFIG_PATH'] == str(Path(request['runtime_root']) / '.libero') and
                 execution['environment']['CUDA_VISIBLE_DEVICES'] == execution['environment']['MUJOCO_EGL_DEVICE_ID'] == request['gpu'],
@@ -167,7 +177,8 @@ class ExistingCodexHost:
         return result
 
     def run(self, *, prompt, model_contract, work, audit, runtime_root, registry,
-            gpu, data_root, main_root, import_binding=None, on_started=None, heartbeat=lambda: None):
+            gpu, data_root, main_root, import_binding=None, evidence_access=None,
+            on_started=None, heartbeat=lambda: None):
         self._locked(model_contract)
         read_ref(prompt, json_value=False); read_ref(registry)
         runtime = Path(runtime_root).resolve(strict=True)
@@ -182,6 +193,12 @@ class ExistingCodexHost:
                        work=str(work), audit=str(audit), runtime_root=str(runtime), registry=registry,
                        gpu=str(gpu), data_root=str(Path(data_root).resolve()),
                        main_root=str(Path(main_root).resolve()), import_binding=import_binding)
+        if evidence_access is not None:
+            require(evidence_access.get('mode') == 'read-only', 'read-only evidence contract required')
+            inputs = evidence_access.get('read_roots', []) + evidence_access.get('read_files', [])
+            require(all(not Path(path).resolve().is_relative_to(work) for path in inputs),
+                    'review workspace must not contain original inputs')
+            request['evidence_access'] = evidence_access
         audit.mkdir(parents=True, exist_ok=True, mode=0o700)
         with ownership(audit / 'owner.lock') as fd:
             # Durable semantic request excludes the process-local FD. A crash after
@@ -246,7 +263,8 @@ def ac_input(request, history_path):
     # These are the original same-task public learning archives. Family_contract
     # includes registration/native provenance and is deliberately not serialized.
     for key in ('current_baseline', 'previous_guided', 'previous_candidate',
-                'previous_verdict', 'parent_candidate_sha256', 'prior_rounds'):
+                'previous_verdict', 'parent_candidate_sha256', 'prior_rounds',
+                'evidence_access', 'verifier_version'):
         if key in request:
             visible[key] = request[key]
     # Prior-round dicts also contain staging/private family-adjacent data. Limit
@@ -262,12 +280,31 @@ def ac_input(request, history_path):
     return '\n\n'.join(parts) + '\n'
 
 
+def verifier_input(request):
+    """Expose the frozen review and public evidence, never TG delivery internals."""
+    visible = {key: request[key] for key in (
+        'request_id', 'role', 'verifier_version', 'branch', 'round', 'task', 'metrics',
+        'candidate', 'baseline', 'guided', 'evidence', 'current_guided_evidence',
+        'evidence_access', 'selection_required', 'accepted_rounds')}
+    visible['prior_rounds'] = [{key: row[key] for key in
+        ('number', 'baseline', 'guided', 'candidate', 'verdict', 'v_metrics') if key in row}
+        for row in request.get('prior_rounds', [])]
+    return (read_ref(request['prompt'], json_value=False).decode() +
+            '\n\nOriginal V request context:\n' + canonical(visible) +
+            '\nReturn the exact verdict JSON as your final answer. The coordinator submits it. '
+            'Only your scratch workspace is writable; all supplied evidence is read-only. '
+            'Do not read native assets, Oracle, task-generator artifacts, sibling runs or '
+            'future results. Do not invoke robot or orchestration tools.\n')
+
+
 def advance_original(store, branch, state, result, *, guided_run_root=None):
     require(result.get('status') == 'agent_returned', 'actual model-owned host result required')
     if state['phase'] == 'baseline':
         return store.baseline_ready(branch)
     if state['phase'] == 'guided':
         return store.verify(branch)
+    if state['phase'] == 'verifier':
+        return store.submit_verdict(branch, read_ref(result['final']))
     require(state['phase'] == 'ac', 'no model work is requested for this phase')
     response = read_ref(result['final'])
     return store.submit_ac(branch, response, guided_run_root)
@@ -276,11 +313,12 @@ def advance_original(store, branch, state, result, *, guided_run_root=None):
 def phase_job(state, store_root, audit_root):
     """Resolve only the original handoff requested by the current branch phase."""
     phase = state['phase']; number = state['round']; branch = state['branch']
-    require(phase in ('baseline', 'ac', 'guided'), 'branch has no pending model job')
+    require(phase in ('baseline', 'ac', 'guided', 'verifier'), 'branch has no pending model job')
     cycle = Path(store_root) / 'branches' / branch / f'round-{number:02d}' / 'cycle'
     record = state['rounds'][-1]
     audit = Path(audit_root) / branch / f'round-{number:02d}' / phase
     contract = dict(id=state['model'], reasoning_effort=state['effort'])
+    access = None
     if phase == 'ac':
         request = read_ref(record['ac_request'])
         require(request['branch'] == branch and request['round'] == number, 'AC request identity changed')
@@ -289,6 +327,19 @@ def phase_job(state, store_root, audit_root):
         prompt = publish(audit.parent / 'ac-input.md', ac_input(request, history).encode())
         work = audit.parent / 'ac-work'; work.mkdir(parents=True, exist_ok=True, mode=0o700)
         data_root = work
+        access = request.get('evidence_access')
+    elif phase == 'verifier':
+        request = read_ref(record['v_request'])
+        require(request['branch'] == branch and request['round'] == number, 'V request identity changed')
+        model = request['model_contract']
+        require(model['fresh_agent_session_required'] is True and model['model'] == contract['id']
+                and model['reasoning_effort'] == contract['reasoning_effort'], 'V model contract changed')
+        prompt = publish(audit.parent / 'verifier-input.md', verifier_input(request).encode())
+        work = Path(request['response_path']).parent / 'scratch'
+        require(str(work) in request['evidence_access']['write_paths'], 'V scratch permission missing')
+        work.mkdir(parents=True, exist_ok=True, mode=0o700)
+        data_root = work
+        access = request['evidence_access']
     else:
         handoff = record['baseline_handoff' if phase == 'baseline' else 'guided_handoff']
         require(handoff.get('fresh_agent_session_required') is True, 'original Player requires a fresh model session')
@@ -303,8 +354,11 @@ def phase_job(state, store_root, audit_root):
             guided = build(**handoff['player'])
             work = guided.task_dir
             data_root = guided.run_root
-    return dict(prompt=file_ref(prompt) if isinstance(prompt, Path) else prompt,
-                model_contract=contract, work=work, audit=audit, data_root=data_root)
+    job = dict(prompt=file_ref(prompt) if isinstance(prompt, Path) else prompt,
+               model_contract=contract, work=work, audit=audit, data_root=data_root)
+    if access is not None:
+        job['evidence_access'] = access
+    return job
 
 
 def training_runtime(delivery):
@@ -372,6 +426,9 @@ class OriginalMainRunner:
                 return state
             if through == 'baseline' and state['phase'] != 'baseline':
                 return state
+            if state['phase'] == 'verifier' and state['rounds'][-1].get('v_responses'):
+                # INSUFFICIENT stays pending until an explicit coordinator submission.
+                return state
             # No pre-staged/raw phase can skip the unchanged campaign checks.
             from acv import campaign
             cycle = self.store.root / 'branches' / branch / f"round-{state['round']:02d}" / 'cycle'
@@ -383,7 +440,9 @@ class OriginalMainRunner:
                 on_started=started, heartbeat=heartbeat)
             guided = Path(state['template']['run_root']).parent / (branch + f"-guided-{state['round']:02d}")
             require(original_main_binding() == runtime['import_binding']['main'], 'original main sources changed during model work')
-            advance_original(self.store, branch, state, result, guided_run_root=guided)
+            advanced = advance_original(self.store, branch, state, result, guided_run_root=guided)
+            if state['phase'] == 'verifier' and advanced['phase'] == 'verifier':
+                return advanced
 
 
 def main(argv=None):

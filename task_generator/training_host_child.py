@@ -78,6 +78,46 @@ def native_import_probe(binding, environment, audit):
     return dict(path=str(path), sha256=hashlib.sha256(raw).hexdigest())
 
 
+def review_command(command, work):
+    """Keep provider/model options but restrict AC/V writes to their scratch cwd.
+
+    The host captures the final answer outside the model sandbox. Evidence roots
+    must never become --add-dir write grants. No approval can widen this scope.
+    """
+    paired = {'--add-dir', '--sandbox', '-s', '--ask-for-approval', '-a',
+              '--cd', '-C', '--profile', '-p', '--permissions-profile', '-P'}
+    flags = {'--full-auto', '--dangerously-bypass-approvals-and-sandbox', '--yolo'}
+    protected = ('sandbox_', 'approval_policy', 'default_permissions', 'permissions',
+                 'mcp_servers', 'features', 'plugins')
+    result = command[:2]
+    args = iter(command[2:-1])
+    for arg in args:
+        key = arg.split('=', 1)[0]
+        if key in paired:
+            if '=' not in arg:
+                next(args)
+        elif arg in flags:
+            continue
+        elif key in ('-c', '--config'):
+            value = arg.split('=', 1)[1] if '=' in arg else next(args)
+            if not value.split('=', 1)[0].strip().startswith(protected):
+                result.extend(['-c', value])
+        elif key in ('--enable', '--disable'):
+            if '=' not in arg:
+                next(args)
+        else:
+            result.append(arg)
+    # An explicit absolute write root also avoids implicit /tmp or inherited
+    # workspace grants. Requires a host CLI supporting named permissions.
+    filesystem = '{":root"="read",' + json.dumps(str(work)) + '="write"}'
+    result += ['--ignore-user-config', '-C', str(work)]
+    for value in ('approval_policy="never"', 'default_permissions="robol2l_review"',
+                  'permissions.robol2l_review.filesystem=' + filesystem,
+                  'permissions.robol2l_review.network.enabled=false', 'mcp_servers={}'):
+        result += ['-c', value]
+    return result + command[-1:]
+
+
 def run(request):
     lock = json.loads(read_locked(request['host_lock']))
     if lock['schema_version'] != 'existing_codex_host_v1':
@@ -130,8 +170,14 @@ def run(request):
         for index in range(len(command) - 1):
             if command[index] == '--add-dir' and command[index + 1] == repo:
                 command[index + 1] = request['runtime_root']
-        for package in ('player', 'acv', 'tools'):
-            command[-1:-1] = ['--add-dir', str(Path(request['main_root']) / package)]
+        access = request.get('evidence_access')
+        if access is not None:
+            if access.get('mode') != 'read-only':
+                raise ValueError('read-only evidence contract required')
+            command = review_command(command, request['work'])
+        else:
+            for package in ('player', 'acv', 'tools'):
+                command[-1:-1] = ['--add-dir', str(Path(request['main_root']) / package)]
         environment = dict(options['env'])
         runtime = Path(request['runtime_root'])
         environment.update(LIBERO_CONFIG_PATH=str(runtime / '.libero'),
@@ -165,6 +211,8 @@ def run(request):
                 ('LIBERO_CONFIG_PATH', 'TG_BUNDLE_REGISTRY', 'CUDA_VISIBLE_DEVICES',
                  'MUJOCO_EGL_DEVICE_ID', 'PATH', 'PYTHONDONTWRITEBYTECODE', 'PYTHONNOUSERSITE')},
             controlled_pythonpath=environment.get('PYTHONPATH'))
+        if access is not None:
+            execution['evidence_access'] = access
         path = Path(request['audit']) / 'actual-host-execution.json'
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, 'w') as output:

@@ -20,7 +20,8 @@ class OuterLauncherTests(unittest.TestCase):
             result,frozen,startup=self.run_launcher(tmp)
             self.assertEqual(result.returncode,0,result.stderr)
             value=json.loads(result.stdout);self.assertEqual(Path(value['origin']).parents[1],frozen);self.assertEqual(value['env'],str(startup))
-            self.assertIn('"original_files_verified": 48',result.stderr)
+            from task_generator.training_runner import original_main_binding
+            self.assertIn('"original_files_verified": '+str(len(original_main_binding()['files'])),result.stderr)
     def test_preloaded_wrong_version_is_rejected_instead_of_mixing_modules(self):
         with tempfile.TemporaryDirectory() as tmp:
             result,_,_=self.run_launcher(tmp,preload=True)
