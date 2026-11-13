@@ -132,6 +132,13 @@ def summary(ctx):
 
 def collect_history(ctx, policy=FULL_TASK):
     """Audit and index either Player, without writing or launching anything."""
+    from .retention import task_projection, POLICY
+    compact = task_projection(ctx.task_dir)
+    if compact is not None:
+        return {"task": compact["task"], "task_dir": compact["original_task_dir"],
+                "files": {k: v["sha256"] for k, v in compact["files"].items()},
+                "summary": compact["summary"], "ledger_head": compact["ledger_head"],
+                "history_policy": POLICY, "retention": compact["retention"]}
     if policy not in {FULL_TASK, LEGACY}:
         raise ValueError("unsupported Player history policy: " + str(policy))
     ledger = Ledger(ctx.task_dir, ctx.meta)
@@ -187,7 +194,20 @@ def collect_history(ctx, policy=FULL_TASK):
 def index(root, verify_only=False):
     """Read the Player's final audit and index public learning records for AC."""
     root = Path(root).resolve()
+    from .retention import cycle_projection
+    retired = cycle_projection(root)
+    if retired is not None:
+        compact = retired["baseline"]
+        return {"task": compact["task"], "task_dir": compact["original_task_dir"],
+                "files": {k: v["sha256"] for k, v in compact["files"].items()},
+                "summary": compact["summary"], "retention": compact["retention"]}
     data, ctx = contract(root)
+    from .retention import task_projection
+    compact = task_projection(ctx.task_dir)
+    if compact is not None:
+        return {"task": compact["task"], "task_dir": compact["original_task_dir"],
+                "files": {k: v["sha256"] for k, v in compact["files"].items()},
+                "summary": compact["summary"], "retention": compact["retention"]}
     history = collect_history(ctx, policy=data.get("history_policy", LEGACY))
     if verify_only:
         if read(root / "history.json") != history:
@@ -209,6 +229,8 @@ def index(root, verify_only=False):
 def stage(root, candidate_path, run_root, gpu=None):
     """Create a new campaign and append just the two skills via Player --note."""
     root, run_root = Path(root).resolve(), Path(run_root).resolve()
+    if (root / ".terminal-archive.json").exists():
+        raise ValueError("archived cycles are read-only; replay in a new workspace")
     data, baseline = contract(root)
     history = index(root)
     candidate = read(candidate_path)
@@ -254,6 +276,11 @@ def stage(root, candidate_path, run_root, gpu=None):
 def report(root):
     """Read existing records; never invoke an additional verification experiment."""
     root = Path(root).resolve()
+    from .retention import cycle_projection
+    retired = cycle_projection(root)
+    if retired is not None:
+        return {**retired, "baseline": retired["baseline"]["summary"],
+                "guided": retired["guided"]["summary"]}
     data, baseline = contract(root)
     result = {"flow": data["flow"], "baseline": summary(baseline), "guided": None}
     if (root / "history.json").exists():

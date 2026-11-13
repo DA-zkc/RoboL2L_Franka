@@ -71,6 +71,13 @@ class MetaLoop:
             for name, ref in db.execute("SELECT branch,entry FROM admissions ORDER BY branch"):
                 self.store._check_history(self.store._state(db, name))
                 entries[name] = {"ref": json.loads(ref), "entry": load_ref(json.loads(ref))}
+                state = self.store._state(db, name)
+                if state.get("retention"):
+                    from .retention import available_reference
+                    entries[name]["archive_views"] = [
+                        {"round": row["number"], **{role: available_reference(row[role])
+                         for role in ("baseline", "guided") if role in row}}
+                        for row in state["rounds"]]
             row = db.execute("SELECT entry FROM meta_revisions ORDER BY version DESC LIMIT 1").fetchone()
             previous = load_ref(json.loads(row[0])) if row else None
             folder = self._folder(branch)

@@ -125,6 +125,8 @@ class Ledger:
 
     def require_writable(self, events=None) -> None:
         """Historical records can be inspected, never resumed by the new protocol."""
+        if (self.path.parent / ".archive-retention.json").exists():
+            raise LedgerError("terminal compact archives are read-only; replay in a new workspace")
         events = self.read() if events is None else events
         if events and events[0]["schema_version"] != SCHEMA_VERSION:
             raise LedgerError(

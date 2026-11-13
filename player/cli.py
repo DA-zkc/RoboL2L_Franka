@@ -286,7 +286,9 @@ def dispatch_command(args) -> int:
             print(f"warning: {warning}")
         for problem in problems:
             print(f"  - {problem}")
-        if args.session_dir is not None:
+        if (ctx.task_dir / ".archive-retention.json").exists():
+            print("note: complete compact archive checked; raw evidence was retired, not re-audited")
+        elif args.session_dir is not None:
             for note in session_scan.audit_messages(args.session_dir)[1]:
                 print(f"note: {note}")
         elif args.final:

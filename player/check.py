@@ -70,6 +70,13 @@ def _run_dirs(root: Path) -> dict[str, list[str]]:
 def audit(ctx: TaskContext, ledger: Ledger, final: bool = False,
           session_dir=None) -> tuple[list[str], list[str]]:
     """(problems, warnings). ``session_dir``: the worker's session logs, scanned for forbidden reads."""
+    if (ctx.task_dir / ".archive-retention.json").exists():
+        from acv.retention import task_projection
+        try:
+            task_projection(ctx.task_dir)
+        except (OSError, ValueError, KeyError) as exc:
+            return [f"compact archive: {exc}"], []
+        return [], []
     problems: list[str] = []
     warnings: list[str] = []
     try:

@@ -18,3 +18,10 @@ the request pending. Only after publication does TG read selected Meta and summa
 
 T is one fixed 15-seed family. A2A changes guidance only; a baseline is reused for
 at most five rounds. Do not interpret the 15 seeds as 15 task or object categories.
+
+Terminal entries may supply archive_views with complete compact Player manifests.
+Use those views for available records rather than following retired raw-file
+references in immutable historical requests. omitted_files are intentionally
+pruned, not missing experimental outcomes. Do not claim to have re-read removed
+media or revalidated the raw trajectory. Retained metrics/verdicts preserve the
+original conclusions and limitations; no new experiment is authorized.

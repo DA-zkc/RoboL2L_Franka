@@ -385,6 +385,9 @@ class FixedRoundLoopTests(unittest.TestCase):
             with self.subTest(count=count):
                 self.player = FakePlayer()
                 self.store = BranchStore(self.root / f"store-{count}", player=self.player)
+                # A completed task is now read-only, so each independent fixture
+                # must use its own task directory, like real Player campaigns.
+                self.ctx = {**self.ctx, "run_root": str(self.root / f"baseline-{count}")}
                 self.store.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=count,
                                  verifier_version="naive-v1")
                 for n in range(1, count + 1):

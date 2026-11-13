@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .tg1 import fingerprint
-from . import task_family, review, v_metrics
+from . import task_family, review, v_metrics, retention
 from .verifier import compare
 from .evidence import FULL_TASK, task_files, access_contract, copy_verified
 from .storage import sha256_file
@@ -61,7 +61,10 @@ def read_ref_bytes(ref):
 
 
 def load_ref(ref):
-    return json.loads(read_ref_bytes(ref).decode("utf-8"))
+    value = json.loads(read_ref_bytes(ref).decode("utf-8"))
+    if isinstance(value, dict) and "original_task_dir" in value and "files" in value and not value.get("retention"):
+        return retention.projection(ref, value)
+    return value
 
 
 def archive_player(folder, result):
@@ -93,7 +96,10 @@ def verify_manifest(ref):
         if p.is_symlink() or sha256_file(p) != item["sha256"]:
             raise ValueError("archived Player evidence changed: " + str(p))
     if value.get("history_policy") == FULL_TASK:
-        if set(task_files(Path(ref["path"]).parent / "files")) != set(value["files"]):
+        actual = set(task_files(Path(ref["path"]).parent / "files"))
+        expected = set(value["files"])
+        allowed = expected | set(value.get("omitted_files", {}))
+        if not expected <= actual <= allowed:
             raise ValueError("archived Player evidence file set changed")
     return value
 
@@ -131,6 +137,14 @@ class BranchStore:
             db.execute("BEGIN IMMEDIATE")
             yield db
             db.commit()
+            # Final decisions are durable before any raw evidence can be removed.
+            # Serialize cleanup with all archive readers and resume after interruption.
+            db.execute("BEGIN IMMEDIATE")
+            for (payload,) in db.execute("SELECT state FROM branches"):
+                state = json.loads(payload)
+                if state.get("retention"):
+                    retention.finish(self, state)
+            db.commit()
         except BaseException:
             db.rollback()
             raise
@@ -153,6 +167,7 @@ class BranchStore:
         return state
 
     def _save(self, db, state, event):
+        retention.prepare(self, db, state)
         body = json.dumps(state, ensure_ascii=False)
         db.execute("UPDATE branches SET state=? WHERE id=?", (body, state["branch"]))
         db.execute("INSERT INTO events(branch,kind,payload) VALUES(?,?,?)",
@@ -163,6 +178,7 @@ class BranchStore:
         return self.root / "branches" / branch / f"round-{number:02d}"
 
     def _check_history(self, state):
+        retention.validate_state(state)
         if state.get("verifier_version") == review.VERSION:
             read_ref_bytes(state["verifier_prompt"])
             read_ref_bytes(state["revision_prompt"])
@@ -172,6 +188,8 @@ class BranchStore:
         for r in state["rounds"]:
             for key in ("baseline", "guided"):
                 if key in r:
+                    if Path(r[key]["path"]).with_name("retention.json").exists() and not state.get("retention"):
+                        raise ValueError("active/full branch cannot use a compact manifest")
                     identity = (r[key]["path"], r[key]["sha256"])
                     if identity not in verified:
                         verify_manifest(r[key])
@@ -242,6 +260,7 @@ class BranchStore:
                                  "baseline_handoff": ready["handoff"]}], "tg_request": None}
             if fixed_rounds is not None:
                 state["round_policy"] = "fixed"
+            state["retention_policy"] = retention.POLICY
             state["verifier_version"] = version
             if version == review.VERSION:
                 state["verifier_prompt"] = _write(folder / "verifier/prompt.md",
@@ -564,6 +583,43 @@ class BranchStore:
                 self._check_history(self._state(db, entry["branch"]))
             return entries
 
+    def compact(self, branch):
+        """Explicitly enroll a historical terminal branch; active work is never pruned."""
+        with self.transaction() as db:
+            state = self._state(db, branch)
+            self._check_history(state)
+            if state["phase"] not in retention.TERMINAL:
+                raise ValueError("only a completed accepted/discarded branch can be compacted")
+            if state.get("retention"):
+                return state
+            state["retention_policy"] = retention.POLICY
+            return self._save(db, state, "archive.compacted")
+
+    def archive(self, branch):
+        """Complete current archive view: full while active, compact after terminal."""
+        with self.transaction() as db:
+            state = self._state(db, branch)
+            self._check_history(state)
+            rows = [{"round": r["number"], **{role: verify_manifest(r[role])
+                    for role in ("baseline", "guided") if role in r}} for r in state["rounds"]]
+            return {"state": state, "complete": True,
+                    "mode": retention.POLICY if state.get("retention") else "full",
+                    "rounds": rows}
+
+    def evidence(self, branch, number, role, name):
+        """Missing-by-policy is an explicit result, not corruption or a fake payload."""
+        archive = self.archive(branch)
+        row = next((r for r in archive["rounds"] if r["round"] == number), None)
+        if row is None or role not in row:
+            raise ValueError("unknown Player round/role")
+        manifest = row[role]
+        if name in manifest["files"]:
+            return {"status": "available", "file": manifest["files"][name]}
+        if name in manifest.get("omitted_files", {}):
+            return {"status": "pruned", "original": manifest["omitted_files"][name],
+                    "reason": retention.POLICY, "recoverability": "rerun, not original bytes"}
+        return {"status": "not_recorded", "name": name}
+
     def export(self, branch, destination):
         """Export full branch files, current state, events and admission; never erase failures."""
         import shutil
@@ -577,6 +633,10 @@ class BranchStore:
             destination.mkdir(parents=True)
             shutil.copytree(source, destination / "artifacts")
             _put(destination / "state.json", state)
+            _put(destination / "archive-view.json", {
+                "complete": True, "mode": retention.POLICY if state.get("retention") else "full",
+                "rounds": [{"number": row["number"], **{role: verify_manifest(row[role])
+                          for role in ("baseline", "guided") if role in row}} for row in state["rounds"]]})
             outer = db.execute("SELECT state FROM meta_jobs WHERE branch=?", (branch,)).fetchone()
             if outer:
                 _put(destination / "outer-state.json", json.loads(outer[0]))

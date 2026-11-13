@@ -17,7 +17,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="A2A: read-only V review and at most five task-family AC rounds")
     parser.add_argument("--root", type=Path, required=True, help="private persistent store outside Player campaigns")
     subs = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "baseline-ready", "submit-ac", "verify", "submit-verdict", "status", "export", "coach-ready", "submit-coach", "outer-status", "tg-index", "tg-ready", "submit-tg", "deliver-family"):
+    for name in ("init", "baseline-ready", "submit-ac", "verify", "submit-verdict", "status", "archive", "compact", "evidence", "export", "coach-ready", "submit-coach", "outer-status", "tg-index", "tg-ready", "submit-tg", "deliver-family"):
         command = subs.add_parser(name)
         command.add_argument("--branch", required=True)
         if name == "init":
@@ -37,6 +37,10 @@ def main(argv=None):
         if name == "tg-ready":
             command.add_argument("--catalog", type=Path, required=True)
             command.add_argument("--read-selection", type=Path, required=True, help="JSON list of Meta filenames chosen by TG")
+        if name == "evidence":
+            command.add_argument("--round", type=int, required=True)
+            command.add_argument("--role", choices=("baseline", "guided"), required=True)
+            command.add_argument("--name", required=True)
         if name == "export":
             command.add_argument("--destination", type=Path, required=True)
     subs.add_parser("library")
@@ -60,6 +64,8 @@ def main(argv=None):
             result = MetaLoop(args.root).tg_ready(args.branch, read_json(args.catalog), read_json(args.read_selection))
         elif args.command == "deliver-family":
             result = MetaLoop(args.root).deliver_family(args.branch, read_json(args.response), args.baseline_run_root)
+        elif args.command == "evidence":
+            result = store.evidence(args.branch, args.round, args.role, args.name)
         elif args.command == "export":
             result = store.export(args.branch, args.destination)
         elif args.command == "library":

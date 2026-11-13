@@ -4,6 +4,20 @@
 
 Player 保留官方 ASPIRE 的公开 API、程序执行和验证工具；默认不加载旧实验积累的机器人经验。worker 内附经过来源核对的中性 API 与输出契约，不默认读取夹有历史任务经验的上游文档。Python 包负责记录、检查与提示词准备，不自动派发模型。
 
+## 2026-11-13：V 双层评审与终态精简归档
+
+[1113 交互看板](dashboards/1113-loop.html) · [保留/删除清单与读取接口](docs/1113-retention.md)。
+
+V 的代码部分计算指标和硬约束，独立 agent 按原始证据评审效果，协调代码执行入库与轮次策略。
+新实验在整组最终 accepted / discarded 后自动采用 replay-minimal-v1：保留各轮 metrics、AC/V、
+版本程序、任务/场景配置和必要输入；删除非输入的媒体、大型 trace/payload 与明确的宿主过程日志，
+不保存视频。固定轮中途 ACCEPT、ADJUST、INSUFFICIENT 均保留完整证据。
+
+归档接口在清理前读取 full，在清理后读取完整的精简记录包（complete=true，raw_evidence_complete=false）。
+有意删去的文件返回 pruned；保留记录损坏仍拒绝。原始判定和 hash 不改写，清理可中断恢复。
+旧实验不自动清理；回放在新目录执行保存的代码，依赖共享环境/资产，不等于恢复当时录像。
+不明用途和未声明动态依赖保守保留；容量为估算而非硬上限。
+
 ## 2026-11-07 版本：学习路线图、空经验库与并行训练
 
 [11 月 7 日版本说明](docs/releases/2026-11-07.md) · [两轮 AC 实验报告与学习曲线](docs/results/2026-11-07-bowl-plate/README.md)。当前新实验默认使用 AC 第六版修订版 prompt：保留第六版原结构，以“学习过程本身可学习和迁移”为核心，分条提炼成功经验和失败恢复，并按需调查完整 Player 任务日志及媒体归档。baseline 与 guided 都有 Initial Learning Plan，直接从 `v00` 开始完整开发轮；默认使用空经验库；支持固定 AC 轮数，以及随实验冻结的 seed 并发配置。成功后消融、记录门控和一次 unseen 检查继续保留。

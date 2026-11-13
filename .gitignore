@@ -10,6 +10,7 @@ runs/
 /experiments/
 /dashboards/*
 !/dashboards/1105-loop.html
+!/dashboards/1113-loop.html
 /.test-temp/
 /.env
 /.env.*
