@@ -123,7 +123,10 @@ POST_TEXT = """## What the results show
 none
 ## Root cause
 {cause}
+## Ablation decision
+Skip: each main choice was isolated by an earlier pair of versions.
 """
+DEFAULT_DECISION = "## Ablation decision\nSkip: each main choice was isolated by an earlier pair of versions.\n"
 
 
 def risks_json(**override):
@@ -193,14 +196,16 @@ class PlayerCase(unittest.TestCase):
         from player.versions import layout, parse
         return layout(self.task, parse(version))["results"].relative_to(self.task).as_posix()
 
-    def post(self, version, cause="none", verdict="hit", shown="results read", ids=("R1",), evidence=None):
+    def post(self, version, cause="none", verdict="hit", shown="results read", ids=("R1",), evidence=None,
+             decision=DEFAULT_DECISION):
         verdicts = [{"id": i, "verdict": verdict, "evidence": [evidence or self.evidence(version)], "note": "checked against the results file"}
                     for i in ids]
         text = POST_TEXT.format(shown=shown, verdicts=json.dumps(verdicts), cause="see above")
+        text = text.replace(DEFAULT_DECISION, decision or "")
         return record_post(self.ctx, self.ledger, version, cause, text)
 
-    def full_cycle(self, version, rel, targets, passing, cause, change="fix"):
+    def full_cycle(self, version, rel, targets, passing, cause, change="fix", decision=DEFAULT_DECISION):
         self.pre_a(version, targets, change=change)
         self.pre_b(version, rel)
         self.launch(version, rel)
-        return self.post(version, cause)
+        return self.post(version, cause, decision=decision)

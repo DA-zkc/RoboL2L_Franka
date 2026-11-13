@@ -8,6 +8,81 @@ from player.journal import LedgerError, assemble
 from tests.player_helpers import PRE_A, POST_TEXT, PlayerCase, pre_b_text, risks_json
 
 
+class AblationAllowance(PlayerCase):
+    """After a version solves every development seed, at most two ablation versions may follow."""
+
+    def solve_and_ablate(self, solved_at, count):
+        for n in range(solved_at):
+            rel = self.program(f"v{n:02d}_try.py", "# PASS: 51")
+            self.full_cycle(f"v{n:02d}", rel, "initial" if n == 0 else "execution", "51", "execution")
+        rel = self.program(f"v{solved_at:02d}_solved.py", "# PASS: 51,52,53")
+        self.full_cycle(f"v{solved_at:02d}", rel, "initial" if solved_at == 0 else "execution", "51,52,53", "none")
+        for n in range(solved_at + 1, solved_at + 1 + count):
+            rel = self.program(f"v{n:02d}_ablate.py", "# PASS: 51,52,53")
+            self.full_cycle(f"v{n:02d}", rel, "ablation", "51,52,53", "none")
+
+    def test_two_ablations_then_a_third_is_refused_wherever_the_solve_happened(self):
+        for solved_at in (0, 2):
+            with self.subTest(solved_at=solved_at):
+                self.setUp()
+                self.solve_and_ablate(solved_at, 2)
+                with self.assertRaisesRegex(GateRefused, "ablation allowance"):
+                    self.pre_a(f"v{solved_at + 3:02d}", "ablation")
+                self.assertEqual(check.stats(self.ledger.read())["full_versions"], solved_at + 3)
+
+    def test_one_or_zero_ablations_are_fine_and_unseen_stays_open(self):
+        self.solve_and_ablate(1, 1)
+        self.pre_a("v03", "ablation")  # the second one is still allowed
+
+    def test_after_a_solve_only_the_ablation_target_is_accepted(self):
+        self.solve_and_ablate(0, 0)
+        with self.assertRaisesRegex(GateRefused, "use --targets ablation"):
+            self.pre_a("v01", "execution")
+
+    def test_ablation_target_is_refused_before_any_solve(self):
+        rel = self.program("v00_try.py", "# PASS: 51")
+        self.full_cycle("v00", rel, "initial", "51", "execution")
+        with self.assertRaisesRegex(GateRefused, "only after a version solved every development seed"):
+            self.pre_a("v01", "ablation")
+
+    def solved_v00(self, decision):
+        rel = self.program("v00_solved.py", "# PASS: 51,52,53")
+        self.pre_a("v00")
+        self.pre_b("v00", rel)
+        self.launch("v00", rel)
+        self.post("v00", decision=decision)
+        (self.task / "fix_code.py").write_text((self.task / rel).read_text())
+
+    def test_the_solving_post_needs_an_ablation_decision(self):
+        rel = self.program("v00_solved.py", "# PASS: 51,52,53")
+        self.pre_a("v00")
+        self.pre_b("v00", rel)
+        self.launch("v00", rel)
+        for bad in (None, "## Ablation decision\nMaybe later, we will see what happens after this.\n",
+                    "## Ablation decision\nSkip: x\n"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(GateRefused, "Ablation decision"):
+                self.post("v00", decision=bad)
+        self.post("v00", decision="## Ablation decision\nAblate: remove the staged approach; expect missed grasps.\n")
+
+    def test_unseen_needs_an_ablation_version_when_the_decision_was_to_ablate(self):
+        self.solved_v00("## Ablation decision\nAblate: remove the staged approach; expect missed grasps.\n")
+        with self.assertRaisesRegex(GateRefused, "no ablation version ran"):
+            self.launch("unseen")
+        rel = self.program("v01_ablate.py", "# PASS: 51,52,53")
+        self.full_cycle("v01", rel, "ablation", "51,52,53", "none")  # a later solving POST needs no new decision
+        self.assertEqual(self.launch("unseen"), 0)
+
+    def test_a_recorded_skip_opens_unseen_without_an_ablation_version(self):
+        self.solved_v00("## Ablation decision\nSkip: v00 and v01 differ only in the grasp side, v01 and v02 in the approach.\n")
+        self.assertEqual(self.launch("unseen"), 0)
+
+    def test_unsolved_tasks_keep_the_full_eight_versions(self):
+        for n in range(8):
+            rel = self.program(f"v{n:02d}_try.py", "# PASS: 51")
+            self.full_cycle(f"v{n:02d}", rel, "initial" if n == 0 else "execution", "51", "execution")
+        self.assertEqual(check.stats(self.ledger.read())["full_versions"], 8)
+
+
 class FullDevelopmentSequence(PlayerCase):
     def test_starts_with_v00_then_numbered_versions(self):
         for version, targets, passing, cause in (
@@ -39,7 +114,7 @@ class FullDevelopmentSequence(PlayerCase):
         with self.assertRaisesRegex(GateRefused, "every seed passed"):
             self.post("v00", "perception")
         self.post("v00")
-        self.pre_a("v01", "perception", change="test a remaining hypothesis")
+        self.pre_a("v01", "ablation", change="ablate one choice of the solved program")
 
     def test_decimal_versions_are_not_executable(self):
         for version in ("v00.1", "v00.2", "v00.12"):

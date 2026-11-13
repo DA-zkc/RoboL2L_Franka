@@ -1,8 +1,9 @@
 """Version names and closed vocabularies.
 
 Every learning version follows ASPIRE's v00_initial.py, v01_<slug>.py scheme and
-runs all development seeds. Eight versions in total, including v00. Decimal names
-are accepted only when reading historical schema-1 records.
+runs all development seeds. Eight versions in total, including v00; once one version
+solves every development seed, at most ABLATION_LIMIT more may follow, all ablations.
+Decimal names are accepted only when reading historical schema-1 records.
 """
 from __future__ import annotations
 
@@ -21,11 +22,12 @@ FAILURE_MODES = (
     "grasp-retention",
     "task-predicate",
 )
-PRE_A_TARGETS = ("initial",) + FAILURE_MODES
+PRE_A_TARGETS = ("initial", "ablation") + FAILURE_MODES
 ROOT_CAUSES = FAILURE_MODES + ("none",)
 VERDICTS = ("hit", "miss", "inconclusive")
 
 FULL_VERSION_LIMIT = 8  # v00 .. v07
+ABLATION_LIMIT = 2  # versions allowed after the earliest version (any number) that solves every seed, within the eight
 LEARNING_PROTOCOL = "full-development-v2"
 UNSEEN = "unseen"
 UNSEEN_PROGRAM = "fix_code.py"

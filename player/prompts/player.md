@@ -76,7 +76,7 @@ v01    PRE-A → write code → PRE-B → run on all development seeds → POST
 v07    PRE-A → write code → PRE-B → run on all development seeds → POST
 ```
 
-There are eight development versions in total, including `v00`. Start directly with `v00`; there is no first-seed training phase or copy-promotion step. A successful first full version still follows the official instruction to use the remaining version budget for one-variable ablations. This overlay does not remove that requirement.
+There are eight development versions in total, including `v00`. Start directly with `v00`; there is no first-seed training phase or copy-promotion step. The official instruction to spend the remaining budget on one-variable ablations after a success is replaced: once any version passes every development seed, one ablation version (`--targets ablation`) is required before unseen unless the POST of that version records a justified skip, and at most two are allowed. The launcher refuses a third and refuses unseen when neither an ablation nor a skip was recorded.
 
 There is no per-mode version cap. Continue evidence-driven learning and repair within the eight-version total; record unresolved modes in `debug/blocked/<mode>.md`. Enter unseen only after a complete development sweep has both `task_success` and `program_ok` true on every seed, or after all eight complete development versions have executed with POST records. All development attempts must be complete and closed. An unsolved Player cannot enter unseen after fewer than eight complete versions. Infrastructure interruptions, missing results or no meaningful executable program require an incomplete report, not an invented terminal result or meaningless trials to fill the budget. No further development version may start after unseen has been launched.
 
@@ -95,7 +95,7 @@ The launcher refuses a run without its PRE-A and PRE-B, and refuses the next ver
 |---|---|---|
 | `cap-harness run-batch ...` in Stage 0, Stage 1 Step 2 and Step 4 | `player run --version <V> --program code/<V>_<slug>.py`, which builds the same command with the same flags and output roots. Step 4 is `player run --version unseen`, which runs `fix_code.py` on `$UNSEEN_SEEDS` once; it requires the solved-or-eight-complete terminal condition above, every earlier POST written and `fix_code.py` identical to a version that ran. | The gate sits in front of the launch, and the launch is recorded. |
 | Stay on the first development seed until it succeeds | Start with `v00`, and run every development version on all development seeds. Do not create decimal versions or copy a first-seed program into `v00`. | One complete sweep per learning version. This overrides the coordinator's first-seed rule. |
-| Upstream failure-mode stopping limit | No per-mode version cap; retain eight versions total, `v00` through `v07`, including the initial version. | A broad failure class is not a global early-stop quota; each attempt must still be evidence-driven. |
+| Upstream failure-mode stopping limit | No per-mode version cap; retain eight versions total, `v00` through `v07`, including the initial version. Once any version, whichever number, passes every development seed, one ablation version (or a recorded skip) is required and at most two ablation versions follow. | A broad failure class is not a global early-stop quota; each attempt must still be evidence-driven. |
 | Stage 0 exploration before writing `task_analysis.md` | Write the initial analysis and learning roadmap before any `player probe` or `player run`; record subsequent discoveries in PRE-A/POST. | Preserve the initial information state and the hashes of cited files. |
 | Probes through `cap-harness run` | `player probe --program code/probe_<slug>.py --question "<what it will tell you>"` | Probes are not versions; this overlay adds no probe quota. Respect any actually assigned budget. The question is logged, so the Coach can see what you went looking for. |
 | `CHANGELOG.md` | Still one line per version, starting at `v00`. | |
@@ -128,7 +128,7 @@ player pre-a --version v00 --targets initial --based-on task_analysis.md <<'PRE'
 PRE
 ```
 
-`--targets` is `initial` for `v00` only. For every other version it is the failure mode this version is aimed at, from Stage 1 Step 1: `program`, `provider`, `perception`, `ik-planning`, `execution`, `grasp-retention`, `task-predicate`. The relation for `v00` is `first`; later versions compare with the preceding version, including `v00`. The command records whether you stayed on the previous version's mode or moved to another, which shows the Coach when a line of attack was given up. `--based-on` lists the files that informed this PRE-A: the initial `task_analysis.md` snapshot and available observation evidence first, later the evidence the previous POST cites.
+`--targets` is `initial` for `v00` only. After a version has passed every development seed, the remaining versions use `ablation` (at most two) and no other value; before that, `ablation` is refused. How to choose an ablation target is in the ablation paragraph of the worker instructions. In every other case it is the failure mode this version is aimed at, from Stage 1 Step 1: `program`, `provider`, `perception`, `ik-planning`, `execution`, `grasp-retention`, `task-predicate`. The relation for `v00` is `first`; later versions compare with the preceding version, including `v00`. The command records whether you stayed on the previous version's mode or moved to another, which shows the Coach when a line of attack was given up. `--based-on` lists the files that informed this PRE-A: the initial `task_analysis.md` snapshot and available observation evidence first, later the evidence the previous POST cites.
 
 ## PRE-B: the risk review
 
@@ -199,6 +199,8 @@ POST
 | `inconclusive` | The run could not answer: the checkpoint was never reached, or the data is missing. Say why, in `note`. |
 
 Every risk from PRE-B needs exactly one verdict. `hit` and `miss` cite at least one existing file under `$TASK_DIR`. `--root-cause` is one of the seven Stage 1 modes, or `none` when every seed passed. "Not predicted" is the section a Coach reads first: a failure that no one saw coming marks where task understanding was thin.
+
+The POST of the first version that passes every development seed also needs a `## Ablation decision` section that starts with `Ablate:` (the choice you will remove or replace and the failure you predict) or `Skip:` (which earlier pair of versions isolated each main choice). `player post` refuses it otherwise.
 
 After `player run --version unseen`, record `player post --version unseen --root-cause <mode|none>` with the sections `## What the results show` and `## Residual failure regime`. Describe remaining failure conditions and distinguish observed evidence from predictions.
 

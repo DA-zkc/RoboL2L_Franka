@@ -84,9 +84,47 @@ recorded outcomes, not a successful tool call alone. A development seed is solve
 only when both `task_success` and `program_ok` are true. Keep a brief code/CHANGELOG.md
 alongside the PRE-A/PRE-B/POST records.
 
-When the first complete program passes every development seed, use the remaining
-version budget for one-variable ablations of its important choices and report what
-the evidence establishes. This requirement does not authorise exceeding eight versions.
+When any complete development version (not necessarily v00) passes every development
+seed, run at least one and at most two further versions as one-variable ablations
+(`--targets ablation`) before unseen, unless every main choice was already isolated
+(see "Skipping" below). Do not use the rest of the eight-version budget.
+
+The purpose of an ablation is to find out which things your solution does are really
+necessary, so that a worker facing a different task could use that conclusion. It is not
+to tune this task's numbers.
+
+How to choose the target:
+1. List the main things the solved program does: how it finds the objects, how it
+   approaches, how it grasps, how it places, which checks or retries it makes. Each one
+   is a choice.
+2. For each choice, look in your own records for two versions that differ only in that
+   choice. If such a pair exists, the choice is already isolated: skip it. If there is
+   none (for example it was added together with other changes), it is a candidate.
+3. Pick a candidate whose removal or replacement you can predict a failure for, and
+   remove or replace the whole choice, not just a parameter of it.
+
+Some examples of choices that can carry over to other tasks: a staged or guarded
+approach, a perception or confirmation step, a rule for the grasp side or direction, a
+retry or recovery step, using geometry measured at run time instead of a fixed
+assumption, the order of sub-goals. These are only a reference to start your thinking,
+not a list to pick from and not a limit; use your own judgment about what a worker
+facing a different task would most need to know. Numbers specific to this task (thresholds,
+offsets or clearances in centimetres, trim fractions, waypoint counts, speeds, heights)
+are usually not worth an ablation.
+
+Check: can you state the finding in one sentence without any number or object name from
+this task? If not, you are tuning this task; pick another target.
+
+Run a second ablation only if it tests a different choice and would teach something the
+first one did not.
+
+Skipping: if every main choice was already isolated by an earlier pair of versions, you
+may skip ablation. Say so in the `## Ablation decision` section of the POST of the
+solving version, as `Skip:` followed by which pair of versions isolated which choice.
+When you do run ablations, that section starts with `Ablate:` and names the choice and
+the failure you predict. In the POST of each ablation version, state the result in one
+sentence without numbers from this task and say when it holds and when it may not.
+This does not authorise exceeding eight versions.
 
 Enter unseen only after at least one complete development sweep has both
 `task_success` and `program_ok` true on every seed, or after all eight complete
@@ -95,7 +133,8 @@ results, normal harness completion and a POST; pending, missing or interrupted
 results block unseen. An unsolved Player must finish all eight versions before
 unseen. If infrastructure is blocked or no meaningful executable program is
 available, stop and report incomplete instead of treating early stopping as budget
-exhaustion. The successful-program ablation requirement above remains in force.
+exhaustion. After a solve, one ablation (or a recorded skip) is required and two ablations are the
+ceiling; the rest of the budget is not to be filled.
 
 Select a previously executed, legal program with the most successful development
 seeds; break ties by fewer program errors and then simplicity. Copy it unchanged to
