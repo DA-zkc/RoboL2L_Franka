@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -25,7 +26,7 @@ from pathlib import Path
 from . import batch_contract, lint, records, skill_library
 from .context import TaskContext, seeds_arg, seeds_argv
 from .journal import Ledger, LedgerError, assemble, file_ref, sha256_file, task_relative
-from .versions import (FAILURE_MODES, FULL_VERSION_LIMIT, PRE_A_TARGETS, UNSEEN, UNSEEN_PROGRAM,
+from .versions import (ABLATION_LIMIT, FAILURE_MODES, FULL_VERSION_LIMIT, PRE_A_TARGETS, UNSEEN, UNSEEN_PROGRAM,
                        Version, layout, parse, program_problem)
 
 # Launch profiles, copied from the "Benchmark Profiles" table of the official worker template.
@@ -60,6 +61,60 @@ def next_expected(attempts) -> str | None:
     return None if len(fulls) >= FULL_VERSION_LIMIT else f"v{len(fulls):02d}"
 
 
+def _attempt_solved(attempt) -> bool:
+    """True when a completed run of this version solved every development seed (both flags)."""
+    for run in attempt["runs"]:
+        end = run.get("end")
+        if not end or end.get("status") != "completed" or end.get("exit_code") != 0:
+            continue
+        outcome = end.get("outcome") or {}
+        rows = outcome.get("per_seed")
+        if (isinstance(rows, list) and rows and not outcome.get("missing_seeds")
+                and outcome.get("seeds_total") == len(rows)
+                and all(isinstance(r, dict) and r.get("task_success") is True and r.get("program_ok") is True
+                        for r in rows)):
+            return True
+    return False
+
+
+def first_solved(attempts):
+    """The earliest full version, whatever its number, that solved every development seed (or None)."""
+    for attempt in attempts.values():
+        if attempt["kind"] == "full" and attempt["started"] and _attempt_solved(attempt):
+            return attempt
+    return None
+
+
+def post_solve_versions(attempts) -> int | None:
+    """Full versions started after the earliest version, whatever its number, that solved every development seed.
+
+    None while no version has solved. After a solve, the remaining budget is an
+    ablation allowance of at most ABLATION_LIMIT versions."""
+    fulls = [a for a in attempts.values() if a["kind"] == "full" and a["started"]]
+    solved = first_solved(attempts)
+    return None if solved is None else len(fulls) - fulls.index(solved) - 1
+
+
+def ablation_decision(attempt) -> str | None:
+    """'ablate' or 'skip', read from the '## Ablation decision' section of the solving version's POST."""
+    text = ((attempt or {}).get("post") or {}).get("text") or ""
+    body = records.sections(text).get("ablation decision", "")
+    word = re.match(r"[\W_]*(ablate|skip)\b", body.lower())
+    return word.group(1) if word else None
+
+
+def ablation_problems(attempts) -> list[str]:
+    """Before unseen: a solved task either ran an ablation version or recorded, at the solve, why it needs none."""
+    solved = first_solved(attempts)
+    if solved is None or (post_solve_versions(attempts) or 0) >= 1:
+        return []
+    if ablation_decision(solved) == "skip":
+        return []
+    return [f"{solved['version']} solved every development seed but no ablation version ran and its POST does not "
+            "record 'Skip: ...' under '## Ablation decision': run one ablation (`--targets ablation`) or, if every "
+            "main choice was already isolated by an earlier pair of versions, record that and proceed"]
+
+
 def sequence_problems(attempts, version: Version) -> list[str]:
     problems = []
     for name, a in attempts.items():
@@ -80,6 +135,10 @@ def sequence_problems(attempts, version: Version) -> list[str]:
         problems.append(f"the budget of {FULL_VERSION_LIMIT} versions (v00..v{FULL_VERSION_LIMIT - 1:02d}) is used up")
     elif version.name != expected:
         problems.append(f"{expected} is next, not {version.name} (versions follow in order)")
+    after = post_solve_versions(attempts)
+    if after is not None and after >= ABLATION_LIMIT:
+        problems.append(f"a development version already solved every seed and the ablation allowance "
+                        f"({ABLATION_LIMIT} versions after it) is used; run the unseen check on fix_code.py")
     return problems
 
 
@@ -156,6 +215,7 @@ def pre_gate(ctx: TaskContext, events, version: Version, program: dict) -> list[
             problems.append(f"{UNSEEN_PROGRAM} is not byte-identical to any version that ran on the development "
                             "seeds; copy the selected version unchanged")
         problems += unseen_terminal_problems(attempts, ctx.dev_seeds)
+        problems += ablation_problems(attempts)
         return problems
     a = attempts.get(version.name)
     if not a or not a["pre_a"]:
@@ -180,7 +240,8 @@ def record_pre_a(ctx: TaskContext, ledger: Ledger, version_name: str, targets: s
     if targets not in PRE_A_TARGETS:
         problems.append(f"--targets must be one of {list(PRE_A_TARGETS)}")
     elif (targets == "initial") != (version.name == "v00"):
-        problems.append("targets is 'initial' for v00 only; every other version targets a failure mode")
+        problems.append("targets is 'initial' for v00 only; every other version targets a failure mode "
+                        "or, after a version solved every development seed, 'ablation'")
     refs = []
     for item in based_on or []:
         try:
@@ -200,6 +261,12 @@ def record_pre_a(ctx: TaskContext, ledger: Ledger, version_name: str, targets: s
     def guard(events):
         attempts = assemble(events)
         found = sequence_problems(attempts, version)
+        solved = post_solve_versions(attempts) is not None
+        if targets == "ablation" and not solved:
+            found.append("targets 'ablation' is allowed only after a version solved every development seed")
+        elif solved and targets != "ablation":
+            found.append("a version already solved every development seed; the remaining versions are "
+                         "one-variable ablations: use --targets ablation")
         if found:
             raise GateRefused(found)
         earlier = [x for x in attempts.values() if x["started"] and x["pre_a"]
@@ -275,6 +342,14 @@ def record_post(ctx: TaskContext, ledger: Ledger, version_name: str, root_cause:
         data = records.parse_post(text, risk_ids, ctx.task_dir, outcome, root_cause, version.is_unseen)
     except records.RecordError as exc:
         raise GateRefused(exc.problems) from None
+    if not version.is_unseen and outcome["all_success"]:
+        first = first_solved(assemble(ledger.read()))
+        if first is not None and first["version"] == version.name:
+            body = records.sections(data["text"]).get("ablation decision", "")
+            if ablation_decision({"post": data}) is None or records.blank(body, 30):
+                raise GateRefused(["this version solved every development seed: add an '## Ablation decision' section "
+                                   "that starts with 'Ablate:' (name the choice and the failure you predict) or "
+                                   "'Skip:' (name the earlier version pairs that already isolated each main choice)"])
     return ledger.append("post", version.name, data)
 
 

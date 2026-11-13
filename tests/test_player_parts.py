@@ -284,7 +284,8 @@ class CommandLine(PlayerCase):
         self.assertIn("no POST", out)
         verdicts = [{"id": "R1", "verdict": "hit", "evidence": [self.evidence("v00")]}]
         body = ("## What the results show\nAll development seeds passed.\n## Verdicts\n```json\n" + json.dumps(verdicts)
-                + "\n```\n## Not predicted\nnone\n## Root cause\nnone\n")
+                + "\n```\n## Not predicted\nnone\n## Root cause\nnone\n"
+                "## Ablation decision\nSkip: each main choice was isolated by an earlier pair of versions.\n")
         code, out, err = self.invoke("post", "--version", "v00", "--root-cause", "none", stdin=body)
         self.assertEqual(code, 0, err)
         code, out, _ = self.invoke("check")
