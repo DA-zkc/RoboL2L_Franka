@@ -1,0 +1,261 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:native/microwave@d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf:record-4d8a093a0cb89070",
+      "entity": "component_0_device",
+      "manifest_id": "manifest:source_record/4d8a093a0cb8907084bae207d5cfaca407fe60be42bd57c57b1ca0e533f1b086"
+    },
+    {
+      "asset_ref": "asset:native/microwave@d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf:record-4d8a093a0cb89070",
+      "entity": "component_1_device",
+      "manifest_id": "manifest:source_record/4d8a093a0cb8907084bae207d5cfaca407fe60be42bd57c57b1ca0e533f1b086"
+    }
+  ],
+  "checker_profile": "checker:source_record/1dafc3e532d703834ad0b911221f81c301866bacaaf8dc1825591b2a97daeb8d",
+  "definition": {
+    "composition": {
+      "dependencies": [],
+      "schema_version": "task_composition_v1",
+      "stages": [
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_0_source_state"
+          ],
+          "family": "F10",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_0_device"
+              ],
+              "role": "device"
+            }
+          ],
+          "source_operation_id": "source_operation_0",
+          "source_structure_id": "structure:source_record/8bee316f90e7638bf8c806729c4a2e95b973f0ec47a338e00adf123ce94b96d5:composable-v1:binding-88d8cb1ff4f77ada",
+          "stage_id": "component_0_stage_source_operation_0"
+        },
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_1_source_state"
+          ],
+          "family": "F10",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_1_device"
+              ],
+              "role": "device"
+            }
+          ],
+          "source_operation_id": "source_operation_0",
+          "source_structure_id": "structure:source_record/8bee316f90e7638bf8c806729c4a2e95b973f0ec47a338e00adf123ce94b96d5:composable-v1:binding-e14ee703627e5e35",
+          "stage_id": "component_1_stage_source_operation_0"
+        }
+      ]
+    },
+    "entities": [
+      {
+        "affordance_refs": [
+          "source:hinged_door"
+        ],
+        "asset_ref": "asset:native/microwave@d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf:record-4d8a093a0cb89070",
+        "id": "component_0_device",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:hinged_door"
+        ],
+        "asset_ref": "asset:native/microwave@d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf:record-4d8a093a0cb89070",
+        "id": "component_1_device",
+        "role": "target"
+      }
+    ],
+    "example_only": false,
+    "family": "F10",
+    "gap_id": "checker-fixture:F10",
+    "goal": {
+      "checker_profile": "checker:source_record/1dafc3e532d703834ad0b911221f81c301866bacaaf8dc1825591b2a97daeb8d",
+      "conditions": [
+        {
+          "id": "component_0_source_state",
+          "predicate": "joint_in_state",
+          "profile_ref": "goal:source_record/a3d396094d8fcd0aee4054d5d95d1cf8ad63ab08019efd3b20480a13f278306e:binding-4acbcc6c00a8b24a",
+          "subject": "component_0_device",
+          "target": null
+        },
+        {
+          "id": "component_1_source_state",
+          "predicate": "joint_in_state",
+          "profile_ref": "goal:source_record/a3d396094d8fcd0aee4054d5d95d1cf8ad63ab08019efd3b20480a13f278306e:binding-b707895190f157f7",
+          "subject": "component_1_device",
+          "target": null
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Checker acceptance fixture for hinged_door; no manipulation or qualification claim. Checker acceptance fixture for hinged_door; no manipulation or qualification claim.",
+    "learning_intent": {
+      "condition_delta": "Source-backed scalar state installation only.",
+      "evidence_refs": [],
+      "observable_evidence": "One positive and three adverse native named-qpos cases.",
+      "question": "Manual native checker acceptance, not a model proposal.",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Manual checker acceptance fixture; source scalar geometry and limits retained."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_0_device"
+            ],
+            "role": "device"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ],
+        "structure_id": "structure:source_record/8bee316f90e7638bf8c806729c4a2e95b973f0ec47a338e00adf123ce94b96d5:composable-v1:binding-88d8cb1ff4f77ada"
+      },
+      {
+        "changes": [
+          "Manual checker acceptance fixture; source scalar geometry and limits retained."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_1_device"
+            ],
+            "role": "device"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ],
+        "structure_id": "structure:source_record/8bee316f90e7638bf8c806729c4a2e95b973f0ec47a338e00adf123ce94b96d5:composable-v1:binding-e14ee703627e5e35"
+      }
+    ],
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "scene": {
+      "layout_intent": "Place the single source cube on workspace.table in the proposed generic initialization domain for a single fixed Panda robot with one gripper.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "component_0_device",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_device",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "common-f10-composition-v1",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "component_0_device",
+      "joints": [
+        {
+          "distribution": "constant",
+          "joint_ref": "component_0_device_microjoint",
+          "range_rad_or_m": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.1,
+        -0.2,
+        0.9
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_1_device",
+      "joints": [
+        {
+          "distribution": "constant",
+          "joint_ref": "component_1_device_microjoint",
+          "range_rad_or_m": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.1,
+        0.2,
+        0.9
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/0",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/1",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/0/joints",
+      "kind": "hard_profile",
+      "source_ref": "physical:source_record/c3238a9e598f1d27bbf96f19a209686f87064ff95c0096af0235d302cd9c0826"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/1/joints",
+      "kind": "hard_profile",
+      "source_ref": "physical:source_record/c3238a9e598f1d27bbf96f19a209686f87064ff95c0096af0235d302cd9c0826"
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+}

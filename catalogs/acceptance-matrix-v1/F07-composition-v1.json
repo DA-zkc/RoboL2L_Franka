@@ -1,0 +1,343 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:mimicgen/Threading/needle@7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f:record-8d56b60070b336ec",
+      "entity": "component_0_needle",
+      "manifest_id": "manifest:source_record/8d56b60070b336ec1fde3470a26b277d417c2c95b0c746fde44bae59c79cfe1b"
+    },
+    {
+      "asset_ref": "asset:mimicgen/Threading/ring@3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005:record-640cf78cc4ee83ce",
+      "entity": "component_0_ring",
+      "manifest_id": "manifest:source_record/640cf78cc4ee83cefceb41c5086443bf24eda1599887d0b1e7b3ed2243b348d4"
+    },
+    {
+      "asset_ref": "asset:mimicgen/Threading/needle@7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f:record-8d56b60070b336ec",
+      "entity": "component_1_needle",
+      "manifest_id": "manifest:source_record/8d56b60070b336ec1fde3470a26b277d417c2c95b0c746fde44bae59c79cfe1b"
+    },
+    {
+      "asset_ref": "asset:mimicgen/Threading/ring@3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005:record-640cf78cc4ee83ce",
+      "entity": "component_1_ring",
+      "manifest_id": "manifest:source_record/640cf78cc4ee83cefceb41c5086443bf24eda1599887d0b1e7b3ed2243b348d4"
+    }
+  ],
+  "checker_profile": "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a",
+  "definition": {
+    "composition": {
+      "dependencies": [],
+      "schema_version": "task_composition_v1",
+      "stages": [
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_0_threaded"
+          ],
+          "family": "F07",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_0_needle"
+              ],
+              "role": "needle"
+            },
+            {
+              "entities": [
+                "component_0_ring"
+              ],
+              "role": "ring"
+            }
+          ],
+          "source_operation_id": "source_operation_0",
+          "source_structure_id": "structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236:composable-v1:binding-8bc9d6739d214977",
+          "stage_id": "component_0_stage_source_operation_0"
+        },
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_1_threaded"
+          ],
+          "family": "F07",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_1_needle"
+              ],
+              "role": "needle"
+            },
+            {
+              "entities": [
+                "component_1_ring"
+              ],
+              "role": "ring"
+            }
+          ],
+          "source_operation_id": "source_operation_0",
+          "source_structure_id": "structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236:composable-v1:binding-d2c420bc7dea27cb",
+          "stage_id": "component_1_stage_source_operation_0"
+        }
+      ]
+    },
+    "entities": [
+      {
+        "affordance_refs": [
+          "source:needle"
+        ],
+        "asset_ref": "asset:mimicgen/Threading/needle@7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f:record-8d56b60070b336ec",
+        "id": "component_0_needle",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:ring"
+        ],
+        "asset_ref": "asset:mimicgen/Threading/ring@3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005:record-640cf78cc4ee83ce",
+        "id": "component_0_ring",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:needle"
+        ],
+        "asset_ref": "asset:mimicgen/Threading/needle@7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f:record-8d56b60070b336ec",
+        "id": "component_1_needle",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:ring"
+        ],
+        "asset_ref": "asset:mimicgen/Threading/ring@3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005:record-640cf78cc4ee83ce",
+        "id": "component_1_ring",
+        "role": "target"
+      }
+    ],
+    "example_only": false,
+    "family": "F07",
+    "gap_id": "checker-fixture:F07",
+    "goal": {
+      "checker_profile": "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a",
+      "conditions": [
+        {
+          "id": "component_0_threaded",
+          "predicate": "threaded",
+          "profile_ref": "goal:source_record/6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4:binding-fd09875013e0057b",
+          "subject": "component_0_needle",
+          "target": "component_0_ring"
+        },
+        {
+          "id": "component_1_threaded",
+          "predicate": "threaded",
+          "profile_ref": "goal:source_record/6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4:binding-2520c97d52959cce",
+          "subject": "component_1_needle",
+          "target": "component_1_ring"
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Manual native source rigid component_0_needle threading through its actual component_0_ring aperture. Manual native source rigid component_1_needle threading through its actual component_1_ring aperture.",
+    "learning_intent": {
+      "condition_delta": "Original Needle/RingTripod geometry and two-face crossing relation.",
+      "evidence_refs": [],
+      "observable_evidence": "Actual positive and adverse native two-face/axis/radial cases only.",
+      "question": "Manual original-source rigid-threading checker acceptance, not an LLM proposal.",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Artificial source-object checker fixture, not complete source environment or manipulation reachability."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_0_needle"
+            ],
+            "role": "needle"
+          },
+          {
+            "entities": [
+              "component_0_ring"
+            ],
+            "role": "ring"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+        ],
+        "structure_id": "structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236:composable-v1:binding-8bc9d6739d214977"
+      },
+      {
+        "changes": [
+          "Artificial source-object checker fixture, not complete source environment or manipulation reachability."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_1_needle"
+            ],
+            "role": "needle"
+          },
+          {
+            "entities": [
+              "component_1_ring"
+            ],
+            "role": "ring"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+        ],
+        "structure_id": "structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236:composable-v1:binding-d2c420bc7dea27cb"
+      }
+    ],
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "scene": {
+      "layout_intent": "Original rigid source needle and ready ring tripod in a deterministic tabletop checker fixture; physical qualification remains pending.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "component_0_needle",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_0_ring",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_needle",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_ring",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "common-f07-composition-v1",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "component_0_needle",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.15,
+        -0.35,
+        0.95
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_0_ring",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.15,
+        -0.2,
+        1.0027120843125992
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_1_needle",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.15,
+        0.05000000000000002,
+        0.95
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_1_ring",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.15,
+        0.2,
+        1.0027120843125992
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/0",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/1",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/2",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/3",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+}

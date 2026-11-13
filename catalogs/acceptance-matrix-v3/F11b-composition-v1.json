@@ -1,0 +1,263 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:task-zoo/source-lever@0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913:record-81b0caeb10861ed1",
+      "entity": "component_0_device",
+      "manifest_id": "manifest:source_record/81b0caeb10861ed19746bf0e2926b754f6ac1e7033b160726c5cf18e735a6644"
+    },
+    {
+      "asset_ref": "asset:task-zoo/source-lever@0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913:record-81b0caeb10861ed1",
+      "entity": "component_1_device",
+      "manifest_id": "manifest:source_record/81b0caeb10861ed19746bf0e2926b754f6ac1e7033b160726c5cf18e735a6644"
+    }
+  ],
+  "checker_profile": "checker:source_record/3a1d213c444d6e6ed0440b211dac44820971a9c8e61b9d0490ff758b33d0b10e",
+  "definition": {
+    "composition": {
+      "dependencies": [],
+      "schema_version": "task_composition_v1",
+      "stages": [
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_0_source_state"
+          ],
+          "family": "F11b",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_0_device"
+              ],
+              "role": "device"
+            }
+          ],
+          "source_operation_id": "source_operation_0",
+          "source_structure_id": "structure:source_record/215c271ac7669fb0ed55f9aa825bd8f84799075cf40c94965506ac74db97e021:composable-v1:binding-8352af6c1ca4c7a0",
+          "stage_id": "component_0_stage_source_operation_0"
+        },
+        {
+          "change_reason": "Instantiate this actual source operation with explicit named entities for acceptance variation.",
+          "condition_ids": [
+            "component_1_source_state"
+          ],
+          "family": "F11b",
+          "role_bindings": [
+            {
+              "entities": [
+                "component_1_device"
+              ],
+              "role": "device"
+            }
+          ],
+          "source_operation_id": "source_operation_0",
+          "source_structure_id": "structure:source_record/215c271ac7669fb0ed55f9aa825bd8f84799075cf40c94965506ac74db97e021:composable-v1:binding-566b90f238bfc80d",
+          "stage_id": "component_1_stage_source_operation_0"
+        }
+      ]
+    },
+    "entities": [
+      {
+        "affordance_refs": [
+          "source:pivot_lever"
+        ],
+        "asset_ref": "asset:task-zoo/source-lever@0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913:record-81b0caeb10861ed1",
+        "id": "component_0_device",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:pivot_lever"
+        ],
+        "asset_ref": "asset:task-zoo/source-lever@0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913:record-81b0caeb10861ed1",
+        "id": "component_1_device",
+        "role": "target"
+      }
+    ],
+    "example_only": false,
+    "family": "F11b",
+    "gap_id": "checker-fixture:F11b",
+    "goal": {
+      "checker_profile": "checker:source_record/3a1d213c444d6e6ed0440b211dac44820971a9c8e61b9d0490ff758b33d0b10e",
+      "conditions": [
+        {
+          "id": "component_0_source_state",
+          "predicate": "joint_in_state",
+          "profile_ref": "goal:source_record/7d5469b4d05c84d6933bf97fe14f546d5f14b7b0ee9e43afc66588a4abe7a104:binding-4acbcc6c00a8b24a",
+          "subject": "component_0_device",
+          "target": null
+        },
+        {
+          "id": "component_1_source_state",
+          "predicate": "joint_in_state",
+          "profile_ref": "goal:source_record/7d5469b4d05c84d6933bf97fe14f546d5f14b7b0ee9e43afc66588a4abe7a104:binding-b707895190f157f7",
+          "subject": "component_1_device",
+          "target": null
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Checker acceptance fixture for pivot_lever; no manipulation or qualification claim. Checker acceptance fixture for pivot_lever; no manipulation or qualification claim.",
+    "learning_intent": {
+      "condition_delta": "Source-backed scalar state installation only.",
+      "evidence_refs": [],
+      "observable_evidence": "One positive and three adverse native named-qpos cases.",
+      "question": "Manual native checker acceptance, not a model proposal.",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Manual checker acceptance fixture; source scalar geometry and limits retained."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_0_device"
+            ],
+            "role": "device"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ],
+        "structure_id": "structure:source_record/215c271ac7669fb0ed55f9aa825bd8f84799075cf40c94965506ac74db97e021:composable-v1:binding-8352af6c1ca4c7a0"
+      },
+      {
+        "changes": [
+          "Manual checker acceptance fixture; source scalar geometry and limits retained."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "component_1_device"
+            ],
+            "role": "device"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ],
+        "structure_id": "structure:source_record/215c271ac7669fb0ed55f9aa825bd8f84799075cf40c94965506ac74db97e021:composable-v1:binding-566b90f238bfc80d"
+      }
+    ],
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "scene": {
+      "layout_intent": "Place the single source cube on workspace.table in the proposed generic initialization domain for a single fixed Panda robot with one gripper.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "component_0_device",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "component_1_device",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "common-f11b-composition-v1",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "component_0_device",
+      "joints": [
+        {
+          "distribution": "constant",
+          "joint_ref": "component_0_device_hinge",
+          "range_rad_or_m": [
+            -0.3,
+            -0.3
+          ]
+        }
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.1,
+        -0.2,
+        0.9
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "component_1_device",
+      "joints": [
+        {
+          "distribution": "constant",
+          "joint_ref": "component_1_device_hinge",
+          "range_rad_or_m": [
+            -0.3,
+            -0.3
+          ]
+        }
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.1,
+        0.2,
+        0.9
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/0",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/1",
+      "kind": "hard_profile",
+      "source_ref": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/0/joints",
+      "kind": "hard_profile",
+      "source_ref": "physical:source_record/710c9d4094e7b0bf5566874f31a15978910ca40ce13aa2fdf678236a4c1e905f"
+    },
+    {
+      "explanation": "Actual source geometry/protocol domain; acceptance variation, not qualification.",
+      "json_pointer": "/initialization_parameters/1/joints",
+      "kind": "hard_profile",
+      "source_ref": "physical:source_record/710c9d4094e7b0bf5566874f31a15978910ca40ce13aa2fdf678236a4c1e905f"
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+}

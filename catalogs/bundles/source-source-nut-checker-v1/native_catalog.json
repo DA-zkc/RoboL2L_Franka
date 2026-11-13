@@ -1,0 +1,450 @@
+{
+  "assets": {
+    "manifest:source_record/89b2152a6c5b225d415bb9aa0690c3f7ccb19c8f9a393581dcdd2d6ec9b1a67c": {
+      "adapter_modifications": [],
+      "asset_ref": "asset:robosuite/NutAssembly/square@d6113c933673f04427613d4f14ffc5f74d3fe112a85fe99d9b09434399d3b93f:record-89b2152a6c5b225d",
+      "calibration_status": "pending",
+      "category": "tg_nut_square_ngbbdmjddghd",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_bore": {
+        "aperture_center_m": [
+          0,
+          0,
+          0
+        ],
+        "aperture_half_extents_m": [
+          0.022749999999999992,
+          0.022750000000000006
+        ],
+        "aperture_half_thickness_m": 0.01,
+        "aperture_role": "subject",
+        "aperture_rotation": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "aperture_shape": "rectangular",
+        "source": "actual_source_collision_wall_boxes_and_source_center_site_not_whole_asset_AABB",
+        "wall_geoms": [
+          "{entity}_g0",
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3"
+        ],
+        "wall_measurements": [
+          {
+            "center_m": [
+              -0.033249999999999995,
+              5.421010862427522e-19,
+              0
+            ],
+            "name": "SquareNut_g0",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "size_m": [
+              0.0105,
+              0.04375,
+              0.01
+            ]
+          },
+          {
+            "center_m": [
+              2.168404344971009e-19,
+              0.03325000000000001,
+              0
+            ],
+            "name": "SquareNut_g1",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "size_m": [
+              0.03125,
+              0.0105,
+              0.01
+            ]
+          },
+          {
+            "center_m": [
+              -2.168404344971009e-19,
+              -0.03325000000000001,
+              0
+            ],
+            "name": "SquareNut_g2",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "size_m": [
+              0.03125,
+              0.0105,
+              0.01
+            ]
+          },
+          {
+            "center_m": [
+              0.033249999999999995,
+              -5.421010862427522e-19,
+              0
+            ],
+            "name": "SquareNut_g3",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "size_m": [
+              0.0105,
+              0.04375,
+              0.01
+            ]
+          }
+        ]
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g0",
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_handle_site",
+          "{entity}_center_site",
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "native_parts": {
+        "center_site": {
+          "kind": "site",
+          "name": "{entity}_center_site"
+        },
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "handle_site": {
+          "kind": "site",
+          "name": "{entity}_handle_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        }
+      },
+      "pending_calibration_reason": "Artificial source nut/peg checker witness only, no Oracle or qualification.",
+      "physical_content_sha256": "687845e5cd6f31b273949ed38e20b500547aad2dbe823bda69f5c585c3ff42a0",
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/model.xml",
+        "sha256": "d6113c933673f04427613d4f14ffc5f74d3fe112a85fe99d9b09434399d3b93f"
+      },
+      "realized_source_sha256": "3225b80405ce52f0ae67fc253e6972aaeeab64e31877363076ff6dd80e4d0bb0",
+      "runtime_compatibility_evidence": "Original NutAssembly source scene constructed and source primitive object exported/reloaded; generated insertion scene and qualification pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/source-definition.py",
+        "sha256": "0a51f16aeb26a2e2b3acb4f955faf3552316e02b8b8b89f7c891b2ca3e365b1c"
+      },
+      "source_factory": "robosuite.models.objects.xml_objects.SquareNutObject",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/assets/4fb4ab982b0fa56f0b25193db12912aefed4d50c542432302efb6e4f6947fa7e.png": "246007818045b92276631294bb61d797806f2381d7044e98b6e3c4465f8e085c",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/square/model.xml": "d6113c933673f04427613d4f14ffc5f74d3fe112a85fe99d9b09434399d3b93f"
+      },
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "ASPIRE_fa00f0ef2bc1d91d594b9aa502c22133c9f538f7_cap_harness_Pose_m",
+      "units": "m_kg_s"
+    },
+    "manifest:source_record/67342582e6f50f774a4c60405408259e264b48558201e7ebea1b9263aadaba88": {
+      "adapter_modifications": [],
+      "asset_ref": "asset:robosuite/NutAssembly/peg1@65d5bfbd56da22706c83368f90a11febe251756c214eb37021c500948ff70c7b:record-67342582e6f50f77",
+      "calibration_status": "pending",
+      "category": "tg_nut_peg_one_gfnflplnfgnk",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_geometry": {
+        "frame": "source_root_body",
+        "lower_m": [
+          -0.016,
+          -0.016,
+          -0.1
+        ],
+        "original_world_position": [
+          0.23,
+          0.1,
+          0.85
+        ],
+        "original_world_quaternion": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "source": "actual_source_PegsArena_native_geometry",
+        "upper_m": [
+          0.016,
+          0.016,
+          0.1
+        ]
+      },
+      "native_binding": {
+        "body": "{entity}_peg1",
+        "geoms": [
+          "{entity}_g0"
+        ],
+        "joints": [],
+        "sites": []
+      },
+      "native_kind": "fixture",
+      "native_parts": {
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_peg1"
+        }
+      },
+      "pending_calibration_reason": "Artificial source nut/peg checker witness only, no Oracle or qualification.",
+      "physical_content_sha256": "29d64705f992473a9da5367500526b652de7c34a03952ea5a65da8914086db29",
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/model.xml",
+        "sha256": "65d5bfbd56da22706c83368f90a11febe251756c214eb37021c500948ff70c7b"
+      },
+      "realized_source_sha256": "c6d4d54593958ac1e8f28cec2630a161049fe29f9e84380e42eaf5db83295ad3",
+      "runtime_compatibility_evidence": "Original NutAssembly source scene constructed and source primitive object exported/reloaded; generated insertion scene and qualification pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/source-definition.py",
+        "sha256": "5e6c3b3380332249908d7907bc4c1102c0bf14076248c8244d03314f6b2e2078"
+      },
+      "source_factory": "types.SimpleNamespace",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/assets/4fb4ab982b0fa56f0b25193db12912aefed4d50c542432302efb6e4f6947fa7e.png": "246007818045b92276631294bb61d797806f2381d7044e98b6e3c4465f8e085c",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2/peg1/model.xml": "65d5bfbd56da22706c83368f90a11febe251756c214eb37021c500948ff70c7b"
+      },
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "ASPIRE_fa00f0ef2bc1d91d594b9aa502c22133c9f538f7_cap_harness_Pose_m",
+      "units": "m_kg_s"
+    }
+  },
+  "structures": {
+    "structure:source_record/eacec8010f4abc61fd00e73776d2991947f48eaef96bf9096f6d1c882c70c3a2": {
+      "family": "F06",
+      "roles": [
+        "nut",
+        "peg"
+      ],
+      "predicates": [
+        "inserted"
+      ],
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "max_conditions": 1,
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "source_operation_0",
+            "family": "F06",
+            "roles": [
+              "nut",
+              "peg"
+            ],
+            "completion_condition_ids": [
+              "inserted"
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "enabled": false,
+      "reason": "Actual calibration evidence and full family Oracle pending"
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "checker:source_record/731d5c27ee873d437a5285a0ded98d4902b2344039afca40d745dd9e8bd143b1": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "calibration_status": "pending"
+    },
+    "goal:source_record/e95a607dcbb74ddda692e60303d744588708c28d174027f122313291f3fd416d": {
+      "aperture_center_m": [
+        0,
+        0,
+        0
+      ],
+      "aperture_half_extents_m": [
+        0.022749999999999992,
+        0.022750000000000006
+      ],
+      "aperture_half_thickness_m": 0.01,
+      "aperture_role": "subject",
+      "aperture_rotation": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "aperture_shape": "rectangular",
+      "wall_geoms": [
+        "nut_g0",
+        "nut_g1",
+        "nut_g2",
+        "nut_g3"
+      ],
+      "shaft_geom": "peg_g0",
+      "shaft_axis": 2,
+      "min_axis_alignment": 0.98,
+      "min_through_m": 0.002,
+      "clearance_margin_m": 0.001,
+      "geometry_tolerance_m": 1e-08,
+      "max_pair_penetration_m": 0.001,
+      "require_released": true,
+      "seat_support_geom": "table_collision",
+      "seat_tolerance_m": 0.002,
+      "seat_support_margin_m": 0.0,
+      "seat_min_up_dot": 0.99,
+      "stable_duration_s": 0.2,
+      "max_linear_speed_m_s": 0.01,
+      "max_angular_speed_rad_s": 0.02,
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "geometry_refs": [
+        "sha256:d6113c933673f04427613d4f14ffc5f74d3fe112a85fe99d9b09434399d3b93f"
+      ],
+      "calibration_status": "pending",
+      "scope": "manual_checker_fixture_constants_not_enabled_calibration"
+    }
+  },
+  "runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "asset_roots": [
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nutassembly-v2"
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+      "entity": "object",
+      "manifest_id": "manifest:native/alphabet_soup"
+    },
+    {
+      "asset_ref": "asset:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+      "entity": "container",
+      "manifest_id": "manifest:native/basket"
+    }
+  ],
+  "checker_profile": "checker:native/f03_released_candidate_v1",
+  "definition": {
+    "entities": [
+      {
+        "affordance_refs": [
+          "graspable"
+        ],
+        "asset_ref": "asset:native/alphabet_soup@09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+        "id": "object",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "open_interior"
+        ],
+        "asset_ref": "asset:native/basket@9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+        "id": "container",
+        "role": "container"
+      }
+    ],
+    "example_only": false,
+    "family": "F03",
+    "gap_id": "native_experiment:F03",
+    "goal": {
+      "checker_profile": "checker:native/f03_released_candidate_v1",
+      "conditions": [
+        {
+          "id": "placed",
+          "predicate": "inside_released",
+          "profile_ref": "goal:native/f03_released_candidate_v1",
+          "subject": "object",
+          "target": "container.contain_region"
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [
+        "object_xy",
+        "object_yaw"
+      ],
+      "profile_ref": "init:small_pose_v1",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present",
+        "container_ready"
+      ]
+    },
+    "instruction": "Grasp the original alphabet_soup and place it fully inside the original basket and release it.",
+    "learning_intent": {
+      "condition_delta": "Propose calibration variation in object_xy and object_yaw while preserving the source Lift grasp/lift/hold core.",
+      "evidence_refs": [],
+      "observable_evidence": "A future evaluation would observe whether lifted_held is satisfied at termination. This is an untested syntactic candidate; example_only false does not establish environment qualification, training, or prior Player/AC experience.",
+      "question": "Untested calibration: can the single fixed Panda gripper grasp, lift, and hold the object under the supplied symbolic profiles?",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Preserve the source goal pair and native part; instantiate a new isolated tabletop candidate with only the two core source objects. Source background clutter is not claimed to be reproduced."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "object"
+            ],
+            "role": "object"
+          },
+          {
+            "entities": [
+              "container"
+            ],
+            "role": "container"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "structure_id": "structure:native/f03_source_pair_v1"
+      }
+    ],
+    "runtime_profile": "runtime:fixed_panda_v1",
+    "scene": {
+      "layout_intent": "New candidate tabletop layout from measured source collision bottoms; each object initially supported and goal false.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "object",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "container",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:tabletop_v1"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "native_candidate_f03_source_pair_v1",
+    "verification_profile": "verify:F03_candidate_v1"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "object",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        -0.12,
+        0.9353779100907935
+      ],
+      "position_radius_m": 0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "entity": "container",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.1,
+        0.15,
+        0.8962870397413512
+      ],
+      "position_radius_m": 0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0,
+      "rpy_rad": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Manual checker/Oracle acceptance candidate from exact source OBB collision bottoms and previously measured same tabletop plane; zero variation for first actual native diagnostic, not a formal LLM proposal or qualified domain.",
+      "json_pointer": "/initialization_parameters",
+      "kind": "hard_profile",
+      "source_ref": "init:small_pose_v1"
+    }
+  ],
+  "runtime_profile": "runtime:fixed_panda_v1",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verify:F03_candidate_v1"
+}

@@ -1,0 +1,236 @@
+{
+  "asset_roots": [
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1"
+  ],
+  "assets": {
+    "manifest:source_record/4d24ff93fb864a4717bdcdfba0175d615cafc11d8e215a29d08ce7694c145a16": {
+      "adapter_modifications": [],
+      "asset_ref": "asset:robosuite/Stack/cubeA@cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808:record-4d24ff93fb864a47",
+      "calibration_status": "pending",
+      "category": "tg_stack_cube_a_mlemnmemilon",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_geometry": {
+        "body_inertia_kg_m2": [
+          1.706666666666667e-05,
+          1.706666666666667e-05,
+          1.706666666666667e-05
+        ],
+        "body_mass_kg": 0.06400000000000002,
+        "collision_geoms": [
+          {
+            "name": "cubeA_g0",
+            "size": [
+              0.02,
+              0.02,
+              0.02
+            ],
+            "type": 6
+          }
+        ],
+        "frame": "source_object_root_body",
+        "lower_m": [
+          -0.019999999999999997,
+          -0.019999999999999997,
+          -0.02
+        ],
+        "scope": "compiled_collision_bounds_not_grasp_or_cavity_proof",
+        "size_m": [
+          0.039999999999999994,
+          0.039999999999999994,
+          0.04
+        ],
+        "source": "actual_original_Stack_MjModel_MjData",
+        "upper_m": [
+          0.019999999999999997,
+          0.019999999999999997,
+          0.02
+        ]
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g0"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        }
+      },
+      "pending_calibration_reason": "New family native experiment, no calibrated/qualified profile.",
+      "physical_content_sha256": "843cd9771d67361b1937316d848a1a855e5a40d0b14754e5cd3d1045673c0559",
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/model.xml",
+        "sha256": "cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808"
+      },
+      "realized_source_sha256": "adf14778638e407a3723ebeac7067df6cefb78b46a6f22303961ff509fd398e6",
+      "runtime_compatibility_evidence": "Original Stack environment constructed and realized source cube exported/reloaded; generated stack goal, native source fidelity and calibration pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/source-definition.py",
+        "sha256": "1c352afe445f2d1b0545977396535d0210c7ad05e6b637364e83de3508ea90c1"
+      },
+      "source_factory": "robosuite.models.objects.primitive.box.BoxObject",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/assets/12d79079cd3a7c7eca35fab7c6afdddefc10d2967a772082ec4d1a72cf62c784.png": "d42411e594d6be26c4876ada623b163af6621402462b244d86eaf6e72aca6494",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stack-v1/cubeA/model.xml": "cb4cdc4c8bede3921c22709ed5455892bd5a56ea688249a843a401efcfa3e808"
+      },
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "ASPIRE_fa00f0ef2bc1d91d594b9aa502c22133c9f538f7_cap_harness_Pose_m",
+      "units": "m_kg_s"
+    }
+  },
+  "profiles": {
+    "runtime:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14": {
+      "calibration_status": "pending",
+      "scope": "family_specific_diagnostic_source_geometry_or_fixed_Panda_not_F01_qualification",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ]
+    },
+    "verification:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403": {
+      "calibration_status": "pending",
+      "enabled": false,
+      "scope": "diagnostic_native_experiment_only",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+      ]
+    },
+    "workspace:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14": {
+      "calibration_status": "pending",
+      "scope": "family_specific_diagnostic_source_geometry_or_fixed_Panda_not_F01_qualification",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ]
+    },
+    "initialization:source_record/4e73eebbfc403dd39e36d7ed814c88763da5a50fb1b99ae59eda3c7b79b3ba14": {
+      "calibration_status": "pending",
+      "scope": "family_specific_diagnostic_source_geometry_or_fixed_Panda_not_F01_qualification",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ]
+    },
+    "checker:source_record/730e5b899585e23921cd3e81c91b6cb6428d7ac24639b4088d73d8a81c6dd403": {
+      "calibration_status": "pending",
+      "enabled": false,
+      "scope": "diagnostic_native_experiment_only",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+      ]
+    },
+    "goal:source_record/41e03ded611f04b65d506f0b3a4a8b381232c2669ae50b5257bca5c12a54166e": {
+      "calibration_status": "pending",
+      "process_profile": "checker:source_record/bb7616534e673655ff62955a7e69be1d87bac3f6cad519c016fd3fbf6b4d3240",
+      "public_goal_visibility": "not_supplied_diagnostic_only",
+      "region_provenance": {
+        "kind": "candidate_design",
+        "scope": "new private diagnostic XY target, not original benchmark coordinates"
+      },
+      "region_xy_lower_m": [
+        0.08,
+        -0.06
+      ],
+      "region_xy_upper_m": [
+        0.2,
+        0.06
+      ],
+      "require_released": true,
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+      ],
+      "task_delivery_status": "blocked_until_normal_public_instruction_or_visible_goal_region"
+    },
+    "checker:source_record/bb7616534e673655ff62955a7e69be1d87bac3f6cad519c016fd3fbf6b4d3240": {
+      "calibration_status": "pending",
+      "max_lift_m": 0.005,
+      "min_push_force_n": 0,
+      "observation_cadence": "physics_step",
+      "pusher_geoms": [
+        "gripper0_hand_collision",
+        "gripper0_finger1_collision",
+        "gripper0_finger1_pad_collision",
+        "gripper0_finger2_collision",
+        "gripper0_finger2_pad_collision"
+      ],
+      "scope": "explicit_diagnostic_process_constraint_not_enabled_threshold",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+      ],
+      "support_height_m": 0.9,
+      "type": "native_push_monitor_v1"
+    }
+  },
+  "runtime_lock": {
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "robot": "MountedPanda"
+  },
+  "structures": {
+    "structure:source_record/f5a429bb830687ae80d250515f0c02f6f56a01c8ba5e488a9ee9a2dc02441fea": {
+      "candidate_substitutions": "source Stack cubeA instead of plate; new XY region instead of stove-relative source region; explicit non-grasp process added",
+      "family": "F05",
+      "max_conditions": 1,
+      "predicates": [
+        "pushed_to_region"
+      ],
+      "roles": [
+        "a"
+      ],
+      "source_bddl_sha256": "26f22f8ad39a4b2b344b049115c45661a877fa0b4821fb78246725e7e87d8c0b",
+      "source_benchmark_reference": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl",
+      "source_goal": "On plate_1 main_table_stove_front_region",
+      "source_goal_scope": "source_terminal_only_does_not_prove_pushing_process",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_goal/push_the_plate_to_the_front_of_the_stove.bddl"
+      ],
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "source_operation_0",
+            "family": "F05",
+            "roles": [
+              "a"
+            ],
+            "completion_condition_ids": [
+              "goal_a"
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  }
+}

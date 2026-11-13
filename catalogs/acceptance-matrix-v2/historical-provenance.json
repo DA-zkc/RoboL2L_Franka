@@ -1,0 +1,285 @@
+{
+  "records": {
+    "assets/manifest:native/akita_black_bowl": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:native/alphabet_soup": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:native/basket": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:native/plate": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:public_source_cube": {
+      "calibration_refs": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/receipt.json",
+          "sha256": "14669a8661bce8558408acb6eef939619165837a4ac372f2af964413490ed966"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/calibrations/1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b.json",
+          "sha256": "1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b"
+        }
+      ],
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/287bf13a11b7294c8cdb6b11ad930627e9a94bfe324bfe3a3b49612412a4653e": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/3046f83ab59e533dfdaa4fdc2707a87711b58e9c0fc481f7a1e33069116d46f6": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/37bc1334e5a4592da2875def941e8665d7eca9085c8e622d583187b4d41926e5": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/4d24ff93fb864a4717bdcdfba0175d615cafc11d8e215a29d08ce7694c145a16": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/4d8a093a0cb8907084bae207d5cfaca407fe60be42bd57c57b1ca0e533f1b086": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/51e16e26a95ad5d2ed7a12beccb8204658ae253662b6c8579104f001e078cbdf": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/640cf78cc4ee83cefceb41c5086443bf24eda1599887d0b1e7b3ed2243b348d4": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/67342582e6f50f774a4c60405408259e264b48558201e7ebea1b9263aadaba88": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/685311664fc8fc7b2ba49cdb32c810114751898cd77bbbc7d381bea0955fe167": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/6eff3e4541decb7c6aca1759e4512efd1e57c7a767ebe5eba33292b56aaa080f": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/81b0caeb10861ed19746bf0e2926b754f6ac1e7033b160726c5cf18e735a6644": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/89b2152a6c5b225d415bb9aa0690c3f7ccb19c8f9a393581dcdd2d6ec9b1a67c": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/8d56b60070b336ec1fde3470a26b277d417c2c95b0c746fde44bae59c79cfe1b": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/950022919412f3672d00fc1e51b44ebbbce526f937231fde546e2d43060f922f": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/f5ecfd947265227bc99635fb1a37a0490b2649ec59086bd68d24b59f437bd0cb": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/febc4dbe78f39c75893d4158e392aacfb4963c42f2ae9f55578db88df3eea582": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_record/ff15abaa26df85dc472b4229f4e9c72ced9615cc7fe49dbc7a25bdee5408785c": {
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_scene/072c3ddbf7239553843592b182718df64854967fe71119007caea3f4e1797d7e": {
+      "calibration_refs": [],
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_scene/4c2acebe67b3b3796020a818c883d4afcb635b5d50603e9327293f089922796d": {
+      "calibration_refs": [],
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_scene/5d0a783f0f007c421940e3148a04d0e92d3c1e4e379ebd229771f65d2314eb65": {
+      "calibration_refs": [],
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_scene/9e00e1e25b307d4da4e4feb77d7258e7e4ba57ad2f148617b659f9ec753d6761": {
+      "calibration_refs": [],
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "assets/manifest:source_scene/e7b3970c04c5020fd5917a77a0d5cf5494e2dba6e896f7599ec174664ce211b6": {
+      "calibration_refs": [],
+      "envelope_measurement_parent_model": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+        "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+      }
+    },
+    "profiles/checker:lift_held_v1": {
+      "calibration_refs": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/receipt.json",
+          "sha256": "14669a8661bce8558408acb6eef939619165837a4ac372f2af964413490ed966"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/calibrations/1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b.json",
+          "sha256": "1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b"
+        }
+      ]
+    },
+    "profiles/goal:lift_held_v1": {
+      "calibration_refs": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/receipt.json",
+          "sha256": "14669a8661bce8558408acb6eef939619165837a4ac372f2af964413490ed966"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/calibrations/1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b.json",
+          "sha256": "1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b"
+        }
+      ]
+    },
+    "profiles/runtime:fixed_panda_v1": {
+      "calibration_refs": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/receipt.json",
+          "sha256": "14669a8661bce8558408acb6eef939619165837a4ac372f2af964413490ed966"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/calibrations/1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b.json",
+          "sha256": "1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b"
+        }
+      ]
+    },
+    "profiles/verify:F01_v1": {
+      "calibration_refs": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/receipt.json",
+          "sha256": "14669a8661bce8558408acb6eef939619165837a4ac372f2af964413490ed966"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/calibrations/1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b.json",
+          "sha256": "1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b"
+        }
+      ],
+      "verification_policy": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/profiles/6b01e9251a2675f36f53974134baf6579c8b45f8eb0cc6406f72d3a95a7badaf.json",
+        "sha256": "6b01e9251a2675f36f53974134baf6579c8b45f8eb0cc6406f72d3a95a7badaf"
+      }
+    },
+    "structures/structure:native/f02_source_pair_v1:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:native/f03_source_pair_v1:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:robosuite/Lift": {
+      "calibration_refs": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/receipt.json",
+          "sha256": "14669a8661bce8558408acb6eef939619165837a4ac372f2af964413490ed966"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f01-profile-activation-v1/calibrations/1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b.json",
+          "sha256": "1f2eadf857753e653e6acad6b6ade9e6ba4d7f7e79ce46af74c05fc2367d189b"
+        }
+      ]
+    },
+    "structures/structure:robosuite/Lift:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/215c271ac7669fb0ed55f9aa825bd8f84799075cf40c94965506ac74db97e021:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/7e125f50a2bd417040cf4cc68eedf0d27ee4dd4fca7246e8003bfd098e52e6ca:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/8bee316f90e7638bf8c806729c4a2e95b973f0ec47a338e00adf123ce94b96d5:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/cde9867dee82fa99aeaaad9c8e0cf9dd2651369c63f6108f62e1998f9ff282e7:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/d2e34e40592676e04471c3428389ecfbd8d4b5bf2e45352f7440bb2b7129ea8f:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/db85677ce7fcb208a1559f257b3150cc64746dda96ba4b465d796862c4ab7836:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/eacec8010f4abc61fd00e73776d2991947f48eaef96bf9096f6d1c882c70c3a2:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/f5a429bb830687ae80d250515f0c02f6f56a01c8ba5e488a9ee9a2dc02441fea:composable-v1": {
+      "calibration_refs": []
+    },
+    "structures/structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b:composable-v1": {
+      "calibration_refs": []
+    }
+  },
+  "source_catalog_sha256": "88202517a5eb2266304113a184b406d8396a68f8b1600298d737f4b3cd210eb6"
+}

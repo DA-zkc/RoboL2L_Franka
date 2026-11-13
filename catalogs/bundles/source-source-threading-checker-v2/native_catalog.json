@@ -1,0 +1,467 @@
+{
+  "assets": {
+    "manifest:source_record/8d56b60070b336ec1fde3470a26b277d417c2c95b0c746fde44bae59c79cfe1b": {
+      "adapter_modifications": [],
+      "asset_ref": "asset:mimicgen/Threading/needle@7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f:record-8d56b60070b336ec",
+      "calibration_status": "pending",
+      "category": "tg_threading_needle_hnpoeaggjeaa",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_geometry": {
+        "body_inertia_kg_m2": [
+          9.624035087719297e-06,
+          9.624035087719297e-06,
+          1.726666666666667e-06
+        ],
+        "body_mass_kg": 0.007600000000000001,
+        "bounds": {
+          "frame": "world",
+          "geom_ids": [
+            0,
+            2
+          ],
+          "lower_m": [
+            -0.02,
+            -0.08,
+            -0.02
+          ],
+          "scope": "conservative_collision_bounds_not_cavity_or_grasp_proof",
+          "upper_m": [
+            0.02,
+            0.08,
+            0.02
+          ]
+        },
+        "frame": "source_root_body_at_identity_source_pose"
+      },
+      "measured_source_shaft": {
+        "geom_size_m": [
+          0.005,
+          0.06,
+          0.005
+        ],
+        "shaft_axis": 1,
+        "shaft_geom": "{entity}_needle",
+        "source": "actual_original_NeedleObject_long_box_axis"
+      },
+      "native_binding": {
+        "body": "{entity}_root",
+        "geoms": [
+          "{entity}_needle",
+          "{entity}_handle"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_root"
+        }
+      },
+      "pending_calibration_reason": "Artificial original-source rigid threading checker witness only, not Oracle/calibration qualification.",
+      "physical_content_sha256": "857be8f6533f45b95184b6337e088a30ae323908798721080915e1a360f4d186",
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/model.xml",
+        "sha256": "7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f"
+      },
+      "realized_source_sha256": "6b76e131e6b7c9bd3069e659607db5229c28f0fa4dffd9e8f7f2c7fa93e1d982",
+      "runtime_compatibility_evidence": "Pinned original source class constructed and compiled in source parent context; generated environment and threading calibration pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/source-definition.py",
+        "sha256": "816793277a01a543c1ad01c0ca737b1c63d7edac87016367873e1a66067aaf16"
+      },
+      "source_definition_closure": [
+        {
+          "git_blob_sha1": "f50d9bcbadcae815e6a309c0cc541affa44d1ae5",
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/source-closure/needle.py",
+          "sha256": "816793277a01a543c1ad01c0ca737b1c63d7edac87016367873e1a66067aaf16"
+        },
+        {
+          "git_blob_sha1": "4c8d57391b05426398a43b12d26d3d65e7c5e445",
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/source-closure/ring_tripod.py",
+          "sha256": "18564b6c78be0004c0e3f8c16e1ffb3119d37b3827df7944704e0083e8a62148"
+        }
+      ],
+      "source_factory": "runtime_plugins.tg_generated_env._threading_needle_d890ae421980.NeedleObject",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/assets/412bf10074c34fd053b258e9bb0717785da12a7fd5069b7ab4bd183561303b45.png": "5da8dbf7af06ecd251840aceec25fedcfa98267041cea289b2829c982e008dc3",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/needle/model.xml": "7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f"
+      },
+      "source_refs": [
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s"
+    },
+    "manifest:source_record/640cf78cc4ee83cefceb41c5086443bf24eda1599887d0b1e7b3ed2243b348d4": {
+      "adapter_modifications": [],
+      "asset_ref": "asset:mimicgen/Threading/ring@3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005:record-640cf78cc4ee83ce",
+      "calibration_status": "pending",
+      "category": "tg_threading_ring_dneebeipehpg",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_bore": {
+        "aperture_center_m": [
+          0,
+          6.245004513516506e-18,
+          0.08800000000000005
+        ],
+        "aperture_half_extents_m": [
+          0.008000000000000002,
+          0.007999999999999953
+        ],
+        "aperture_half_thickness_m": 0.005,
+        "aperture_role": "target",
+        "aperture_rotation": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "aperture_shape": "rectangular",
+        "source": "actual_source_perimeter_collision_box_inner_faces_not_outer_AABB",
+        "wall_geoms": [
+          "{entity}_ring_0",
+          "{entity}_ring_1",
+          "{entity}_ring_2",
+          "{entity}_ring_3",
+          "{entity}_ring_4",
+          "{entity}_ring_5",
+          "{entity}_ring_6",
+          "{entity}_ring_7",
+          "{entity}_ring_8",
+          "{entity}_ring_9",
+          "{entity}_ring_10",
+          "{entity}_ring_11",
+          "{entity}_ring_12",
+          "{entity}_ring_13",
+          "{entity}_ring_14",
+          "{entity}_ring_15",
+          "{entity}_ring_16",
+          "{entity}_ring_17",
+          "{entity}_ring_18",
+          "{entity}_ring_19"
+        ]
+      },
+      "measured_source_geometry": {
+        "body_inertia_kg_m2": [
+          3.889536819311495e-05,
+          3.8718265908473996e-05,
+          3.247482688695244e-05
+        ],
+        "body_mass_kg": 0.018091503837897545,
+        "bounds": {
+          "frame": "world",
+          "geom_ids": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22,
+            24,
+            26,
+            28,
+            30,
+            32,
+            34,
+            36,
+            38,
+            40,
+            42,
+            44,
+            46,
+            48,
+            50,
+            52
+          ],
+          "lower_m": [
+            -0.06414213257452939,
+            -0.06414213674408639,
+            -0.10171208431259919
+          ],
+          "scope": "conservative_collision_bounds_not_cavity_or_grasp_proof",
+          "upper_m": [
+            0.06866025403953797,
+            0.06414213646528544,
+            0.1
+          ]
+        },
+        "frame": "source_root_body_at_identity_source_pose"
+      },
+      "native_binding": {
+        "body": "{entity}_root",
+        "geoms": [
+          "{entity}_ring_0",
+          "{entity}_ring_1",
+          "{entity}_ring_2",
+          "{entity}_ring_3",
+          "{entity}_ring_4",
+          "{entity}_ring_5",
+          "{entity}_ring_6",
+          "{entity}_ring_7",
+          "{entity}_ring_8",
+          "{entity}_ring_9",
+          "{entity}_ring_10",
+          "{entity}_ring_11",
+          "{entity}_ring_12",
+          "{entity}_ring_13",
+          "{entity}_ring_14",
+          "{entity}_ring_15",
+          "{entity}_ring_16",
+          "{entity}_ring_17",
+          "{entity}_ring_18",
+          "{entity}_ring_19",
+          "{entity}_tripod_0",
+          "{entity}_tripod_1",
+          "{entity}_tripod_2",
+          "{entity}_post_0",
+          "{entity}_post_1"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_root"
+        }
+      },
+      "pending_calibration_reason": "Artificial original-source rigid threading checker witness only, not Oracle/calibration qualification.",
+      "physical_content_sha256": "97a02156c55808a7a64515eb33d1638a6fe1ee4718b74f3881d2f3aba6e8b132",
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/model.xml",
+        "sha256": "3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005"
+      },
+      "realized_source_sha256": "34457c85a0ab65c54d775e0595204f89b3e4335448467b38a411288fb837cd16",
+      "runtime_compatibility_evidence": "Pinned original source class constructed and compiled in source parent context; generated environment and threading calibration pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/source-definition.py",
+        "sha256": "18564b6c78be0004c0e3f8c16e1ffb3119d37b3827df7944704e0083e8a62148"
+      },
+      "source_definition_closure": [
+        {
+          "git_blob_sha1": "f50d9bcbadcae815e6a309c0cc541affa44d1ae5",
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/source-closure/needle.py",
+          "sha256": "816793277a01a543c1ad01c0ca737b1c63d7edac87016367873e1a66067aaf16"
+        },
+        {
+          "git_blob_sha1": "4c8d57391b05426398a43b12d26d3d65e7c5e445",
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/source-closure/ring_tripod.py",
+          "sha256": "18564b6c78be0004c0e3f8c16e1ffb3119d37b3827df7944704e0083e8a62148"
+        }
+      ],
+      "source_factory": "runtime_plugins.tg_generated_env._threading_ring_tripod_d890ae421980.RingTripodObject",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/assets/4a2411f6b9950752bf20df8e519e8f216b36ffb469a47f58932de616dc6040c0.png": "967be64bdb170d36283bc43c2ae5d525ec88f78bc837dc7d0efc9a28d68caad1",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1/ring/model.xml": "3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005"
+      },
+      "source_refs": [
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s"
+    }
+  },
+  "structures": {
+    "structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236": {
+      "family": "F07",
+      "roles": [
+        "needle",
+        "ring"
+      ],
+      "predicates": [
+        "threaded"
+      ],
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+      ],
+      "max_conditions": 1,
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "source_operation_0",
+            "family": "F07",
+            "roles": [
+              "needle",
+              "ring"
+            ],
+            "completion_condition_ids": [
+              "threaded"
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "enabled": false,
+      "reason": "Actual calibration evidence and full family Oracle pending"
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+      ],
+      "calibration_status": "pending"
+    },
+    "goal:source_record/6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4": {
+      "aperture_center_m": [
+        0,
+        6.245004513516506e-18,
+        0.08800000000000005
+      ],
+      "aperture_half_extents_m": [
+        0.008000000000000002,
+        0.007999999999999953
+      ],
+      "aperture_half_thickness_m": 0.005,
+      "aperture_role": "target",
+      "aperture_rotation": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "aperture_shape": "rectangular",
+      "wall_geoms": [
+        "ring_ring_0",
+        "ring_ring_1",
+        "ring_ring_2",
+        "ring_ring_3",
+        "ring_ring_4",
+        "ring_ring_5",
+        "ring_ring_6",
+        "ring_ring_7",
+        "ring_ring_8",
+        "ring_ring_9",
+        "ring_ring_10",
+        "ring_ring_11",
+        "ring_ring_12",
+        "ring_ring_13",
+        "ring_ring_14",
+        "ring_ring_15",
+        "ring_ring_16",
+        "ring_ring_17",
+        "ring_ring_18",
+        "ring_ring_19"
+      ],
+      "shaft_geom": "needle_needle",
+      "shaft_axis": 1,
+      "min_axis_alignment": 0.98,
+      "min_through_m": 0.002,
+      "clearance_margin_m": 0.001,
+      "geometry_tolerance_m": 1e-08,
+      "max_pair_penetration_m": 0.001,
+      "require_released": false,
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+        "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+      ],
+      "geometry_refs": [
+        "sha256:3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005"
+      ],
+      "calibration_status": "pending",
+      "scope": "manual_checker_fixture_constants_not_enabled_calibration"
+    }
+  },
+  "runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "asset_roots": [
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-v1"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "catalog_source_bundle_v1",
+  "source_directory": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-threading-checker-v2",
+  "source_input_sha256": {
+    "catalog.json": "feab38719ce975dd59fcce82b2985dac74bb9af53dbe5aa202640aaa12968683",
+    "config.json": "dba6a54284fbbe71eee73804dcd3c91ac63877cf07b8a25757aaefe7bbe193d5"
+  },
+  "source_runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "files": {
+    "reference_config.json": "ed84a421414f10e020ac1bf7575720788c781393934a11f6814ff079f9eb4567",
+    "native_catalog.json": "0293af8e11afdd06283e5263e6436dc5b7812ff6c64ab8d6a98e26c4225df2dc",
+    "annotations.json": "3dd9001de4b454afd6bc11ebde17422abbad7d04c5c30a0754a529eeb3f17b16"
+  },
+  "status": "historical_source_records_not_new_calibration",
+  "limitations": [
+    "Parameter domains and complete source-scene provenance remain separate obligations.",
+    "Reference configuration is a historical checker control, not a production generator."
+  ]
+}

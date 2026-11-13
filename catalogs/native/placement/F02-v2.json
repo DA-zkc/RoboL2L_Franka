@@ -1,0 +1,198 @@
+{
+  "asset_roots": [],
+  "assets": {
+    "manifest:native/akita_black_bowl": {
+      "asset_ref": "asset:native/akita_black_bowl@18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+      "category": "akita_black_bowl",
+      "collision_geometry": true,
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21",
+          "{entity}_g22",
+          "{entity}_g23",
+          "{entity}_g24",
+          "{entity}_g25",
+          "{entity}_g26",
+          "{entity}_g27",
+          "{entity}_g28",
+          "{entity}_g29",
+          "{entity}_g30",
+          "{entity}_g31",
+          "{entity}_g32",
+          "{entity}_g33",
+          "{entity}_g34",
+          "{entity}_g35",
+          "{entity}_g36",
+          "{entity}_g37",
+          "{entity}_g38",
+          "{entity}_g39",
+          "{entity}_g40"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        }
+      },
+      "pending_calibration_reason": "Independent new F02/F03 actual native experiment, numeric calibration and production gates pending",
+      "runtime_compatible": true,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/akita_black_bowl.xml": "18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/texture.png": "8a646d98b084b7400dd91beed9c83e10b4a4dca572896b3974356b7937a4bd85",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/visual/akita_black_bowl_vis.msh": "6474d536a740e995c3a2eaeb74c61e14da94131b0b222c250b61b30b13d11229"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/akita_black_bowl.xml",
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/3.3.0/overview.html#modeling",
+      "units": "m_kg_s"
+    },
+    "manifest:native/plate": {
+      "asset_ref": "asset:native/plate@72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+      "category": "plate",
+      "collision_geometry": true,
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        }
+      },
+      "pending_calibration_reason": "Independent new F02/F03 actual native experiment, numeric calibration and production gates pending",
+      "runtime_compatible": true,
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/plate.xml": "72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/texture.png": "6b742142bf0e29a90d76c4b0254a4481e9eff4807eff3ac6c4ac67a5888fb005",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/visual/model_vis.msh": "7d3278b1cefb2ed496094cad18f0c66004ee65ab933122ec8d5efdc78daa96b4"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/plate.xml",
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/3.3.0/overview.html#modeling",
+      "units": "m_kg_s"
+    }
+  },
+  "profiles": {
+    "checker:native/f02_released_candidate_v1": {
+      "calibration_status": "pending",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ]
+    },
+    "goal:native/f02_released_candidate_v1": {
+      "calibration_status": "pending",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ]
+    },
+    "init:native/f02_source_small_pose_v2": {
+      "calibration_status": "pending",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ]
+    },
+    "runtime:native/f02_source_panda_v2": {
+      "calibration_status": "pending",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ]
+    },
+    "verify:F02_candidate_v1": {
+      "calibration_status": "pending",
+      "enabled": false,
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ]
+    },
+    "workspace:native/f02_source_tabletop_v2": {
+      "calibration_status": "pending",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ]
+    }
+  },
+  "runtime_lock": {
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "robot": "MountedPanda"
+  },
+  "structures": {
+    "structure:native/f02_source_pair_v1": {
+      "family": "F02",
+      "max_conditions": 1,
+      "predicates": [
+        "on_released"
+      ],
+      "roles": [
+        "object",
+        "support"
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ]
+    }
+  }
+}

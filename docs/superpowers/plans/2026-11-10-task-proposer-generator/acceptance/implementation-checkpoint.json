@@ -1,0 +1,90 @@
+{
+  "schema_version": "outer_implementation_checkpoint_v1",
+  "baseline_sha": "801abf6493c862b4142816b468e323830834e504",
+  "scope": "partial_implementation_not_complete_system_or_training_acceptance",
+  "G1": {
+    "status": "pass",
+    "tests": 3,
+    "elapsed_s": 91.279,
+    "server_run": "acceptance-g1-v9"
+  },
+  "native_asset_fidelity": {
+    "status": "pass",
+    "checked_fields": 35,
+    "mujoco": "3.3.0",
+    "asset": "LIBERO Milk",
+    "scope": "defined_compiled_fields_only"
+  },
+  "native_physics_fault_tests": {
+    "status": "pass",
+    "tests": 4
+  },
+  "generated_scene_physics": {
+    "status": "measurements_only",
+    "seeds": 20,
+    "profile_enabled": false,
+    "max_penetration_m": 2.5037072612583756e-05,
+    "max_idle_target_drift_m": 0.00010985169815527439
+  },
+  "G2": {
+    "status": "not_complete",
+    "reason": "family_oracles_and_profile_calibration_pending"
+  },
+  "G3": {
+    "status": "not_complete",
+    "reason": "frozen_delivery_and_runner_bridge_pending"
+  },
+  "G4": {
+    "status": "not_run"
+  },
+  "G5": {
+    "status": "not_run"
+  },
+  "training": {
+    "status": "not_started",
+    "new_admissions": 0
+  },
+  "local_regression": {
+    "tests": 345,
+    "skipped": 16,
+    "status": "pass",
+    "scope": "whole_suite_before_connection_close_followup",
+    "log_sha256": "e1eb1b1d7e9bda62440c5807e9728178b1457563160c5f0413b0460db8e69fd4"
+  },
+  "protected_source_files": 48,
+  "protected_changed_files": [],
+  "native_kinematics_fault_tests": {
+    "status": "pass",
+    "tests": 4
+  },
+  "native_panda_kinematics": {
+    "status": "pass",
+    "tests": 1,
+    "elapsed_s": 7.601,
+    "scope": "pose_and_robot_only_sweep_not_task_oracle"
+  },
+  "native_original_loop_bridge": {
+    "status": "pass",
+    "elapsed_s": 1.489,
+    "player_started": false,
+    "scope": "fixture_handoff_only_not_qualified_delivery"
+  },
+  "outer_followup": {
+    "tests": 108,
+    "status": "pass",
+    "log_sha256": "8a79903f83bf73c75f4ff404b16f539f737d3369d271cb42be8fb02f3a45fcfa"
+  },
+  "frozen_native_regression": {
+    "status": "pass",
+    "tests": 14,
+    "elapsed_s": 158.083,
+    "code_sha256": "ae40db6edd64ada7e47f740c26dff31b70cb051cc81a8374894027dcc569d7b4",
+    "server_run": "acceptance-g1-frozen-v1",
+    "scope": "runtime_bridge_and_necessary_checks_not_full_family_oracles"
+  },
+  "frozen_import_origin": {
+    "status": "pass",
+    "tests": 1,
+    "elapsed_s": 1.439
+  }
+}

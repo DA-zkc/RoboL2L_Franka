@@ -1,0 +1,283 @@
+{
+  "schema_version": "seed_manifest_v1",
+  "example_only": true,
+  "task_id": "example-task-F03",
+  "config_hash": "30e300caa282fd2894dd6ce1cdf72abd54dd8e06d09c5fc92aff055662e7cd2e",
+  "candidate_seed_ids": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019,
+    1020
+  ],
+  "passed_seed_ids": [
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019,
+    1020
+  ],
+  "selection_rng_seed": 241110,
+  "selection_method": "uniform_without_replacement",
+  "selected": [
+    {
+      "seed": 1002,
+      "initial_state": {
+        "path": "/__examples_only__/state-1002.json",
+        "sha256": "47efcc1e23ec8b2af4735888a5e8d160e4b7996629903fe9e659853481feec76"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1002.json",
+        "sha256": "4b7f92e1a5b5f66dba4d89161a33ffffbbbb7bcee21a8ee93fe35c5d55cc7ab9"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1002.json",
+        "sha256": "0fb6408308a180ca629213f81b596e22b65f8346ac2b30c430a4c748ae094509"
+      }
+    },
+    {
+      "seed": 1003,
+      "initial_state": {
+        "path": "/__examples_only__/state-1003.json",
+        "sha256": "1f00fd7d4ff8b072b978331e86a9f7741412aaf9894d9eb69c652bec0101f060"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1003.json",
+        "sha256": "f03f5c1aff83d7e1590b4129859ad7d6dfca771e23c0ab1d4411b79636ea3597"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1003.json",
+        "sha256": "2b4f08f5144c57c167f7cf5ad5d1c7bb032d6959665e3e042ae8c245178acc5f"
+      }
+    },
+    {
+      "seed": 1005,
+      "initial_state": {
+        "path": "/__examples_only__/state-1005.json",
+        "sha256": "3762f42bd49bf5a45cf7791e9cc320e9a29cddb2e94cec2720928b53dfc7acd2"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1005.json",
+        "sha256": "8f06db10df15cf7feec6a5c08a967bef6b5a5a0afabe4fc74d3b76f4a4667757"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1005.json",
+        "sha256": "ef8878107c116b78114638e06f45229ebb355cdcd4112ac275823d4be1d8a0a9"
+      }
+    },
+    {
+      "seed": 1006,
+      "initial_state": {
+        "path": "/__examples_only__/state-1006.json",
+        "sha256": "16465eb3bcf8295f55e5a250b97615a46dbe2fb6d6f885aff07cd4a13f88fd3b"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1006.json",
+        "sha256": "3852b4bb35fac74aa55aab9d28f5e7a3886b4ee82103add219495abcbbd6047e"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1006.json",
+        "sha256": "1d989a786f075b4c7b1ce8779211ff8b44a67b42376b9ee4166bf8ba1b0d6895"
+      }
+    },
+    {
+      "seed": 1007,
+      "initial_state": {
+        "path": "/__examples_only__/state-1007.json",
+        "sha256": "9df1f7bcbe07f70ea881e216e68338a873bf2adbadb6b5c35fbab3e8e7763b01"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1007.json",
+        "sha256": "21182f5697f7a95d7d28ea74f1092d66f60f690b182015fb0c5c54d2624d5de9"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1007.json",
+        "sha256": "fbc73c41a22359889b754f87efae1cacd9420af5a4552e9dbdf53ec57fd57250"
+      }
+    },
+    {
+      "seed": 1008,
+      "initial_state": {
+        "path": "/__examples_only__/state-1008.json",
+        "sha256": "09d442d7d5bd11bfa3c139d2e25a80c83baab134e0c1f2c255cc9fe0a5298839"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1008.json",
+        "sha256": "881eb84dd1c2ca025cc0c719c8e2d2143ec7f2d7d5fa17f1bb211ef52fa26d19"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1008.json",
+        "sha256": "cd6e2939306385f5a3d31b0a1be653847d8a8593b984ab3fb8e2ce8663616c9c"
+      }
+    },
+    {
+      "seed": 1009,
+      "initial_state": {
+        "path": "/__examples_only__/state-1009.json",
+        "sha256": "3d35d5ad15111d20525f8f89a2a3b001f4b00b73d508de66f787e5f02fe140d6"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1009.json",
+        "sha256": "33d8724a2abf8bb0ae29a58b7fc63c623a6f88032ec228f0cf07a883eb7e5ee6"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1009.json",
+        "sha256": "f9682b3d0af88e9438c4f1d5f96dc5c4b46e434628450b6514f574a109d39480"
+      }
+    },
+    {
+      "seed": 1010,
+      "initial_state": {
+        "path": "/__examples_only__/state-1010.json",
+        "sha256": "80d5bf6750bf272611b5e64d3472c4efd87a8d0636e486331063e06d18e2fa08"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1010.json",
+        "sha256": "9c93e3b28ad754ffe33ed54b1398a8201ac32b4b7a22169174d5f3757aa8c461"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1010.json",
+        "sha256": "f7fc636a43443606ed312873dec7ea10e803038b65b97117dede60ec54ad6626"
+      }
+    },
+    {
+      "seed": 1013,
+      "initial_state": {
+        "path": "/__examples_only__/state-1013.json",
+        "sha256": "85f223f1cc05d504decaaf9c3e5e0afb879cb37c0f1719bcedf5515b2b063056"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1013.json",
+        "sha256": "f5dca4383dbeee9063b9826ef0f2ca3e45f937967604b4a3861c4349c4b9ad0c"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1013.json",
+        "sha256": "3ace888db28d18728594442b8a4fb558ddba324c80f853b7bf00430b0ec4b1a2"
+      }
+    },
+    {
+      "seed": 1014,
+      "initial_state": {
+        "path": "/__examples_only__/state-1014.json",
+        "sha256": "9dfea54504d27e420213fab423eb21224e25b66f1850fb898ea1b3d74a11a470"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1014.json",
+        "sha256": "87682c3d2c200cbac19074903833e1737c74833df15f9ec29ef06d98c78f2c22"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1014.json",
+        "sha256": "0c0335325244276322afa8ab2a908da4cfda5fbf8c3656ec6275378443fb39d0"
+      }
+    },
+    {
+      "seed": 1015,
+      "initial_state": {
+        "path": "/__examples_only__/state-1015.json",
+        "sha256": "2156315d862e77854c7bea62d96091f04440cdbd03caf5c16394d7a8dbd6d407"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1015.json",
+        "sha256": "1fe4e1564176cf1abc46dbd13d0ae4b7fd6a8395f125f28cd257686237509c9e"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1015.json",
+        "sha256": "e5a57ff0a1238d7871a7b8837c90a1ed054e4a88df2b489cf4252d186d23e2ac"
+      }
+    },
+    {
+      "seed": 1016,
+      "initial_state": {
+        "path": "/__examples_only__/state-1016.json",
+        "sha256": "46b2f7df06afc95899efae0a87f341c042d29a931f1c09dd6873c9101f7741ce"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1016.json",
+        "sha256": "f3bc98052ff31239655133cbe08028c9bb977e0f6f144b6db93b74b034988861"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1016.json",
+        "sha256": "a635cde79d9430d4cc585b82556625fc00bb34593158bb5097cdd96a0dbc1975"
+      }
+    },
+    {
+      "seed": 1018,
+      "initial_state": {
+        "path": "/__examples_only__/state-1018.json",
+        "sha256": "70d3d731c6626c00fa2dbc8d5856cdb31348b7b347b5e8c20e23e7a375d46979"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1018.json",
+        "sha256": "2e00630c7d780b2974be80b4013254d9f109354f27d660c05051dd39977fc22b"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1018.json",
+        "sha256": "367eb7691d123ddf9ca1203f922745e6dccd0c8fc2199c9836e8b799116fe1f2"
+      }
+    },
+    {
+      "seed": 1019,
+      "initial_state": {
+        "path": "/__examples_only__/state-1019.json",
+        "sha256": "efbcd7c8f97c776cde0dec98f79d93c07b8e5e543054ccf3974a873388b99d26"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1019.json",
+        "sha256": "3157c29087a7e1b264c91aca096932bb9517905ce01e72f4c64abbab6853c90a"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1019.json",
+        "sha256": "5e1e45ae06a834e9ab2a7d15802b83205f6d57ccc0f527048974564cc24eecc4"
+      }
+    },
+    {
+      "seed": 1020,
+      "initial_state": {
+        "path": "/__examples_only__/state-1020.json",
+        "sha256": "28b0fdee77e4bec9b22688934fe136b386409344fd921bba7fa51725ed0e09ac"
+      },
+      "verification": {
+        "path": "/__examples_only__/verifier-1020.json",
+        "sha256": "58449cf3d1b4a0651956abd87fae3cfccabaf24eea090988935f73827267a5d4"
+      },
+      "reopen": {
+        "path": "/__examples_only__/reopen-1020.json",
+        "sha256": "741a8c2e2556b4211ab505843f09104e7dfee87f0cf5ebe824862da1567338ab"
+      }
+    }
+  ],
+  "registration": {
+    "path": "/__examples_only__/registration.json",
+    "sha256": "5a11a0f12139f98bca1cb147d3b3b7b08ed7b5c52ffd2f5da4dfdf953a7bbca4"
+  },
+  "immutable": true
+}

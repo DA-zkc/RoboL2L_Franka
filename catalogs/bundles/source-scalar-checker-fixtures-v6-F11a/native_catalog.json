@@ -1,0 +1,227 @@
+{
+  "assets": {
+    "manifest:source_record/51e16e26a95ad5d2ed7a12beccb8204658ae253662b6c8579104f001e078cbdf": {
+      "asset_ref": "asset:native/yellow_stove@bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176:record-51e16e26a95ad5d2",
+      "category": "yellow_stove",
+      "collision_geometry": true,
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_base_vis",
+          "{entity}_base",
+          "{entity}_collision_burner",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21",
+          "{entity}_g22"
+        ],
+        "joints": [
+          "{entity}_button"
+        ],
+        "sites": [
+          "{entity}_burner",
+          "{entity}_cook_region",
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "fixture",
+      "pending_calibration_reason": "Manual scalar checker acceptance only; no family physics/Oracle/calibration qualification.",
+      "runtime_compatibility_evidence": "Installed native get_object_fn factory constructed the original XML object; full scene compilation and physics validation remain pending.",
+      "runtime_compatible": true,
+      "source_compiler": {
+        "angle": "radian",
+        "meshdir": "./"
+      },
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove.xml": "bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/button_dark_texture.png": "b580ec34ba56309227e4f797531f87417007b3ca2758d3d2e2b62d9e19377adc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/metal.png": "96198923ff98cf6c70d8b5a508b73c99f947495b35ecaaa988d0215bc3039cc6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_burner/burnerplate.stl": "93526fc3f2585e828c115f0f20d5ff43129ce7dc46c9fcc8216c4015c717bd00",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_knob_base/visual/stove_knob_base_vis.msh": "d65ed847f007e5f3e1a01edb45c63ccb9f881f92479ec516028fb654f4077ddc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_knob_button/visual/stove_knob_button_vis.msh": "b7cff7b5899505d5abcfed347a86fe7ef837203560838b9d9453196a91f8a743"
+      },
+      "source_joint_xml": [
+        {
+          "axis": "0 0 1",
+          "damping": "1",
+          "limited": "true",
+          "name": "native_probe_button",
+          "pos": "0 0 0",
+          "range": "-0.005 2.1",
+          "type": "hinge"
+        }
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "source_rotation": "(0, 0)",
+      "source_rotation_axis": "y",
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove.xml",
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s",
+      "native_parts": {
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        },
+        "burner": {
+          "kind": "site",
+          "name": "{entity}_burner"
+        },
+        "cook_region": {
+          "kind": "site",
+          "name": "{entity}_cook_region"
+        },
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        }
+      },
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "scalar_joints": [
+        {
+          "joint_ref": "{entity}_button",
+          "joint_type": "hinge",
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "limits": [
+            -0.005,
+            2.1
+          ],
+          "mechanism": "rotary_knob",
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+          ],
+          "geometry_refs": [
+            "sha256:bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176#body=button"
+          ]
+        }
+      ]
+    }
+  },
+  "structures": {
+    "structure:source_record/cde9867dee82fa99aeaaad9c8e0cf9dd2651369c63f6108f62e1998f9ff282e7": {
+      "family": "F11a",
+      "roles": [
+        "device"
+      ],
+      "predicates": [
+        "joint_in_state"
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "max_conditions": 1,
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "source_operation_0",
+            "family": "F11a",
+            "roles": [
+              "device"
+            ],
+            "completion_condition_ids": [
+              "source_state"
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "enabled": false,
+      "reason": "Actual calibration evidence and full family Oracle pending"
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "checker:source_record/1dafc3e532d703834ad0b911221f81c301866bacaaf8dc1825591b2a97daeb8d": {
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "scope": "manual_native_scalar_checker_acceptance_only"
+    },
+    "goal:source_record/9d29789151c82899f21cac98d03c63bc065747c0c6f6b21f88a818afcfdaef61": {
+      "joint_ref": "device_button",
+      "joint_type": "hinge",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "limits": [
+        -0.005,
+        2.1
+      ],
+      "mechanism": "rotary_knob",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "geometry_refs": [
+        "sha256:bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176#body=button"
+      ],
+      "target_interval": [
+        0.5,
+        2.1
+      ],
+      "state_label": "on",
+      "require_released": false,
+      "calibration_status": "pending"
+    }
+  },
+  "runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "asset_roots": [
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2",
+    "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets"
+  ]
+}

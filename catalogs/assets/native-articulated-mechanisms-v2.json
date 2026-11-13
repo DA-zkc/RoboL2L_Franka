@@ -1,0 +1,1026 @@
+{
+  "schema_version": "native_mechanism_source_catalog_v2",
+  "records": {
+    "wooden_cabinet": {
+      "family": "F09",
+      "mechanism": "prismatic_drawer",
+      "status": "candidate_only",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/wooden_cabinet.xml"
+      ],
+      "source_xml_sha256": "eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af",
+      "source_compiler": {
+        "angle": "radian",
+        "meshdir": "./"
+      },
+      "scalar_joints": [
+        {
+          "joint_ref": "{entity}_top_level",
+          "joint_type": "slide",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "limits": [
+            -0.16,
+            0.01
+          ],
+          "mechanism": "prismatic_drawer",
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/wooden_cabinet.xml"
+          ],
+          "geometry_refs": [
+            "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af#body=cabinet_top"
+          ],
+          "source_joint_xml": {
+            "name": "top_level",
+            "type": "slide",
+            "pos": "0 0 0",
+            "axis": "0 1 0",
+            "limited": "true",
+            "range": "-0.16 0.01",
+            "damping": "50"
+          },
+          "mechanism_body": "cabinet_top",
+          "source_body_local_pose": {
+            "name": "cabinet_top",
+            "pos": "0 0.0 0"
+          },
+          "source_geometry": [
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "mesh",
+              "mesh": "wooden_cabinet_top_vis",
+              "conaffinity": "0",
+              "contype": "0",
+              "group": "1",
+              "material": "wooden_cabinet_top"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 -0.07524 0.18309",
+              "quat": "0.50000 0.50000 -0.50000 -0.50000",
+              "size": "0.00271 0.03427 0.10934",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 -0.06839 0.18358",
+              "quat": "0.50000 0.50000 0.50000 0.50000",
+              "size": "0.00356 0.03214 0.10679",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 0.09077 0.18358",
+              "quat": "0.50000 0.50000 0.50000 0.50000",
+              "size": "0.00356 0.03214 0.10679",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.10191 0.01105 0.18358",
+              "quat": "0.70711 0.70711 -0.00115 -0.00115",
+              "size": "0.00241 0.03165 0.08148",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.10894 0.01105 0.18358",
+              "quat": "0.70711 0.70711 -0.00115 -0.00115",
+              "size": "0.00241 0.03133 0.08148",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00348 0.01048 0.15514",
+              "quat": "0.70711 0.00000 0.70711 0.00000",
+              "size": "0.00401 0.08095 0.10696",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "mesh",
+              "mesh": "wooden_cabinet_top_handle_vis",
+              "conaffinity": "0",
+              "contype": "0",
+              "group": "1",
+              "material": "wooden_cabinet_top_handle"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.00278 -0.10161 0.18393",
+              "quat": "0.50000 0.50000 -0.50000 -0.50000",
+              "size": "0.00770 0.00817 0.04445",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.02916 -0.08348 0.18393",
+              "quat": "0.70711 0.70711 0.00000 -0.00000",
+              "size": "0.00507 0.00552 0.01057",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.03560 -0.08348 0.18393",
+              "quat": "0.70711 0.70711 0.00000 -0.00000",
+              "size": "0.00507 0.00560 0.01057",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            }
+          ]
+        },
+        {
+          "joint_ref": "{entity}_middle_level",
+          "joint_type": "slide",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "limits": [
+            -0.16,
+            0.01
+          ],
+          "mechanism": "prismatic_drawer",
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/wooden_cabinet.xml"
+          ],
+          "geometry_refs": [
+            "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af#body=cabinet_middle"
+          ],
+          "source_joint_xml": {
+            "name": "middle_level",
+            "type": "slide",
+            "pos": "0 0 0",
+            "axis": "0 1 0",
+            "limited": "true",
+            "range": "-0.16 0.01",
+            "damping": "50"
+          },
+          "mechanism_body": "cabinet_middle",
+          "source_body_local_pose": {
+            "name": "cabinet_middle",
+            "pos": "0 0.0 0"
+          },
+          "source_geometry": [
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "mesh",
+              "mesh": "wooden_cabinet_middle_vis",
+              "conaffinity": "0",
+              "contype": "0",
+              "group": "1",
+              "material": "wooden_cabinet_middle"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 -0.07524 0.11338",
+              "quat": "0.50000 0.50000 -0.50000 -0.50000",
+              "size": "0.00271 0.03427 0.10934",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 0.09077 0.11387",
+              "quat": "0.50000 0.50000 0.50000 0.50000",
+              "size": "0.00356 0.03214 0.10679",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 -0.06839 0.11387",
+              "quat": "0.50000 0.50000 0.50000 0.50000",
+              "size": "0.00356 0.03214 0.10679",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.10894 0.01105 0.11387",
+              "quat": "0.70711 0.70711 -0.00115 -0.00115",
+              "size": "0.00241 0.03133 0.08148",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.10191 0.01105 0.11387",
+              "quat": "0.70711 0.70711 -0.00115 -0.00115",
+              "size": "0.00241 0.03165 0.08148",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00348 0.01048 0.08543",
+              "quat": "0.70711 0.00000 0.70711 0.00000",
+              "size": "0.00401 0.08095 0.10696",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "mesh",
+              "mesh": "wooden_cabinet_middle_handle_vis",
+              "conaffinity": "0",
+              "contype": "0",
+              "group": "1",
+              "material": "wooden_cabinet_middle_handle"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.00278 -0.10161 0.11041",
+              "quat": "0.50000 0.50000 -0.50000 -0.50000",
+              "size": "0.00770 0.00817 0.04445",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.02916 -0.08348 0.11041",
+              "quat": "0.70711 0.70711 0.00000 -0.00000",
+              "size": "0.00507 0.00552 0.01057",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.03560 -0.08348 0.11041",
+              "quat": "0.70711 0.70711 0.00000 -0.00000",
+              "size": "0.00507 0.00560 0.01057",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            }
+          ]
+        },
+        {
+          "joint_ref": "{entity}_bottom_level",
+          "joint_type": "slide",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "limits": [
+            -0.16,
+            0.01
+          ],
+          "mechanism": "prismatic_drawer",
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/wooden_cabinet.xml"
+          ],
+          "geometry_refs": [
+            "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af#body=cabinet_bottom"
+          ],
+          "source_joint_xml": {
+            "name": "bottom_level",
+            "type": "slide",
+            "pos": "0 0 0",
+            "axis": "0 1 0",
+            "limited": "true",
+            "range": "-0.16 0.01",
+            "damping": "50"
+          },
+          "mechanism_body": "cabinet_bottom",
+          "source_body_local_pose": {
+            "name": "cabinet_bottom",
+            "pos": "0 0.0 0"
+          },
+          "source_geometry": [
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "mesh",
+              "mesh": "wooden_cabinet_bottom_vis",
+              "conaffinity": "0",
+              "contype": "0",
+              "group": "1",
+              "material": "wooden_cabinet_bottom"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 -0.07524 0.04476",
+              "quat": "0.50000 0.50000 -0.50000 -0.50000",
+              "size": "0.00271 0.03427 0.10934",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 0.09077 0.04525",
+              "quat": "0.50000 0.50000 0.50000 0.50000",
+              "size": "0.00356 0.03214 0.10679",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00334 -0.06839 0.04525",
+              "quat": "0.50000 0.50000 0.50000 0.50000",
+              "size": "0.00356 0.03214 0.10679",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.10894 0.01105 0.04525",
+              "quat": "0.70711 0.70711 -0.00115 -0.00115",
+              "size": "0.00241 0.03133 0.08148",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.10191 0.01105 0.04525",
+              "quat": "0.70711 0.70711 -0.00115 -0.00115",
+              "size": "0.00241 0.03165 0.08148",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00348 0.01048 0.01682",
+              "quat": "0.70711 0.00000 0.70711 0.00000",
+              "size": "0.00401 0.08095 0.10696",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "mesh",
+              "mesh": "wooden_cabinet_bottom_handle_vis",
+              "conaffinity": "0",
+              "contype": "0",
+              "group": "1",
+              "material": "wooden_cabinet_bottom_handle"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.00278 -0.10161 0.04114",
+              "quat": "0.50000 0.50000 -0.50000 -0.50000",
+              "size": "0.00770 0.00817 0.04445",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.02916 -0.08348 0.04114",
+              "quat": "0.70711 0.70711 0.00000 -0.00000",
+              "size": "0.00507 0.00552 0.01057",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.03560 -0.08348 0.04114",
+              "quat": "0.70711 0.70711 0.00000 -0.00000",
+              "size": "0.00507 0.00560 0.01057",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "installed native object registration",
+        "native scalar axis/type/limits comparison",
+        "mechanism handle access/geometry",
+        "native positive+bad cases",
+        "physical/family Oracle",
+        "calibration",
+        "fifteen_seeds"
+      ]
+    },
+    "microwave": {
+      "family": "F10",
+      "mechanism": "hinged_door",
+      "status": "candidate_only",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/microwave.xml"
+      ],
+      "source_xml_sha256": "d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf",
+      "source_compiler": {
+        "inertiafromgeom": "auto",
+        "inertiagrouprange": "4 4",
+        "angle": "radian"
+      },
+      "scalar_joints": [
+        {
+          "joint_ref": "{entity}_microjoint",
+          "joint_type": "hinge",
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "limits": [
+            -2.094,
+            0.0
+          ],
+          "mechanism": "hinged_door",
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/microwave.xml"
+          ],
+          "geometry_refs": [
+            "sha256:d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf#body=microdoorroot"
+          ],
+          "source_joint_xml": {
+            "type": "hinge",
+            "axis": "0 0 1",
+            "limited": "true",
+            "name": "microjoint",
+            "range": "-2.094 0",
+            "damping": "0.5"
+          },
+          "mechanism_body": "microdoorroot",
+          "source_body_local_pose": {
+            "name": "microdoorroot",
+            "pos": "-0.1725 -0.088 0.096"
+          },
+          "source_geometry": [
+            {
+              "class": "microwave",
+              "mesh": "microdoor",
+              "pos": "0.1725 0.088 -0.096"
+            },
+            {
+              "class": "microwave",
+              "material": "micro_window",
+              "mesh": "microwindow",
+              "pos": "0.1725 0.088 -0.096"
+            },
+            {
+              "class": "microwave",
+              "material": "micro_metal",
+              "pos": "0.2375 -0.054 0",
+              "size": "0.01 0.065",
+              "type": "capsule"
+            },
+            {
+              "class": "microwave",
+              "material": "micro_metal",
+              "euler": "1.57 0 0",
+              "pos": "0.2375 -0.0375 0.065",
+              "size": "0.01 0.015",
+              "type": "capsule"
+            },
+            {
+              "class": "microwave",
+              "material": "micro_metal",
+              "euler": "1.57 0 0",
+              "pos": "0.2375 -0.0375 -0.065",
+              "size": "0.01 0.015",
+              "type": "capsule"
+            },
+            {
+              "class": "micro_collision",
+              "pos": "0.2375 -0.054 0",
+              "size": "0.01 0.065",
+              "type": "capsule",
+              "mass": "0.020"
+            },
+            {
+              "class": "micro_collision",
+              "euler": "1.57 0 0",
+              "pos": "0.2375 -0.0375 .065",
+              "size": "0.01 0.015",
+              "type": "capsule",
+              "mass": "0.020"
+            },
+            {
+              "class": "micro_collision",
+              "euler": "1.57 0 0",
+              "pos": "0.2375 -0.0375 -.065",
+              "size": "0.01 0.015",
+              "type": "capsule",
+              "mass": "0.020"
+            },
+            {
+              "class": "micro_collision",
+              "pos": "0.1295 -0.013 0",
+              "size": "0.1295 0.012 0.0925",
+              "type": "box",
+              "mass": "0.20"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "installed native object registration",
+        "native scalar axis/type/limits comparison",
+        "mechanism handle access/geometry",
+        "native positive+bad cases",
+        "physical/family Oracle",
+        "calibration",
+        "fifteen_seeds"
+      ]
+    },
+    "flat_stove": {
+      "family": "F11a",
+      "mechanism": "rotary_knob",
+      "status": "candidate_only",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/flat_stove.xml"
+      ],
+      "source_xml_sha256": "046748f5543cdfc1500d74f8ca60a992ad6633717396a2d4f505eb79aa102cb1",
+      "source_compiler": {
+        "angle": "radian",
+        "meshdir": "./"
+      },
+      "scalar_joints": [
+        {
+          "joint_ref": "{entity}_button",
+          "joint_type": "hinge",
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "limits": [
+            -0.005,
+            2.1
+          ],
+          "mechanism": "rotary_knob",
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/flat_stove.xml"
+          ],
+          "geometry_refs": [
+            "sha256:046748f5543cdfc1500d74f8ca60a992ad6633717396a2d4f505eb79aa102cb1#body=button"
+          ],
+          "source_joint_xml": {
+            "name": "button",
+            "type": "hinge",
+            "pos": "0 0 0",
+            "axis": "0 0 1",
+            "limited": "true",
+            "range": "-0.005 2.1",
+            "damping": "1"
+          },
+          "mechanism_body": "button",
+          "source_body_local_pose": {
+            "name": "button",
+            "pos": "0 0.0 0",
+            "quat": "0.7071068 0 0 0.7071068"
+          },
+          "source_geometry": [
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "mesh",
+              "mesh": "stove_knob_button_vis",
+              "conaffinity": "0",
+              "contype": "0",
+              "group": "1",
+              "rgba": "0.1 0.1 0.1 1.0"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00132 0.00458 0.00657",
+              "quat": "0.00206 -0.70710 0.00206 0.70710",
+              "size": "0.00621 0.03396 0.03396",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00111 -0.03234 0.00657",
+              "quat": "0.49854 0.49854 -0.50145 -0.50145",
+              "size": "0.00296 0.00621 0.02939",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00111 -0.03234 0.00657",
+              "quat": "0.49854 0.49854 -0.50145 -0.50145",
+              "size": "0.00296 0.00621 0.02939",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00108 -0.03650 0.00657",
+              "quat": "0.49855 -0.49855 0.50145 -0.50145",
+              "size": "0.00211 0.00621 0.02497",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00105 -0.04112 0.00657",
+              "quat": "0.49854 0.49854 -0.50145 -0.50145",
+              "size": "0.00211 0.00621 0.01416",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00158 0.04983 0.00657",
+              "quat": "0.49855 0.49855 -0.50145 -0.50145",
+              "size": "0.00211 0.00621 0.01416",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00156 0.04640 0.00657",
+              "quat": "0.50145 0.50145 0.49855 0.49855",
+              "size": "0.00211 0.00621 0.02497",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00154 0.04175 0.00657",
+              "quat": "0.50145 0.50145 0.49854 0.49854",
+              "size": "0.00296 0.00621 0.02939",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.03850 0.00412 0.00657",
+              "quat": "0.70709 0.70709 -0.00429 -0.00429",
+              "size": "0.00296 0.00621 0.02939",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.04314 0.00407 0.00657",
+              "quat": "0.00429 0.00429 0.70709 0.70709",
+              "size": "0.00211 0.00621 0.02497",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.04657 0.00403 0.00657",
+              "quat": "0.70709 0.70709 -0.00431 -0.00431",
+              "size": "0.00211 0.00621 0.01416",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.04392 0.00544 0.00657",
+              "quat": "0.70707 0.70707 -0.00674 -0.00674",
+              "size": "0.00211 0.00621 0.01416",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.04049 0.00537 0.00657",
+              "quat": "0.00673 0.00673 0.70707 0.70707",
+              "size": "0.00211 0.00621 0.02497",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "-0.03585 0.00528 0.00657",
+              "quat": "0.70707 -0.70707 0.00674 -0.00674",
+              "size": "0.00296 0.00621 0.02939",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00139 0.01737 0.02570",
+              "quat": "0.00205 0.00205 0.70710 0.70710",
+              "size": "0.01214 0.02432 0.03454",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00118 -0.02003 0.02439",
+              "quat": "-0.00000 -0.70916 -0.70505 -0.00000",
+              "size": "0.00776 0.01214 0.02048",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00115 -0.02496 0.02505",
+              "quat": "0.00000 -0.70505 0.70916 0.00000",
+              "size": "0.00776 0.01214 0.01739",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            },
+            {
+              "solimp": "0.998 0.998 0.001",
+              "solref": "0.001 1",
+              "density": "100",
+              "friction": "0.95 0.3 0.1",
+              "type": "box",
+              "pos": "0.00108 -0.03643 0.01715",
+              "quat": "0.00000 -0.70505 0.70916 0.00000",
+              "size": "0.00415 0.01214 0.01661",
+              "group": "0",
+              "rgba": "0.8 0.8 0.8 0.3"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "installed native object registration",
+        "native scalar axis/type/limits comparison",
+        "mechanism handle access/geometry",
+        "native positive+bad cases",
+        "physical/family Oracle",
+        "calibration",
+        "fifteen_seeds"
+      ]
+    },
+    "task-zoo-button": {
+      "family": "F11b",
+      "mechanism": "pivot_lever",
+      "status": "candidate_only",
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml"
+      ],
+      "source_xml_sha256": "c9a91f6d2ac9d3a208d371bb9aabf6e12240ee370312e5810930c94f98af6bae",
+      "source_compiler": {},
+      "scalar_joints": [
+        {
+          "joint_ref": "{entity}_hinge",
+          "joint_type": "hinge",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "limits": [
+            -0.3,
+            0.3
+          ],
+          "mechanism": "pivot_lever",
+          "source_refs": [
+            "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml"
+          ],
+          "geometry_refs": [
+            "sha256:c9a91f6d2ac9d3a208d371bb9aabf6e12240ee370312e5810930c94f98af6bae#body=switch"
+          ],
+          "source_joint_xml": {
+            "name": "hinge",
+            "pos": "0 0 0.03",
+            "axis": "1 0 0",
+            "range": "-0.3 0.3",
+            "damping": "0.1",
+            "frictionloss": "0.1",
+            "limited": "true"
+          },
+          "mechanism_body": "switch",
+          "source_body_local_pose": {
+            "name": "switch"
+          },
+          "source_geometry": [
+            {
+              "size": "0.025 0.007 0.025",
+              "pos": "0 0 0.05",
+              "type": "box",
+              "material": "MatMetal",
+              "group": "1",
+              "name": "switch"
+            },
+            {
+              "size": "0.0325 0.0125",
+              "pos": "0 0 0.08",
+              "quat": "0 0 0.701072 0.713091",
+              "type": "cylinder",
+              "material": "MatMetal",
+              "group": "1",
+              "name": "switch_pad"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "installed native object registration",
+        "native scalar axis/type/limits comparison",
+        "mechanism handle access/geometry",
+        "native positive+bad cases",
+        "physical/family Oracle",
+        "calibration",
+        "fifteen_seeds"
+      ],
+      "warnings": [
+        "XML has group1 geoms with default collision masks; inspect actual compiled collision participation, not display group or obj.contact_geoms metadata.",
+        "Own XML has no compiler angle declaration; source parent robosuite angle context must be preserved and compiled limits verified.",
+        "Original Kitchen setup qpos -.4 lies outside XML range [-.3,.3]; do not widen source limits to match this initial value."
+      ]
+    }
+  },
+  "production_enabled": false,
+  "note": "Read-only source XML descriptors, not complete asset manifests or approved task configs. Required handles, units and limits must be checked in actual native model before qualification."
+}

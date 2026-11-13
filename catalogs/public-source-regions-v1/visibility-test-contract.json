@@ -1,0 +1,20 @@
+{
+  "assertions": {
+    "applicable": true,
+    "every_region_visible_in_normal_camera": true,
+    "physical_state_unchanged": true,
+    "status": "pass",
+    "visual_state_restored": true
+  },
+  "condition_ids": [
+    "goal_a"
+  ],
+  "config_ref": {
+    "path": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main/catalogs/public-source-regions-v1/config.json",
+    "sha256": "0bd3d1ff61218f4b036379f8a84c85c6100996b556627ece5ad0538874eadd71"
+  },
+  "entrypoint": "runtime_plugins.tg_generated_env.public_observation.check_public_goal_visibility",
+  "input": "Existing reset NativeContext from common frozen runtime; do not create a family pipeline.",
+  "schema_version": "public_goal_visibility_test_contract_v1",
+  "scope": "Visibility in actual ordinary Player RGB and public instruction; not task success or calibration"
+}

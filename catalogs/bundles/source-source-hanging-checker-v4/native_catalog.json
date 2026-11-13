@@ -1,0 +1,3163 @@
+{
+  "assets": {
+    "manifest:source_record/950022919412f3672d00fc1e51b44ebbbce526f937231fde546e2d43060f922f": {
+      "adapter_modifications": [],
+      "asset_ref": "asset:robosuite/ToolHang/tool@f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454:record-950022919412f367",
+      "calibration_status": "pending",
+      "category": "tg_toolhang_tool_pckmkdfogfjc",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_bore": {
+        "aperture_center_m": [
+          -0.09353284327242097,
+          -3.469446951953614e-18,
+          0
+        ],
+        "aperture_half_thickness_m": 0.0034999999999999996,
+        "aperture_radius_m": 0.00970073509136849,
+        "aperture_role": "subject",
+        "aperture_rotation": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "aperture_shape": "circular",
+        "source": "actual_original_hole_wall_box_faces_not_whole_asset_AABB",
+        "wall_geoms": [
+          "{entity}_hole1_hc_0",
+          "{entity}_hole1_hc_1",
+          "{entity}_hole1_hc_2",
+          "{entity}_hole1_hc_3",
+          "{entity}_hole1_hc_4",
+          "{entity}_hole1_hc_5",
+          "{entity}_hole1_hc_6",
+          "{entity}_hole1_hc_7"
+        ]
+      },
+      "measured_source_geoms": {
+        "{entity}_grip_g0": {
+          "position_m": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            [
+              0,
+              0,
+              1.0000000000000002
+            ],
+            [
+              0,
+              1.0000000000000002,
+              0
+            ],
+            [
+              -1.0000000000000002,
+              0,
+              0
+            ]
+          ],
+          "size": [
+            0.015,
+            0.015,
+            0.04
+          ],
+          "type": 6
+        },
+        "{entity}_handle_g0": {
+          "position_m": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0825,
+            0.00875,
+            0.0016
+          ],
+          "type": 6
+        },
+        "{entity}_hole1_hc_0": {
+          "position_m": [
+            -0.10646715672757898,
+            0,
+            0
+          ],
+          "rotation": [
+            [
+              -1,
+              -1.2246467991473532e-16,
+              0
+            ],
+            [
+              1.2246467991473532e-16,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003233578363789504,
+            0.006696960066389071,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole1_hc_1": {
+          "position_m": [
+            -0.10267878402655564,
+            0.009145940754134635,
+            0
+          ],
+          "rotation": [
+            [
+              -0.7071067811865475,
+              -0.7071067811865477,
+              0
+            ],
+            [
+              0.7071067811865477,
+              -0.7071067811865475,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003233578363789504,
+            0.006696960066389071,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole1_hc_2": {
+          "position_m": [
+            -0.09353284327242098,
+            0.012934313455158025,
+            0
+          ],
+          "rotation": [
+            [
+              2.220446049250313e-16,
+              -1,
+              0
+            ],
+            [
+              1,
+              2.220446049250313e-16,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003233578363789504,
+            0.006696960066389071,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole1_hc_3": {
+          "position_m": [
+            -0.08438690251828634,
+            0.009145940754134635,
+            0
+          ],
+          "rotation": [
+            [
+              0.7071067811865475,
+              -0.7071067811865476,
+              0
+            ],
+            [
+              0.7071067811865476,
+              0.7071067811865475,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003233578363789504,
+            0.006696960066389071,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole1_hc_4": {
+          "position_m": [
+            -0.08059852981726295,
+            0,
+            0
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003233578363789504,
+            0.006696960066389071,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole1_hc_5": {
+          "position_m": [
+            -0.08438690251828634,
+            -0.009145940754134663,
+            0
+          ],
+          "rotation": [
+            [
+              0.7071067811865475,
+              0.7071067811865476,
+              0
+            ],
+            [
+              -0.7071067811865476,
+              0.7071067811865475,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003233578363789504,
+            0.006696960066389071,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole1_hc_6": {
+          "position_m": [
+            -0.09353284327242098,
+            -0.012934313455157997,
+            0
+          ],
+          "rotation": [
+            [
+              2.220446049250313e-16,
+              1,
+              0
+            ],
+            [
+              -1,
+              2.220446049250313e-16,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003233578363789504,
+            0.006696960066389071,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole1_hc_7": {
+          "position_m": [
+            -0.10267878402655564,
+            -0.009145940754134663,
+            0
+          ],
+          "rotation": [
+            [
+              -0.7071067811865475,
+              0.7071067811865477,
+              0
+            ],
+            [
+              -0.7071067811865477,
+              -0.7071067811865475,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003233578363789504,
+            0.006696960066389071,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole2_hc_0": {
+          "position_m": [
+            0.08133210818105248,
+            0,
+            0
+          ],
+          "rotation": [
+            [
+              -1,
+              -1.2246467991473532e-16,
+              0
+            ],
+            [
+              1.2246467991473532e-16,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023096988312782166,
+            0.005740251485476347,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole2_hc_1": {
+          "position_m": [
+            0.08471458380696621,
+            0.008166018530477354,
+            0
+          ],
+          "rotation": [
+            [
+              -0.7071067811865475,
+              -0.7071067811865477,
+              0
+            ],
+            [
+              0.7071067811865477,
+              -0.7071067811865475,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023096988312782166,
+            0.005740251485476347,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole2_hc_2": {
+          "position_m": [
+            0.09288060233744357,
+            0.011548494156391087,
+            0
+          ],
+          "rotation": [
+            [
+              2.220446049250313e-16,
+              -1,
+              0
+            ],
+            [
+              1,
+              2.220446049250313e-16,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023096988312782166,
+            0.005740251485476347,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole2_hc_3": {
+          "position_m": [
+            0.10104662086792092,
+            0.008166018530477354,
+            0
+          ],
+          "rotation": [
+            [
+              0.7071067811865475,
+              -0.7071067811865476,
+              0
+            ],
+            [
+              0.7071067811865476,
+              0.7071067811865475,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023096988312782166,
+            0.005740251485476347,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole2_hc_4": {
+          "position_m": [
+            0.10442909649383465,
+            0,
+            0
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023096988312782166,
+            0.005740251485476347,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole2_hc_5": {
+          "position_m": [
+            0.10104662086792092,
+            -0.008166018530477381,
+            0
+          ],
+          "rotation": [
+            [
+              0.7071067811865475,
+              0.7071067811865476,
+              0
+            ],
+            [
+              -0.7071067811865476,
+              0.7071067811865475,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023096988312782166,
+            0.005740251485476347,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole2_hc_6": {
+          "position_m": [
+            0.09288060233744357,
+            -0.011548494156391087,
+            0
+          ],
+          "rotation": [
+            [
+              2.220446049250313e-16,
+              1,
+              0
+            ],
+            [
+              -1,
+              2.220446049250313e-16,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023096988312782166,
+            0.005740251485476347,
+            0.0034999999999999996
+          ],
+          "type": 6
+        },
+        "{entity}_hole2_hc_7": {
+          "position_m": [
+            0.08471458380696621,
+            -0.008166018530477381,
+            0
+          ],
+          "rotation": [
+            [
+              -0.7071067811865475,
+              0.7071067811865477,
+              0
+            ],
+            [
+              -0.7071067811865477,
+              -0.7071067811865475,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023096988312782166,
+            0.005740251485476347,
+            0.0034999999999999996
+          ],
+          "type": 6
+        }
+      },
+      "measured_source_sites": {
+        "{entity}_default_site": [
+          0,
+          0,
+          0
+        ],
+        "{entity}_grip_default_site": [
+          0,
+          0,
+          0
+        ],
+        "{entity}_handle_default_site": [
+          0,
+          0,
+          0
+        ],
+        "{entity}_hole1_center": [
+          -0.09353284327242098,
+          0,
+          0
+        ],
+        "{entity}_hole1_default_site": [
+          -0.09353284327242098,
+          0,
+          0
+        ],
+        "{entity}_hole2_center": [
+          0.09288060233744357,
+          0,
+          0
+        ],
+        "{entity}_hole2_default_site": [
+          0.09288060233744357,
+          0,
+          0
+        ]
+      },
+      "native_binding": {
+        "body": "{entity}_root",
+        "geoms": [
+          "{entity}_hole1_hc_0",
+          "{entity}_hole1_hc_1",
+          "{entity}_hole1_hc_2",
+          "{entity}_hole1_hc_3",
+          "{entity}_hole1_hc_4",
+          "{entity}_hole1_hc_5",
+          "{entity}_hole1_hc_6",
+          "{entity}_hole1_hc_7",
+          "{entity}_hole2_hc_0",
+          "{entity}_hole2_hc_1",
+          "{entity}_hole2_hc_2",
+          "{entity}_hole2_hc_3",
+          "{entity}_hole2_hc_4",
+          "{entity}_hole2_hc_5",
+          "{entity}_hole2_hc_6",
+          "{entity}_hole2_hc_7",
+          "{entity}_handle_g0",
+          "{entity}_grip_g0"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site",
+          "{entity}_hole1_center",
+          "{entity}_hole1_default_site",
+          "{entity}_hole2_center",
+          "{entity}_hole2_default_site",
+          "{entity}_handle_default_site",
+          "{entity}_grip_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "grip_default_site": {
+          "kind": "site",
+          "name": "{entity}_grip_default_site"
+        },
+        "handle_default_site": {
+          "kind": "site",
+          "name": "{entity}_handle_default_site"
+        },
+        "hole1_center": {
+          "kind": "site",
+          "name": "{entity}_hole1_center"
+        },
+        "hole1_default_site": {
+          "kind": "site",
+          "name": "{entity}_hole1_default_site"
+        },
+        "hole2_center": {
+          "kind": "site",
+          "name": "{entity}_hole2_center"
+        },
+        "hole2_default_site": {
+          "kind": "site",
+          "name": "{entity}_hole2_default_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_root"
+        }
+      },
+      "pending_calibration_reason": "Artificial source-ready fixed support hanging checker; real load/through/stability required, no Oracle/calibration qualification.",
+      "physical_content_sha256": "931337fce124f564e2a9d812504b2b2e27a425aabd9ffb7a2062b8eaa5ada469",
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "preassembled_evidence": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-construction-evidence.json",
+        "sha256": "30b2e8f1c7599c5007e0dac5309cf07f26b1928a12dafd6b1e41a7eca1fb8bf6"
+      },
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/model.xml",
+        "sha256": "f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454"
+      },
+      "realized_source_sha256": "d8afd705db6c6b6e91c032c36ffc5f341f28c109ed488e281daf0756b8aed232",
+      "runtime_compatibility_evidence": "Pinned original factories and arguments constructed on installed SDK, compiled in actual parent context and serialized objects reloaded. Not a complete newer ToolHang environment. Physical source fidelity and family calibration pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/source-definition.py",
+        "sha256": "5382e1e83d7b007006c70975b16f0bf6b10793782f73cbefbb219995c37964e7"
+      },
+      "source_definition_closure": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-generated_objects.py",
+          "sha256": "a80e39a697345423a9f6c783ae71b7d168fc95329d4f223da8b5781a58a0c6bc"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-hollow_cylinder.py",
+          "sha256": "431721ea93408c788377fa128d61b5d368d903dbcf24e920608e9a338762d248"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-cone.py",
+          "sha256": "20899e187f3e104332dcb5e9039cac9cc9452a26fecf997a86abb845e5e86a42"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-hook_frame.py",
+          "sha256": "db712c12fdee35fe897a6f603f90897daac7b3f7e79ab8a5c6c48eae32a03d99"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-stand_with_mount.py",
+          "sha256": "5f4485113a27694f4eadbe88eb9b21eabdda67afbcfb7d8bed3df0f14deecc84"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-ratcheting_wrench.py",
+          "sha256": "5382e1e83d7b007006c70975b16f0bf6b10793782f73cbefbb219995c37964e7"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-tool_hang.py",
+          "sha256": "e9bf145628fd31f34c746ba1d516c270871cfef1d1d440b8e71b8cf099fcf3bc"
+        }
+      ],
+      "source_factory": "runtime_plugins.tg_generated_env._source_source_ratcheting_wrench_5382e1e83d7b_8ff30be27488.RatchetingWrenchObject",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/assets/acfe507e58c453d2820035cef9abd41c48354f8c89171fdaa693ea16e5687a0d.png": "7e22a111d516cc84addde9b2b18353d8a6ec521b9b79ec5e9c169e2d9000d3fe",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/tool/model.xml": "f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454"
+      },
+      "source_native_pose": {
+        "position_m": [
+          -0.15,
+          -0.25,
+          0.915
+        ],
+        "quaternion_wxyz": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s"
+    },
+    "manifest:source_record/287bf13a11b7294c8cdb6b11ad930627e9a94bfe324bfe3a3b49612412a4653e": {
+      "adapter_modifications": [
+        {
+          "kind": "fixed_source_root_base",
+          "removed_root_free_joints": [
+            "frame_joint0"
+          ],
+          "scope": "Explicit ready-fixture variant; source geometry/mass/inertia/scalar joints preserved. Not unchanged source dynamics."
+        }
+      ],
+      "asset_ref": "asset:robosuite/ToolHang/frame@eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62:record-287bf13a11b7294c",
+      "calibration_status": "pending",
+      "category": "tg_toolhang_frame_okohioogmchg",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_geoms": {
+        "{entity}_grip_frame": {
+          "position_m": [
+            0.04375,
+            0,
+            0.05249999999999999
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0127,
+            0.0127,
+            0.03175
+          ],
+          "type": 6
+        },
+        "{entity}_hook_frame": {
+          "position_m": [
+            -0.04375,
+            0,
+            0.09600000000000009
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00375,
+            0.00375,
+            0.006
+          ],
+          "type": 6
+        },
+        "{entity}_horizontal_frame": {
+          "position_m": [
+            0,
+            0,
+            0.08624999999999994
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0475,
+            0.00375,
+            0.00375
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_0": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.13426323529411766
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001,
+            0.001,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_1": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.13388970588235294
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001045,
+            0.001045,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_10": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1305279411764706
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0014500000000000001,
+            0.0014500000000000001,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_11": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.13015441176470588
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001495,
+            0.001495,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_12": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12978088235294116
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0015400000000000001,
+            0.0015400000000000001,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_13": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12940735294117645
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001585,
+            0.001585,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_14": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12903382352941173
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00163,
+            0.00163,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_15": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12866029411764712
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001675,
+            0.001675,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_16": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1282867647058823
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0017200000000000002,
+            0.0017200000000000002,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_17": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1279132352941177
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001765,
+            0.001765,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_18": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12753970588235297
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00181,
+            0.00181,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_19": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12716617647058825
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001855,
+            0.001855,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_2": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.13351617647058822
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00109,
+            0.00109,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_20": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12679264705882354
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0019000000000000002,
+            0.0019000000000000002,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_21": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12641911764705882
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0019450000000000001,
+            0.0019450000000000001,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_22": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1260455882352941
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00199,
+            0.00199,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_23": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1256720588235294
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0020350000000000004,
+            0.0020350000000000004,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_24": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12529852941176478
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0020800000000000003,
+            0.0020800000000000003,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_25": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12492499999999995
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.002125,
+            0.002125,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_26": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12455147058823535
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00217,
+            0.00217,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_27": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12417794117647063
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.002215,
+            0.002215,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_28": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12380441176470591
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00226,
+            0.00226,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_29": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1234308823529412
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.002305,
+            0.002305,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_3": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1331426470588235
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001135,
+            0.001135,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_30": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12305735294117648
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00235,
+            0.00235,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_31": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12268382352941176
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0023950000000000004,
+            0.0023950000000000004,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_32": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12231029411764704
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0024400000000000003,
+            0.0024400000000000003,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_33": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12193676470588233
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0024850000000000002,
+            0.0024850000000000002,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_34": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12156323529411761
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00253,
+            0.00253,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_35": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.121189705882353
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.002575,
+            0.002575,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_36": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12081617647058829
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00262,
+            0.00262,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_37": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12044264705882357
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.002665,
+            0.002665,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_38": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.12006911764705885
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00271,
+            0.00271,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_39": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11969558823529414
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.002755,
+            0.002755,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_4": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1327691176470589
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00118,
+            0.00118,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_40": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11932205882352942
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0028000000000000004,
+            0.0028000000000000004,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_41": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1189485294117647
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0028450000000000003,
+            0.0028450000000000003,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_42": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11857499999999999
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00289,
+            0.00289,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_43": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11820147058823527
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.002935,
+            0.002935,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_44": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11782794117647055
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00298,
+            0.00298,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_45": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11745441176470583
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0030250000000000003,
+            0.0030250000000000003,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_46": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11708088235294123
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0030700000000000002,
+            0.0030700000000000002,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_47": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11670735294117651
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003115,
+            0.003115,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_48": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1163338235294118
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00316,
+            0.00316,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_49": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11596029411764708
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.003205,
+            0.003205,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_5": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.13239558823529407
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001225,
+            0.001225,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_50": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.11558676470588236
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0032500000000000003,
+            0.0032500000000000003,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_6": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.13202205882352946
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00127,
+            0.00127,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_7": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.13164852941176475
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001315,
+            0.001315,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_8": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.13127500000000003
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00136,
+            0.00136,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cone_9": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.1309014705882353
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.001405,
+            0.001405,
+            0.00018676470588235294
+          ],
+          "type": 6
+        },
+        "{entity}_tip_cylinder": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.10270000000000001
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0032500000000000003,
+            0.0127,
+            0
+          ],
+          "type": 5
+        },
+        "{entity}_vertical_frame": {
+          "position_m": [
+            0.04375,
+            0,
+            -0.00374999999999992
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.00375,
+            0.00375,
+            0.08625
+          ],
+          "type": 6
+        }
+      },
+      "measured_source_shaft": {
+        "geom_size_m": [
+          0.0475,
+          0.00375,
+          0.00375
+        ],
+        "geom_type": 6,
+        "shaft_axis": 0,
+        "shaft_geom": "{entity}_horizontal_frame",
+        "source": "actual_original_ToolHang_hook_collider"
+      },
+      "measured_source_sites": {
+        "{entity}_default_site": [
+          0,
+          0,
+          0
+        ],
+        "{entity}_hang_site": [
+          -0.0475,
+          0,
+          0.08624999999999994
+        ],
+        "{entity}_intersection_site": [
+          0.04375,
+          0,
+          0.08624999999999994
+        ],
+        "{entity}_mount_site": [
+          0.04375,
+          0,
+          -0.08999999999999997
+        ],
+        "{entity}_tip_site": [
+          0.04375,
+          0,
+          -0.13444999999999996
+        ]
+      },
+      "native_binding": {
+        "body": "{entity}_root",
+        "geoms": [
+          "{entity}_vertical_frame",
+          "{entity}_horizontal_frame",
+          "{entity}_hook_frame",
+          "{entity}_grip_frame",
+          "{entity}_tip_cylinder",
+          "{entity}_tip_cone_0",
+          "{entity}_tip_cone_1",
+          "{entity}_tip_cone_2",
+          "{entity}_tip_cone_3",
+          "{entity}_tip_cone_4",
+          "{entity}_tip_cone_5",
+          "{entity}_tip_cone_6",
+          "{entity}_tip_cone_7",
+          "{entity}_tip_cone_8",
+          "{entity}_tip_cone_9",
+          "{entity}_tip_cone_10",
+          "{entity}_tip_cone_11",
+          "{entity}_tip_cone_12",
+          "{entity}_tip_cone_13",
+          "{entity}_tip_cone_14",
+          "{entity}_tip_cone_15",
+          "{entity}_tip_cone_16",
+          "{entity}_tip_cone_17",
+          "{entity}_tip_cone_18",
+          "{entity}_tip_cone_19",
+          "{entity}_tip_cone_20",
+          "{entity}_tip_cone_21",
+          "{entity}_tip_cone_22",
+          "{entity}_tip_cone_23",
+          "{entity}_tip_cone_24",
+          "{entity}_tip_cone_25",
+          "{entity}_tip_cone_26",
+          "{entity}_tip_cone_27",
+          "{entity}_tip_cone_28",
+          "{entity}_tip_cone_29",
+          "{entity}_tip_cone_30",
+          "{entity}_tip_cone_31",
+          "{entity}_tip_cone_32",
+          "{entity}_tip_cone_33",
+          "{entity}_tip_cone_34",
+          "{entity}_tip_cone_35",
+          "{entity}_tip_cone_36",
+          "{entity}_tip_cone_37",
+          "{entity}_tip_cone_38",
+          "{entity}_tip_cone_39",
+          "{entity}_tip_cone_40",
+          "{entity}_tip_cone_41",
+          "{entity}_tip_cone_42",
+          "{entity}_tip_cone_43",
+          "{entity}_tip_cone_44",
+          "{entity}_tip_cone_45",
+          "{entity}_tip_cone_46",
+          "{entity}_tip_cone_47",
+          "{entity}_tip_cone_48",
+          "{entity}_tip_cone_49",
+          "{entity}_tip_cone_50"
+        ],
+        "joints": [],
+        "sites": [
+          "{entity}_hang_site",
+          "{entity}_mount_site",
+          "{entity}_intersection_site",
+          "{entity}_tip_site",
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "fixture",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "hang_site": {
+          "kind": "site",
+          "name": "{entity}_hang_site"
+        },
+        "intersection_site": {
+          "kind": "site",
+          "name": "{entity}_intersection_site"
+        },
+        "mount_site": {
+          "kind": "site",
+          "name": "{entity}_mount_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_root"
+        },
+        "tip_site": {
+          "kind": "site",
+          "name": "{entity}_tip_site"
+        }
+      },
+      "pending_calibration_reason": "Artificial source-ready fixed support hanging checker; real load/through/stability required, no Oracle/calibration qualification.",
+      "physical_content_sha256": "97f548cd4dfbd72af154e8311ec9565cc4ba7030ed4994fc8db42547f4da0d6d",
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "preassembled_evidence": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-construction-evidence.json",
+        "sha256": "30b2e8f1c7599c5007e0dac5309cf07f26b1928a12dafd6b1e41a7eca1fb8bf6"
+      },
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/model.xml",
+        "sha256": "eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62"
+      },
+      "realized_source_sha256": "16b4b54d4edd16acafb5ec858ed190f67454d35d487d524d6178833022a1b0b1",
+      "runtime_compatibility_evidence": "Pinned original factories and arguments constructed on installed SDK, compiled in actual parent context and serialized objects reloaded. Not a complete newer ToolHang environment. Physical source fidelity and family calibration pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/source-definition.py",
+        "sha256": "db712c12fdee35fe897a6f603f90897daac7b3f7e79ab8a5c6c48eae32a03d99"
+      },
+      "source_definition_closure": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-generated_objects.py",
+          "sha256": "a80e39a697345423a9f6c783ae71b7d168fc95329d4f223da8b5781a58a0c6bc"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-hollow_cylinder.py",
+          "sha256": "431721ea93408c788377fa128d61b5d368d903dbcf24e920608e9a338762d248"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-cone.py",
+          "sha256": "20899e187f3e104332dcb5e9039cac9cc9452a26fecf997a86abb845e5e86a42"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-hook_frame.py",
+          "sha256": "db712c12fdee35fe897a6f603f90897daac7b3f7e79ab8a5c6c48eae32a03d99"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-stand_with_mount.py",
+          "sha256": "5f4485113a27694f4eadbe88eb9b21eabdda67afbcfb7d8bed3df0f14deecc84"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-ratcheting_wrench.py",
+          "sha256": "5382e1e83d7b007006c70975b16f0bf6b10793782f73cbefbb219995c37964e7"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-tool_hang.py",
+          "sha256": "e9bf145628fd31f34c746ba1d516c270871cfef1d1d440b8e71b8cf099fcf3bc"
+        }
+      ],
+      "source_factory": "runtime_plugins.tg_generated_env._source_source_hook_frame_db712c12fdee_8ff30be27488.HookFrame",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/assets/4fb4ab982b0fa56f0b25193db12912aefed4d50c542432302efb6e4f6947fa7e.png": "246007818045b92276631294bb61d797806f2381d7044e98b6e3c4465f8e085c",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/assets/acfe507e58c453d2820035cef9abd41c48354f8c89171fdaa693ea16e5687a0d.png": "7e22a111d516cc84addde9b2b18353d8a6ec521b9b79ec5e9c169e2d9000d3fe",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/assets/fd634aa3882c9270a773cd6ef439155e20403797d264b13c14ca5117ad03d556.png": "beef464a2aa9143ba6a25a44adcbfd1f1aff16c5969edbf08019b61025388402",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/frame/model.xml": "eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62"
+      },
+      "source_native_pose": {
+        "position_m": [
+          0.05625000000000001,
+          0.045,
+          1.04445
+        ],
+        "quaternion_wxyz": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s"
+    },
+    "manifest:source_record/37bc1334e5a4592da2875def941e8665d7eca9085c8e622d583187b4d41926e5": {
+      "adapter_modifications": [
+        {
+          "kind": "fixed_source_root_base",
+          "removed_root_free_joints": [
+            "stand_joint0"
+          ],
+          "scope": "Explicit ready-fixture variant; source geometry/mass/inertia/scalar joints preserved. Not unchanged source dynamics."
+        }
+      ],
+      "asset_ref": "asset:robosuite/ToolHang/stand@058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8:record-37bc1334e5a4592d",
+      "calibration_status": "pending",
+      "category": "tg_toolhang_stand_afipcfoenpnh",
+      "collision_geometry": true,
+      "exported_xml": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/model.xml",
+      "factory": "serialized_mjcf",
+      "measured_source_geoms": {
+        "{entity}_base": {
+          "position_m": [
+            0,
+            0,
+            -0.07499999999999996
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.06,
+            0.07,
+            0.005
+          ],
+          "type": 6
+        },
+        "{entity}_wall0": {
+          "position_m": [
+            0,
+            0.0395,
+            0.0050000000000000044
+          ],
+          "rotation": [
+            [
+              2.220446049250313e-16,
+              -1,
+              0
+            ],
+            [
+              1,
+              2.220446049250313e-16,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0005,
+            0.006,
+            0.075
+          ],
+          "type": 6
+        },
+        "{entity}_wall1": {
+          "position_m": [
+            -0.005500000000000005,
+            0.045,
+            0.0050000000000000044
+          ],
+          "rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0005,
+            0.006,
+            0.075
+          ],
+          "type": 6
+        },
+        "{entity}_wall2": {
+          "position_m": [
+            0,
+            0.050499999999999996,
+            0.0050000000000000044
+          ],
+          "rotation": [
+            [
+              2.220446049250313e-16,
+              1,
+              0
+            ],
+            [
+              -1,
+              2.220446049250313e-16,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0005,
+            0.006,
+            0.075
+          ],
+          "type": 6
+        },
+        "{entity}_wall3": {
+          "position_m": [
+            0.005500000000000005,
+            0.045,
+            0.0050000000000000044
+          ],
+          "rotation": [
+            [
+              -1,
+              -1.2246467991473532e-16,
+              0
+            ],
+            [
+              1.2246467991473532e-16,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "size": [
+            0.0005,
+            0.006,
+            0.075
+          ],
+          "type": 6
+        }
+      },
+      "measured_source_sites": {
+        "{entity}_default_site": [
+          0,
+          0,
+          0
+        ],
+        "{entity}_mount_site": [
+          0,
+          0,
+          0.08000000000000007
+        ]
+      },
+      "native_binding": {
+        "body": "{entity}_root",
+        "geoms": [
+          "{entity}_base",
+          "{entity}_wall0",
+          "{entity}_wall1",
+          "{entity}_wall2",
+          "{entity}_wall3"
+        ],
+        "joints": [],
+        "sites": [
+          "{entity}_mount_site",
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "fixture",
+      "native_parts": {
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "mount_site": {
+          "kind": "site",
+          "name": "{entity}_mount_site"
+        },
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_root"
+        }
+      },
+      "pending_calibration_reason": "Artificial source-ready fixed support hanging checker; real load/through/stability required, no Oracle/calibration qualification.",
+      "physical_content_sha256": "3ec50d6d62154a4466ae2bb1af5e28fd6454c3d7e5d2d3801a21fe96edcd992d",
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "preassembled_evidence": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-construction-evidence.json",
+        "sha256": "30b2e8f1c7599c5007e0dac5309cf07f26b1928a12dafd6b1e41a7eca1fb8bf6"
+      },
+      "procedural_xml": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/model.xml",
+        "sha256": "058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8"
+      },
+      "realized_source_sha256": "c5060bb326fb1966a136e0d2f4cfcab9ce8762a73db62594317f7e4dae3c9e8c",
+      "runtime_compatibility_evidence": "Pinned original factories and arguments constructed on installed SDK, compiled in actual parent context and serialized objects reloaded. Not a complete newer ToolHang environment. Physical source fidelity and family calibration pending.",
+      "runtime_compatible": true,
+      "schema_version": "native_procedural_asset_v2",
+      "source_definition": {
+        "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/source-definition.py",
+        "sha256": "5f4485113a27694f4eadbe88eb9b21eabdda67afbcfb7d8bed3df0f14deecc84"
+      },
+      "source_definition_closure": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-generated_objects.py",
+          "sha256": "a80e39a697345423a9f6c783ae71b7d168fc95329d4f223da8b5781a58a0c6bc"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-hollow_cylinder.py",
+          "sha256": "431721ea93408c788377fa128d61b5d368d903dbcf24e920608e9a338762d248"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-cone.py",
+          "sha256": "20899e187f3e104332dcb5e9039cac9cc9452a26fecf997a86abb845e5e86a42"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-hook_frame.py",
+          "sha256": "db712c12fdee35fe897a6f603f90897daac7b3f7e79ab8a5c6c48eae32a03d99"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-stand_with_mount.py",
+          "sha256": "5f4485113a27694f4eadbe88eb9b21eabdda67afbcfb7d8bed3df0f14deecc84"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-ratcheting_wrench.py",
+          "sha256": "5382e1e83d7b007006c70975b16f0bf6b10793782f73cbefbb219995c37964e7"
+        },
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-closure/source-tool_hang.py",
+          "sha256": "e9bf145628fd31f34c746ba1d516c270871cfef1d1d440b8e71b8cf099fcf3bc"
+        }
+      ],
+      "source_factory": "runtime_plugins.tg_generated_env._source_source_stand_with_mount_5f4485113a27_8ff30be27488.StandWithMount",
+      "source_hashes": {
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/assets/4fb4ab982b0fa56f0b25193db12912aefed4d50c542432302efb6e4f6947fa7e.png": "246007818045b92276631294bb61d797806f2381d7044e98b6e3c4465f8e085c",
+        "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/stand/model.xml": "058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8"
+      },
+      "source_native_pose": {
+        "position_m": [
+          0.1,
+          0,
+          0.98
+        ],
+        "quaternion_wxyz": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s"
+    }
+  },
+  "structures": {
+    "structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b": {
+      "family": "F08",
+      "roles": [
+        "tool",
+        "frame",
+        "stand"
+      ],
+      "predicates": [
+        "hung"
+      ],
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "max_conditions": 1,
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "source_operation_0",
+            "family": "F08",
+            "roles": [
+              "frame",
+              "tool"
+            ],
+            "completion_condition_ids": [
+              "hung"
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "enabled": false,
+      "reason": "Actual calibration evidence and full family Oracle pending"
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "calibration_status": "pending"
+    },
+    "goal:source_record/9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f": {
+      "aperture_center_m": [
+        -0.09353284327242097,
+        -3.469446951953614e-18,
+        0
+      ],
+      "aperture_half_thickness_m": 0.0034999999999999996,
+      "aperture_radius_m": 0.00970073509136849,
+      "aperture_role": "subject",
+      "aperture_rotation": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "aperture_shape": "source_polygon",
+      "wall_geoms": [
+        "tool_hole1_hc_0",
+        "tool_hole1_hc_1",
+        "tool_hole1_hc_2",
+        "tool_hole1_hc_3",
+        "tool_hole1_hc_4",
+        "tool_hole1_hc_5",
+        "tool_hole1_hc_6",
+        "tool_hole1_hc_7"
+      ],
+      "aperture_halfplanes": [
+        [
+          -1.0,
+          1.2246467991473532e-16,
+          0.009700735091368507
+        ],
+        [
+          -0.7071067811865475,
+          0.7071067811865477,
+          0.009700735091368541
+        ],
+        [
+          2.220446049250313e-16,
+          1.0,
+          0.009700735091368524
+        ],
+        [
+          0.7071067811865475,
+          0.7071067811865476,
+          0.009700735091368502
+        ],
+        [
+          1.0,
+          0.0,
+          0.009700735091368507
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865476,
+          0.009700735091368517
+        ],
+        [
+          2.220446049250313e-16,
+          -1.0,
+          0.00970073509136849
+        ],
+        [
+          -0.7071067811865475,
+          -0.7071067811865477,
+          0.009700735091368557
+        ]
+      ],
+      "hanging_contact_semantics": "observed_parallel_inner_face_v1",
+      "shaft_geom": "frame_horizontal_frame",
+      "shaft_axis": 0,
+      "min_axis_alignment": 0.98,
+      "min_through_m": 0.002,
+      "clearance_margin_m": 0.0,
+      "geometry_tolerance_m": 1e-08,
+      "max_pair_penetration_m": 0.001,
+      "require_released": true,
+      "stable_duration_s": 0.2,
+      "max_linear_speed_m_s": 0.01,
+      "max_angular_speed_rad_s": 0.02,
+      "min_load_fraction": 0.9,
+      "allowed_support_geoms": [
+        "frame_horizontal_frame"
+      ],
+      "preassembled_evidence": [
+        {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1/source-construction-evidence.json",
+          "sha256": "30b2e8f1c7599c5007e0dac5309cf07f26b1928a12dafd6b1e41a7eca1fb8bf6"
+        }
+      ],
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+      ],
+      "geometry_refs": [
+        "sha256:f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454"
+      ],
+      "calibration_status": "pending",
+      "scope": "manual_checker_fixture_constants_not_enabled_calibration"
+    }
+  },
+  "runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "asset_roots": [
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-toolhang-fixed-v1"
+  ]
+}

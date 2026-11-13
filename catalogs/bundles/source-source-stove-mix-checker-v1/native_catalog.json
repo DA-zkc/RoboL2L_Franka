@@ -1,0 +1,409 @@
+{
+  "assets": {
+    "manifest:source_record/3046f83ab59e533dfdaa4fdc2707a87711b58e9c0fc481f7a1e33069116d46f6": {
+      "asset_ref": "asset:native/yellow_stove@bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176:record-3046f83ab59e533d",
+      "category": "yellow_stove",
+      "collision_geometry": true,
+      "native_binding": {
+        "body": "{entity}_main",
+        "joints": [
+          "{entity}_button"
+        ],
+        "sites": [
+          "{entity}_burner",
+          "{entity}_cook_region",
+          "{entity}_default_site"
+        ],
+        "geoms": [
+          "{entity}_base_vis",
+          "{entity}_base",
+          "{entity}_collision_burner",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21",
+          "{entity}_g22"
+        ]
+      },
+      "native_kind": "fixture",
+      "pending_calibration_reason": "Manual source whole-goal checker witness only; no physics/Oracle qualification.",
+      "runtime_compatibility_evidence": "Installed native get_object_fn factory constructed the original XML object; full scene compilation and physics validation remain pending.",
+      "runtime_compatible": true,
+      "source_compiler": {
+        "angle": "radian",
+        "meshdir": "./"
+      },
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove.xml": "bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/button_dark_texture.png": "b580ec34ba56309227e4f797531f87417007b3ca2758d3d2e2b62d9e19377adc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/metal.png": "96198923ff98cf6c70d8b5a508b73c99f947495b35ecaaa988d0215bc3039cc6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_burner/burnerplate.stl": "93526fc3f2585e828c115f0f20d5ff43129ce7dc46c9fcc8216c4015c717bd00",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_knob_base/visual/stove_knob_base_vis.msh": "d65ed847f007e5f3e1a01edb45c63ccb9f881f92479ec516028fb654f4077ddc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove/stove_knob_button/visual/stove_knob_button_vis.msh": "b7cff7b5899505d5abcfed347a86fe7ef837203560838b9d9453196a91f8a743"
+      },
+      "source_joint_xml": [
+        {
+          "axis": "0 0 1",
+          "damping": "1",
+          "limited": "true",
+          "name": "native_probe_button",
+          "pos": "0 0 0",
+          "range": "-0.005 2.1",
+          "type": "hinge"
+        }
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "source_rotation": "(0, 0)",
+      "source_rotation_axis": "y",
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/yellow_stove.xml",
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s",
+      "native_parts": {
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        },
+        "burner": {
+          "kind": "site",
+          "name": "{entity}_burner"
+        },
+        "cook_region": {
+          "kind": "site",
+          "name": "{entity}_cook_region"
+        },
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        }
+      },
+      "physical_geom_binding_source": "actual_original_whole_source_scene_MjModel_collision_masks",
+      "scalar_joints": [
+        {
+          "joint_ref": "{entity}_button",
+          "joint_type": "hinge",
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "limits": [
+            -0.005,
+            2.1
+          ],
+          "mechanism": "rotary_knob",
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+          ],
+          "geometry_refs": [
+            "sha256:bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176#body=button"
+          ]
+        }
+      ]
+    },
+    "manifest:source_record/febc4dbe78f39c75893d4158e392aacfb4963c42f2ae9f55578db88df3eea582": {
+      "asset_ref": "asset:native/yellow_moka_pot@b42223663280e10a755a65b395f3d6ef4f2e2ac476024a50c1e66cff9bfe5215:record-febc4dbe78f39c75",
+      "category": "yellow_moka_pot",
+      "collision_geometry": true,
+      "native_binding": {
+        "body": "{entity}_main",
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ],
+        "geoms": [
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16"
+        ]
+      },
+      "native_kind": "object",
+      "pending_calibration_reason": "Manual source whole-goal checker witness only; no physics/Oracle qualification.",
+      "runtime_compatibility_evidence": "Installed native get_object_fn factory constructed the original XML object; full scene compilation and physics validation remain pending.",
+      "runtime_compatible": true,
+      "source_compiler": {},
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/metal_diff.png": "179f78634ad90867b37e2f88358f660c42cc8d41b5c53264fc574a2dbcd8445a",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/rubber_black.png": "8147f34af7c3e5c6b7c8496e34f848662a91d10cb55aae5bab8150eb7ff02e81",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/visual/moka_pot_body_vis.msh": "5b3009030d48d383572e7a3930ef0bbb55e16b59e9f2451a798c904dfdc227ca",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/visual/moka_pot_handle_vis.msh": "a9eb6b68faa6bb883cfa4c3d308935d4b777041a750e52ddebb048d387dc95b8",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/yellow_moka_pot.xml": "b42223663280e10a755a65b395f3d6ef4f2e2ac476024a50c1e66cff9bfe5215"
+      },
+      "source_joint_xml": [
+        {
+          "damping": "0.0005",
+          "name": "native_probe_joint0",
+          "type": "free"
+        }
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "source_rotation": "(0, 0)",
+      "source_rotation_axis": "x",
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/turbosquid_objects/yellow_moka_pot/yellow_moka_pot.xml",
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s",
+      "native_parts": {
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        },
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        }
+      },
+      "physical_geom_binding_source": "actual_original_whole_source_scene_MjModel_collision_masks"
+    },
+    "manifest:source_record/f5ecfd947265227bc99635fb1a37a0490b2649ec59086bd68d24b59f437bd0cb": {
+      "asset_ref": "asset:native/chefmate_8_frypan@8ba227a630dfb2f25f4b4285659460f5eddb59d8b7c90013a0c5ea0812da2376:record-f5ecfd947265227b",
+      "category": "chefmate_8_frypan",
+      "collision_geometry": true,
+      "native_binding": {
+        "body": "{entity}_main",
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ],
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21",
+          "{entity}_g22",
+          "{entity}_g23",
+          "{entity}_g24",
+          "{entity}_g25"
+        ]
+      },
+      "native_kind": "object",
+      "pending_calibration_reason": "Manual source whole-goal checker witness only; no physics/Oracle qualification.",
+      "runtime_compatibility_evidence": "Installed native get_object_fn factory constructed the original XML object; full scene compilation and physics validation remain pending.",
+      "runtime_compatible": true,
+      "source_compiler": {},
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/chefmate_8_frypan/chefmate_8_frypan.xml": "8ba227a630dfb2f25f4b4285659460f5eddb59d8b7c90013a0c5ea0812da2376",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/chefmate_8_frypan/texture.png": "7b6adc65fc2f18030a1aa0c3dde2c1719e7b74431e0e5279bea9b6416af7deb6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/chefmate_8_frypan/visual/chefmate_8_frypan_vis.msh": "65e0483c19250107aef692fa80a8d597ef89bcf7ea28e6e9c2a4adcfa775acd2"
+      },
+      "source_joint_xml": [
+        {
+          "damping": "0.0005",
+          "name": "native_probe_joint0",
+          "type": "free"
+        }
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "source_rotation": "(1.5707963267948966, 1.5707963267948966)",
+      "source_rotation_axis": "x",
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/chefmate_8_frypan/chefmate_8_frypan.xml",
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s",
+      "native_parts": {
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        },
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        }
+      },
+      "physical_geom_binding_source": "actual_original_whole_source_scene_MjModel_collision_masks"
+    }
+  },
+  "structures": {
+    "structure:source_record/d2e34e40592676e04471c3428389ecfbd8d4b5bf2e45352f7440bb2b7129ea8f": {
+      "family": "Mix",
+      "roles": [
+        "stove",
+        "vessel",
+        "background_frypan"
+      ],
+      "predicates": [
+        "joint_in_state",
+        "on_released"
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+      ],
+      "max_conditions": 2,
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "turnon",
+            "family": "F11a",
+            "roles": [
+              "stove"
+            ],
+            "completion_condition_ids": [
+              "stove_on"
+            ]
+          },
+          {
+            "id": "place",
+            "family": "F02",
+            "roles": [
+              "vessel",
+              "stove"
+            ],
+            "completion_condition_ids": [
+              "pot_placed"
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "native_goal_nodes": [
+        {
+          "id": "turnon",
+          "predicate": "joint_in_state",
+          "subject_role": "stove"
+        },
+        {
+          "id": "place",
+          "predicate": "on_released",
+          "subject_role": "vessel",
+          "target_role": "stove",
+          "target_part": "cook_region"
+        }
+      ],
+      "goal_mode": "simultaneous_terminal",
+      "goal_order_edges": []
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "enabled": false,
+      "reason": "Actual calibration evidence and full family Oracle pending"
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "checker:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01": {
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+      ],
+      "calibration_status": "pending"
+    },
+    "goal:source_record/e14611bd7f3202c0896722ee9bf6753756c40f2ca691ad88e1d5a928c514a91b": {
+      "joint_ref": "yellow_stove_1_button",
+      "joint_type": "hinge",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "limits": [
+        -0.005,
+        2.1
+      ],
+      "mechanism": "rotary_knob",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+      ],
+      "geometry_refs": [
+        "sha256:bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176#body=button"
+      ],
+      "target_interval": [
+        0.5,
+        2.1
+      ],
+      "state_label": "on",
+      "require_released": false,
+      "calibration_status": "pending"
+    },
+    "goal:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01": {
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+      ],
+      "calibration_status": "pending"
+    }
+  },
+  "runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "asset_roots": [
+    "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets"
+  ]
+}

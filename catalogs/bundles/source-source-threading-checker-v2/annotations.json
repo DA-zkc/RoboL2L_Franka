@@ -1,0 +1,315 @@
+{
+  "schema_version": "native_semantic_annotations_v1",
+  "revision": "source_record:2262da87c45586b958eb46b40d004a094c0dcbc54e0f3f2510a543fd858d8b64",
+  "source_refs": [
+    "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+    "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+    "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+  ],
+  "assets": {
+    "manifest:source_record/8d56b60070b336ec1fde3470a26b277d417c2c95b0c746fde44bae59c79cfe1b": {
+      "native_sha256": "0215a6ab4efe707c16f161cfd3444e5cd79fba52f504d97ba634d750be1c8603",
+      "semantics": {
+        "source_ref": "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+        "affordances": [
+          "source:needle"
+        ],
+        "physical_definition_ref": "physical:source_record/0215a6ab4efe707c16f161cfd3444e5cd79fba52f504d97ba634d750be1c8603",
+        "native_orientation_rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/0215a6ab4efe707c16f161cfd3444e5cd79fba52f504d97ba634d750be1c8603",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          },
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/0215a6ab4efe707c16f161cfd3444e5cd79fba52f504d97ba634d750be1c8603",
+            "native_kind": "body",
+            "native_ref": "{entity}_root"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    },
+    "manifest:source_record/640cf78cc4ee83cefceb41c5086443bf24eda1599887d0b1e7b3ed2243b348d4": {
+      "native_sha256": "6d1659963f2a372250071639107d5ecb2bfa661a13b7bea031c10d7ffd3d92b7",
+      "semantics": {
+        "source_ref": "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py",
+        "affordances": [
+          "source:ring"
+        ],
+        "physical_definition_ref": "physical:source_record/6d1659963f2a372250071639107d5ecb2bfa661a13b7bea031c10d7ffd3d92b7",
+        "native_orientation_rpy_rad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/6d1659963f2a372250071639107d5ecb2bfa661a13b7bea031c10d7ffd3d92b7",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          },
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/6d1659963f2a372250071639107d5ecb2bfa661a13b7bea031c10d7ffd3d92b7",
+            "native_kind": "body",
+            "native_ref": "{entity}_root"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "runtime",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "native_kind": "profile",
+      "native_ref": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+      "native_sha256": "76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+      "profile": {
+        "id": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+        "kind": "verification",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "workspace",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "initialization",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a": {
+      "native_kind": "profile",
+      "native_ref": "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a",
+      "native_sha256": "bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a",
+      "profile": {
+        "id": "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a",
+        "kind": "checker",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "goal:source_record/6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4": {
+      "native_kind": "profile",
+      "native_ref": "goal:source_record/6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4",
+      "native_sha256": "6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4",
+      "profile": {
+        "id": "goal:source_record/6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4",
+        "kind": "goal",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "physical:source_record/0215a6ab4efe707c16f161cfd3444e5cd79fba52f504d97ba634d750be1c8603": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/8d56b60070b336ec1fde3470a26b277d417c2c95b0c746fde44bae59c79cfe1b",
+      "native_sha256": "0215a6ab4efe707c16f161cfd3444e5cd79fba52f504d97ba634d750be1c8603",
+      "profile": {
+        "id": "physical:source_record/0215a6ab4efe707c16f161cfd3444e5cd79fba52f504d97ba634d750be1c8603",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    },
+    "physical:source_record/6d1659963f2a372250071639107d5ecb2bfa661a13b7bea031c10d7ffd3d92b7": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/640cf78cc4ee83cefceb41c5086443bf24eda1599887d0b1e7b3ed2243b348d4",
+      "native_sha256": "6d1659963f2a372250071639107d5ecb2bfa661a13b7bea031c10d7ffd3d92b7",
+      "profile": {
+        "id": "physical:source_record/6d1659963f2a372250071639107d5ecb2bfa661a13b7bea031c10d7ffd3d92b7",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    }
+  },
+  "structures": {
+    "structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236": {
+      "native_sha256": "58f7a4a2c05125d13a063b9fcb6c6b249e12e050ba837428cfc126cb515940ba",
+      "structure": {
+        "structure_id": "structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236",
+        "family": "F07",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+        ],
+        "components": [
+          "F07"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "Source-grounded composition and quantity changes require the composable scope and real scene verification."
+        ],
+        "roles": [
+          {
+            "role": "needle",
+            "required_affordances": [
+              "source:needle"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          },
+          {
+            "role": "ring",
+            "required_affordances": [
+              "source:ring"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "source_operation_0",
+              "family": "F07",
+              "roles": [
+                "needle",
+                "ring"
+              ],
+              "completion_condition_ids": [
+                "threaded"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "threaded",
+              "predicate": "threaded",
+              "subject": "needle",
+              "target": "ring",
+              "profile_ref": "goal:source_record/6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a"
+        },
+        "fixed_requirements": [
+          "Historical source checker scene; not a complete benchmark or a task solution.",
+          "Preserve every supplied source/background entity and physical record."
+        ]
+      },
+      "required_profiles": [
+        "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+      ]
+    }
+  }
+}

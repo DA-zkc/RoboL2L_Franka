@@ -1,0 +1,25 @@
+{
+  "schema_version": "catalog_source_bundle_v1",
+  "source_directory": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-nut-checker-v1",
+  "source_input_sha256": {
+    "catalog.json": "30da1d7a520092060066257f819d9f65a3e489576fa8297b868f38973eae5c3f",
+    "config.json": "c3d2c73ccce3690af3b39cbcd858102c99d528f8cf1f327e6b90201ee8fdcc16"
+  },
+  "source_runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "files": {
+    "reference_config.json": "050980842b83d2959a9476c5c0ecc7868f4638f319d2133be0ef7cd6949b29f9",
+    "native_catalog.json": "33dce1f9494f8757b7d27b147a214e8e1e233ab61de7e0a6cb42ddce3378719b",
+    "annotations.json": "db8d354386c676d9aa1baf7048c4ee4192303994e18f777de6ac68465a2973ab"
+  },
+  "status": "historical_source_records_not_new_calibration",
+  "limitations": [
+    "Parameter domains and complete source-scene provenance remain separate obligations.",
+    "Reference configuration is a historical checker control, not a production generator."
+  ]
+}

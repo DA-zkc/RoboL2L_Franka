@@ -1,0 +1,28 @@
+{
+  "schema_version": "native_asset_requirements_v2",
+  "status": "candidate_only",
+  "required": [
+    "asset_ref",
+    "category",
+    "source_refs",
+    "source_hashes",
+    "units",
+    "collision_geometry",
+    "runtime_compatible",
+    "native_binding",
+    "pending_calibration_reason"
+  ],
+  "native_binding": {
+    "body": "actual native root body",
+    "joints": [
+      "actual native joints"
+    ],
+    "sites": [
+      "actual native sites"
+    ],
+    "geoms": [
+      "actual native contact geometry"
+    ]
+  },
+  "note": "No assets enabled by this requirements record. Inspect actual installed source and compile before calibration; qualify positive/bad native cases before production."
+}

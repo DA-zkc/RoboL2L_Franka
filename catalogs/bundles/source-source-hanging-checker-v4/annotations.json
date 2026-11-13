@@ -1,0 +1,460 @@
+{
+  "schema_version": "native_semantic_annotations_v1",
+  "revision": "source_record:abe448560860a0be2335ed00b8b662f56c929158933b7a311e528d3870867176",
+  "source_refs": [
+    "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+    "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+  ],
+  "assets": {
+    "manifest:source_record/950022919412f3672d00fc1e51b44ebbbce526f937231fde546e2d43060f922f": {
+      "native_sha256": "a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+      "semantics": {
+        "source_ref": "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "affordances": [
+          "source:tool"
+        ],
+        "physical_definition_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+        "native_orientation_rpy_rad": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          },
+          {
+            "name": "grip_default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+            "native_kind": "site",
+            "native_ref": "{entity}_grip_default_site"
+          },
+          {
+            "name": "handle_default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+            "native_kind": "site",
+            "native_ref": "{entity}_handle_default_site"
+          },
+          {
+            "name": "hole1_center",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+            "native_kind": "site",
+            "native_ref": "{entity}_hole1_center"
+          },
+          {
+            "name": "hole1_default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+            "native_kind": "site",
+            "native_ref": "{entity}_hole1_default_site"
+          },
+          {
+            "name": "hole2_center",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+            "native_kind": "site",
+            "native_ref": "{entity}_hole2_center"
+          },
+          {
+            "name": "hole2_default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+            "native_kind": "site",
+            "native_ref": "{entity}_hole2_default_site"
+          },
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+            "native_kind": "body",
+            "native_ref": "{entity}_root"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    },
+    "manifest:source_record/287bf13a11b7294c8cdb6b11ad930627e9a94bfe324bfe3a3b49612412a4653e": {
+      "native_sha256": "f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+      "semantics": {
+        "source_ref": "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "affordances": [
+          "source:frame"
+        ],
+        "physical_definition_ref": "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+        "native_orientation_rpy_rad": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          },
+          {
+            "name": "hang_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+            "native_kind": "site",
+            "native_ref": "{entity}_hang_site"
+          },
+          {
+            "name": "intersection_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+            "native_kind": "site",
+            "native_ref": "{entity}_intersection_site"
+          },
+          {
+            "name": "mount_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+            "native_kind": "site",
+            "native_ref": "{entity}_mount_site"
+          },
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+            "native_kind": "body",
+            "native_ref": "{entity}_root"
+          },
+          {
+            "name": "tip_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+            "native_kind": "site",
+            "native_ref": "{entity}_tip_site"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    },
+    "manifest:source_record/37bc1334e5a4592da2875def941e8665d7eca9085c8e622d583187b4d41926e5": {
+      "native_sha256": "083c25fc1db728bdfa1cacd8a6fe19dc0bedcd3f474b71d59d7d5cfcce60a206",
+      "semantics": {
+        "source_ref": "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+        "affordances": [
+          "source:stand"
+        ],
+        "physical_definition_ref": "physical:source_record/083c25fc1db728bdfa1cacd8a6fe19dc0bedcd3f474b71d59d7d5cfcce60a206",
+        "native_orientation_rpy_rad": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "allowed_vary": [],
+        "parts": [
+          {
+            "name": "default_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/083c25fc1db728bdfa1cacd8a6fe19dc0bedcd3f474b71d59d7d5cfcce60a206",
+            "native_kind": "site",
+            "native_ref": "{entity}_default_site"
+          },
+          {
+            "name": "mount_site",
+            "kind": "site",
+            "affordances": [],
+            "profile_ref": "physical:source_record/083c25fc1db728bdfa1cacd8a6fe19dc0bedcd3f474b71d59d7d5cfcce60a206",
+            "native_kind": "site",
+            "native_ref": "{entity}_mount_site"
+          },
+          {
+            "name": "surface",
+            "kind": "body",
+            "affordances": [],
+            "profile_ref": "physical:source_record/083c25fc1db728bdfa1cacd8a6fe19dc0bedcd3f474b71d59d7d5cfcce60a206",
+            "native_kind": "body",
+            "native_ref": "{entity}_root"
+          }
+        ],
+        "orientation_scope": "historical_source_control_initialization_reference_not_a_hard_domain"
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "runtime",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "native_kind": "profile",
+      "native_ref": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+      "native_sha256": "76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+      "profile": {
+        "id": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+        "kind": "verification",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "workspace",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "native_kind": "profile",
+      "native_ref": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "native_sha256": "0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "profile": {
+        "id": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "kind": "initialization",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804": {
+      "native_kind": "profile",
+      "native_ref": "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804",
+      "native_sha256": "8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804",
+      "profile": {
+        "id": "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804",
+        "kind": "checker",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "goal:source_record/9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f": {
+      "native_kind": "profile",
+      "native_ref": "goal:source_record/9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f",
+      "native_sha256": "9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f",
+      "profile": {
+        "id": "goal:source_record/9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f",
+        "kind": "goal",
+        "summary": "Exact historical source profile; pending status and original evidence scope preserved.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "No hard parameter domain is inferred from reference point values."
+      ]
+    },
+    "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/950022919412f3672d00fc1e51b44ebbbce526f937231fde546e2d43060f922f",
+      "native_sha256": "a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+      "profile": {
+        "id": "physical:source_record/a2d23937da555bd3add9046f327829bb9339c9cc8de7ece6769baab7cd88ee5a",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    },
+    "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/287bf13a11b7294c8cdb6b11ad930627e9a94bfe324bfe3a3b49612412a4653e",
+      "native_sha256": "f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+      "profile": {
+        "id": "physical:source_record/f24f4a652258d5b7ac5691c282e175de00498f19474c629dfcf245ec08d78f66",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    },
+    "physical:source_record/083c25fc1db728bdfa1cacd8a6fe19dc0bedcd3f474b71d59d7d5cfcce60a206": {
+      "native_kind": "asset",
+      "native_ref": "manifest:source_record/37bc1334e5a4592da2875def941e8665d7eca9085c8e622d583187b4d41926e5",
+      "native_sha256": "083c25fc1db728bdfa1cacd8a6fe19dc0bedcd3f474b71d59d7d5cfcce60a206",
+      "profile": {
+        "id": "physical:source_record/083c25fc1db728bdfa1cacd8a6fe19dc0bedcd3f474b71d59d7d5cfcce60a206",
+        "kind": "physical",
+        "summary": "Actual source collision/body/joint record; not a generalized calibration.",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ]
+      },
+      "parameter_domains": [],
+      "locked_constraints": [
+        "Preserve source physical properties and named native geometry."
+      ]
+    }
+  },
+  "structures": {
+    "structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b": {
+      "native_sha256": "073aa44ce5013eb7e111a09703e96f128f7306a2eec8d733086edd49e9e2ca16",
+      "structure": {
+        "structure_id": "structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b",
+        "family": "F08",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ],
+        "components": [
+          "F08"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "Source-grounded composition and quantity changes require the composable scope and real scene verification."
+        ],
+        "roles": [
+          {
+            "role": "tool",
+            "required_affordances": [
+              "source:tool"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          },
+          {
+            "role": "frame",
+            "required_affordances": [
+              "source:frame"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          },
+          {
+            "role": "stand",
+            "required_affordances": [
+              "source:stand"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "source_operation_0",
+              "family": "F08",
+              "roles": [
+                "frame",
+                "tool"
+              ],
+              "completion_condition_ids": [
+                "hung"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "hung",
+              "predicate": "hung",
+              "subject": "tool",
+              "target": "frame",
+              "profile_ref": "goal:source_record/9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804"
+        },
+        "fixed_requirements": [
+          "Historical source checker scene; not a complete benchmark or a task solution.",
+          "Preserve every supplied source/background entity and physical record."
+        ]
+      },
+      "required_profiles": [
+        "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+        "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+      ]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "repository": "Wzz-D/RoboL2L",
+  "github_main": "801abf6493c862b4142816b468e323830834e504",
+  "server_main": "801abf6493c862b4142816b468e323830834e504",
+  "server_original_checkout_branch": "perf/parallel-dispatch",
+  "server_original_checkout_head": "460d9bac04dfabacf481ae24b3a1eb209556225c",
+  "ahead_of_main": 1,
+  "behind_main": 0,
+  "old_local_snapshot": "735069658cca2fdc4b0fe33080a6ebda40563515",
+  "fresh_server_clone": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1",
+  "fresh_local_clone": "/Users/josephying/.codex/.chatgpt-projects/g-p-6ad4d54b1d948191ade3852c381302f7/work/robol2l-github-main",
+  "fresh_main_loop_tests": {
+    "passed": 54,
+    "failed": 0
+  },
+  "file_comparison_with_old_local": [
+    {
+      "file": "acv/loop.py",
+      "same_as_previous_local_snapshot": true,
+      "fresh_main_sha256": "2875a59bd1f0cb50cc5f586c56c88b65603d76fc5549b71e51981cb050ea666d"
+    },
+    {
+      "file": "acv/verifier.py",
+      "same_as_previous_local_snapshot": true,
+      "fresh_main_sha256": "e94bcf0f37fdb9cbdff5967b7ea0c72e6029b71737cb5e4757852727dbe8bfd1"
+    },
+    {
+      "file": "acv/player_adapter.py",
+      "same_as_previous_local_snapshot": false,
+      "fresh_main_sha256": "fff9d28cfe27e24a6730fb4c393e8192e92029ea59321ff7aa9299577d342393"
+    },
+    {
+      "file": "acv/task_family.py",
+      "same_as_previous_local_snapshot": true,
+      "fresh_main_sha256": "1192eae64f37862b69ba7c134d6c2707a256be3ced6c026322f21a3d7d4c7b1d"
+    },
+    {
+      "file": "player/context.py",
+      "same_as_previous_local_snapshot": true,
+      "fresh_main_sha256": "3cd92a81e7dfda595b588920b2ba8611b98c598002bb95aae3a7f7b79da7d99f"
+    },
+    {
+      "file": "player/gate.py",
+      "same_as_previous_local_snapshot": false,
+      "fresh_main_sha256": "8b8a68875635a9e48aa60b747942caca68fa64723233ca7d17bc8a0f504466aa"
+    }
+  ]
+}

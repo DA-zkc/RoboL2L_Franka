@@ -1,0 +1,133 @@
+{
+  "schema_version": "resolved_config_v1",
+  "example_only": false,
+  "definition": {
+    "schema_version": "task_definition_v1",
+    "example_only": false,
+    "task_id": "checker_fixture_f11b",
+    "family": "F11b",
+    "purpose": "coverage",
+    "gap_id": "checker-fixture:F11b",
+    "instruction": "Checker acceptance fixture for pivot_lever; no manipulation or qualification claim.",
+    "learning_intent": {
+      "question_code": "L1",
+      "question": "Manual native checker acceptance, not a model proposal.",
+      "evidence_refs": [],
+      "condition_delta": "Source-backed scalar state installation only.",
+      "observable_evidence": "One positive and three adverse native named-qpos cases."
+    },
+    "references": [
+      {
+        "structure_id": "structure:source_record/215c271ac7669fb0ed55f9aa825bd8f84799075cf40c94965506ac74db97e021",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite-task-zoo/blob/74eab7f88214c21ca1ae8617c2b2f8d19718a9ed/robosuite_task_zoo/models/kitchen/button.xml",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ],
+        "changes": [
+          "Manual checker acceptance fixture; source scalar geometry and limits retained."
+        ],
+        "role_bindings": [
+          {
+            "role": "device",
+            "entities": [
+              "device"
+            ]
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "id": "device",
+        "asset_ref": "asset:task-zoo/source-lever@0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913:record-81b0caeb10861ed1",
+        "role": "target",
+        "affordance_refs": [
+          "source:pivot_lever"
+        ]
+      }
+    ],
+    "scene": {
+      "workspace_profile": "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "device",
+          "target": "workspace.table"
+        }
+      ],
+      "layout_intent": "Place the single source cube on workspace.table in the proposed generic initialization domain for a single fixed Panda robot with one gripper."
+    },
+    "initialization": {
+      "profile_ref": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "allowed_vary": [],
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "goal": {
+      "mode": "simultaneous_terminal",
+      "conditions": [
+        {
+          "id": "source_state",
+          "predicate": "joint_in_state",
+          "subject": "device",
+          "target": null,
+          "profile_ref": "goal:source_record/7d5469b4d05c84d6933bf97fe14f546d5f14b7b0ee9e43afc66588a4abe7a104"
+        }
+      ],
+      "order_edges": [],
+      "process_constraints": [],
+      "checker_profile": "checker:source_record/3a1d213c444d6e6ed0440b211dac44820971a9c8e61b9d0490ff758b33d0b10e"
+    },
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "asset_bindings": [
+    {
+      "entity": "device",
+      "asset_ref": "asset:task-zoo/source-lever@0c253abc038dad0c3f29a5b686175cffca2fa347172c771a0e9b73f71c4c3913:record-81b0caeb10861ed1",
+      "manifest_id": "manifest:source_record/81b0caeb10861ed19746bf0e2926b754f6ac1e7033b160726c5cf18e735a6644"
+    }
+  ],
+  "initialization_parameters": [
+    {
+      "entity": "device",
+      "position_m": [
+        0.1,
+        0.0,
+        0.9
+      ],
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "joints": [
+        {
+          "joint_ref": "device_hinge",
+          "distribution": "constant",
+          "range_rad_or_m": [
+            -0.3,
+            -0.3
+          ]
+        }
+      ]
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+  "checker_profile": "checker:source_record/3a1d213c444d6e6ed0440b211dac44820971a9c8e61b9d0490ff758b33d0b10e",
+  "parameter_sources": [
+    {
+      "json_pointer": "/initialization_parameters/0",
+      "source_ref": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "kind": "hard_profile",
+      "explanation": "Artificial checker witness fixture at deterministic pose; scalar initialization is inside exact source limits. Not LLM-owned proposal or qualified task."
+    }
+  ]
+}

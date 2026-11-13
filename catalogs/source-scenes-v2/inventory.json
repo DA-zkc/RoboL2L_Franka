@@ -1,0 +1,2161 @@
+{
+  "assets": {
+    "akita_black_bowl": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      "category": "akita_black_bowl",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/google_scanned_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 40,
+        "collision_lower_m": [
+          -0.05378391289946679,
+          -0.05389367118031663,
+          0.0015899999999999998
+        ],
+        "collision_radius_m": 0.0789032269104177,
+        "collision_upper_m": [
+          0.05341602742461118,
+          0.053113530189681464,
+          0.05213192852348779
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4",
+            "{entity}_g5",
+            "{entity}_g6",
+            "{entity}_g7",
+            "{entity}_g8",
+            "{entity}_g9",
+            "{entity}_g10",
+            "{entity}_g11",
+            "{entity}_g12",
+            "{entity}_g13",
+            "{entity}_g14",
+            "{entity}_g15",
+            "{entity}_g16",
+            "{entity}_g17",
+            "{entity}_g18",
+            "{entity}_g19",
+            "{entity}_g20",
+            "{entity}_g21",
+            "{entity}_g22",
+            "{entity}_g23",
+            "{entity}_g24",
+            "{entity}_g25",
+            "{entity}_g26",
+            "{entity}_g27",
+            "{entity}_g28",
+            "{entity}_g29",
+            "{entity}_g30",
+            "{entity}_g31",
+            "{entity}_g32",
+            "{entity}_g33",
+            "{entity}_g34",
+            "{entity}_g35",
+            "{entity}_g36",
+            "{entity}_g37",
+            "{entity}_g38",
+            "{entity}_g39",
+            "{entity}_g40"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/akita_black_bowl.xml": "18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/texture.png": "8a646d98b084b7400dd91beed9c83e10b4a4dca572896b3974356b7937a4bd85",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/visual/akita_black_bowl_vis.msh": "6474d536a740e995c3a2eaeb74c61e14da94131b0b222c250b61b30b13d11229"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21",
+          "{entity}_g22",
+          "{entity}_g23",
+          "{entity}_g24",
+          "{entity}_g25",
+          "{entity}_g26",
+          "{entity}_g27",
+          "{entity}_g28",
+          "{entity}_g29",
+          "{entity}_g30",
+          "{entity}_g31",
+          "{entity}_g32",
+          "{entity}_g33",
+          "{entity}_g34",
+          "{entity}_g35",
+          "{entity}_g36",
+          "{entity}_g37",
+          "{entity}_g38",
+          "{entity}_g39",
+          "{entity}_g40"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        1.5707963267948966,
+        1.5707963267948966
+      ],
+      "rotation_axis": "x",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/akita_black_bowl.xml": "18c1074cfa09baea739bb75928f9bd2bd80e22ac18655f6a27f005dbf77ccfda",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/texture.png": "8a646d98b084b7400dd91beed9c83e10b4a4dca572896b3974356b7937a4bd85",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/visual/akita_black_bowl_vis.msh": "6474d536a740e995c3a2eaeb74c61e14da94131b0b222c250b61b30b13d11229"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/akita_black_bowl/akita_black_bowl.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "alphabet_soup": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.04
+      ],
+      "category": "alphabet_soup",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/hope_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 21,
+        "collision_lower_m": [
+          -0.03134342535642978,
+          -0.03859,
+          -0.0348779100907935
+        ],
+        "collision_radius_m": 0.07088179831007502,
+        "collision_upper_m": [
+          0.031085888120213512,
+          0.03760000000000001,
+          0.02752
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4",
+            "{entity}_g5",
+            "{entity}_g6",
+            "{entity}_g7",
+            "{entity}_g8",
+            "{entity}_g9",
+            "{entity}_g10",
+            "{entity}_g11",
+            "{entity}_g12",
+            "{entity}_g13",
+            "{entity}_g14",
+            "{entity}_g15",
+            "{entity}_g16",
+            "{entity}_g17",
+            "{entity}_g18",
+            "{entity}_g19",
+            "{entity}_g20",
+            "{entity}_g21"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/alphabet_soup.xml": "09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/texture_map.png": "cd47556b3b2916ae138e8fd370d4f5192a2fe100369eec254c3c173409f48674",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/visual/textured_vis.msh": "a9f36a95f4ad97cb141f134251114d46cc4f3950229d76ac815e751cc0cf121e"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        1.5707963267948966,
+        1.5707963267948966
+      ],
+      "rotation_axis": "z",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/alphabet_soup.xml": "09a230f3cc5cbb437190adb9d2212ad20edfb5904bda8094a5db7acb2595afc3",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/texture_map.png": "cd47556b3b2916ae138e8fd370d4f5192a2fe100369eec254c3c173409f48674",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/visual/textured_vis.msh": "a9f36a95f4ad97cb141f134251114d46cc4f3950229d76ac815e751cc0cf121e"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/alphabet_soup/alphabet_soup.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "basket": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      "category": "basket",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/google_scanned_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 5,
+        "collision_lower_m": [
+          -0.08411017862594256,
+          -0.0785264070786995,
+          0.0042129602586488315
+        ],
+        "collision_radius_m": 0.20423242278342996,
+        "collision_upper_m": [
+          0.0854096986340664,
+          0.07881155647128965,
+          0.1456858522640898
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4",
+            "{entity}_g5"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_contain_region",
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/basket.xml": "9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/texture.png": "89c2107a39ce27d7dffc383153153e021958408cd6fffd8bf8f318a0bb2c302b",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/visual/basket_vis.msh": "51ca04e71fbca8a4fdd5fa86362867d414e401923e1cb9b0daed488513b46734"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_contain_region",
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        1.5707963267948966,
+        1.5707963267948966
+      ],
+      "rotation_axis": "x",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/basket.xml": "9c1a8263944d17f5265de9cb5aec3cee934979dee19361d21f15e2128f22d253",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/texture.png": "89c2107a39ce27d7dffc383153153e021958408cd6fffd8bf8f318a0bb2c302b",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/visual/basket_vis.msh": "51ca04e71fbca8a4fdd5fa86362867d414e401923e1cb9b0daed488513b46734"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/basket/basket.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "butter": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "category": "butter",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/hope_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 1,
+        "collision_lower_m": [
+          -0.038090000000000006,
+          -0.019770000000000003,
+          -0.008710000000000002
+        ],
+        "collision_radius_m": 0.04379001141813051,
+        "collision_upper_m": [
+          0.038090000000000006,
+          0.019770000000000003,
+          0.008710000000000002
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/butter/butter.xml": "2d0d3ffd627243007e8bd8106140f9b5abbf6115a30a59c21405e8c26ffb8aa9",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/butter/texture_map.png": "e344d473644d71b919484f6b93d52707ea4821fe05c14514d7cd6cc24f2486c2",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/butter/visual/butter_vis.msh": "88b3916e53c813c7e06c856d7e0563e636c07247d95982c2cd05abc0ebd0cc68"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        0.0,
+        0.0
+      ],
+      "rotation_axis": "x",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/butter/butter.xml": "2d0d3ffd627243007e8bd8106140f9b5abbf6115a30a59c21405e8c26ffb8aa9",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/butter/texture_map.png": "e344d473644d71b919484f6b93d52707ea4821fe05c14514d7cd6cc24f2486c2",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/butter/visual/butter_vis.msh": "88b3916e53c813c7e06c856d7e0563e636c07247d95982c2cd05abc0ebd0cc68"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/butter/butter.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.02
+      ]
+    },
+    "cookies": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      "category": "cookies",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/hope_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 1,
+        "collision_lower_m": [
+          -0.03104,
+          -0.04131,
+          -0.0094
+        ],
+        "collision_radius_m": 0.052520069497288366,
+        "collision_upper_m": [
+          0.03104,
+          0.04131,
+          0.0094
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cookies/cookies.xml": "f79f4e6274a286b10ea8f8799690c56c7ddbb2ca2c63703c06c92febb966bf70",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cookies/texture_map.png": "e1c4be04c8a9d60ba33ef100354c451a4b02f1bdc2fc7607708b2ff4ff82d783",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cookies/visual/cookies_vis.msh": "bd2f87872eb6ac780525ec5bd710d690d520f7d6725b10625f8ee403115308df"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        1.5707963267948966,
+        1.5707963267948966
+      ],
+      "rotation_axis": "x",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cookies/cookies.xml": "f79f4e6274a286b10ea8f8799690c56c7ddbb2ca2c63703c06c92febb966bf70",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cookies/texture_map.png": "e1c4be04c8a9d60ba33ef100354c451a4b02f1bdc2fc7607708b2ff4ff82d783",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cookies/visual/cookies_vis.msh": "bd2f87872eb6ac780525ec5bd710d690d520f7d6725b10625f8ee403115308df"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cookies/cookies.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "cream_cheese": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.025
+      ],
+      "category": "cream_cheese",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/hope_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 1,
+        "collision_lower_m": [
+          -0.040608000000000005,
+          -0.021336000000000004,
+          -0.008936000000000001
+        ],
+        "collision_radius_m": 0.04673421290660624,
+        "collision_upper_m": [
+          0.040608000000000005,
+          0.021336000000000004,
+          0.008936000000000001
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cream_cheese/cream_cheese.xml": "a1bbeb0321d9d20d723aca62baa54f6012bf74c0af5d4f767a58ca0cdde50d95",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cream_cheese/texture_map.png": "6ef390c92c83f6f27da79df09130e48bda6785f98181942d2ec2548ab2afa814",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cream_cheese/visual/cream_cheese_vis.msh": "0110fcd0351384174e70956ae83c4b30a677bc5673aa8107213b73334efbdf3b"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        0.0,
+        0.0
+      ],
+      "rotation_axis": "x",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cream_cheese/cream_cheese.xml": "a1bbeb0321d9d20d723aca62baa54f6012bf74c0af5d4f767a58ca0cdde50d95",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cream_cheese/texture_map.png": "6ef390c92c83f6f27da79df09130e48bda6785f98181942d2ec2548ab2afa814",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cream_cheese/visual/cream_cheese_vis.msh": "0110fcd0351384174e70956ae83c4b30a677bc5673aa8107213b73334efbdf3b"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/cream_cheese/cream_cheese.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.025
+      ]
+    },
+    "flat_stove": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.045
+      ],
+      "category": "flat_stove",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/articulated_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 21,
+        "collision_lower_m": [
+          -0.05202209181940781,
+          -0.095,
+          -0.02
+        ],
+        "collision_radius_m": 0.3093512188258819,
+        "collision_upper_m": [
+          0.245,
+          0.095,
+          0.05002000000000001
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_base_vis",
+            "{entity}_base",
+            "{entity}_collision_burner",
+            "{entity}_g5",
+            "{entity}_g6",
+            "{entity}_g7",
+            "{entity}_g8",
+            "{entity}_g9",
+            "{entity}_g10",
+            "{entity}_g11",
+            "{entity}_g12",
+            "{entity}_g13",
+            "{entity}_g14",
+            "{entity}_g15",
+            "{entity}_g16",
+            "{entity}_g17",
+            "{entity}_g18",
+            "{entity}_g19",
+            "{entity}_g20",
+            "{entity}_g21",
+            "{entity}_g22"
+          ],
+          "joints": [
+            "{entity}_button"
+          ],
+          "sites": [
+            "{entity}_burner",
+            "{entity}_cook_region",
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [
+          {
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "geometry_refs": [
+              "sha256:c4c9f069e1e5f976879466de9c2e158ed338f3d1fbf2a37c837abe8d432783a1",
+              "sha256:93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+              "sha256:93526fc3f2585e828c115f0f20d5ff43129ce7dc46c9fcc8216c4015c717bd00",
+              "sha256:d65ed847f007e5f3e1a01edb45c63ccb9f881f92479ec516028fb654f4077ddc",
+              "sha256:b7cff7b5899505d5abcfed347a86fe7ef837203560838b9d9453196a91f8a743",
+              "sha256:046748f5543cdfc1500d74f8ca60a992ad6633717396a2d4f505eb79aa102cb1"
+            ],
+            "joint_ref": "{entity}_button",
+            "joint_type": "hinge",
+            "limits": [
+              -0.005,
+              2.1
+            ],
+            "source_refs": [
+              "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+            ]
+          }
+        ],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove.xml": "046748f5543cdfc1500d74f8ca60a992ad6633717396a2d4f505eb79aa102cb1",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/button_dark_texture.png": "c4c9f069e1e5f976879466de9c2e158ed338f3d1fbf2a37c837abe8d432783a1",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/metal.png": "93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/stove_burner/burnerplate.stl": "93526fc3f2585e828c115f0f20d5ff43129ce7dc46c9fcc8216c4015c717bd00",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/stove_knob_base/visual/stove_knob_base_vis.msh": "d65ed847f007e5f3e1a01edb45c63ccb9f881f92479ec516028fb654f4077ddc",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/stove_knob_button/visual/stove_knob_button_vis.msh": "b7cff7b5899505d5abcfed347a86fe7ef837203560838b9d9453196a91f8a743"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_base_vis",
+          "{entity}_base",
+          "{entity}_collision_burner",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21",
+          "{entity}_g22"
+        ],
+        "joints": [
+          "{entity}_button"
+        ],
+        "sites": [
+          "{entity}_burner",
+          "{entity}_cook_region",
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "fixture",
+      "rotation": [
+        0,
+        0
+      ],
+      "rotation_axis": "y",
+      "scalar_joints": [
+        {
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "geometry_refs": [
+            "sha256:c4c9f069e1e5f976879466de9c2e158ed338f3d1fbf2a37c837abe8d432783a1",
+            "sha256:93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+            "sha256:93526fc3f2585e828c115f0f20d5ff43129ce7dc46c9fcc8216c4015c717bd00",
+            "sha256:d65ed847f007e5f3e1a01edb45c63ccb9f881f92479ec516028fb654f4077ddc",
+            "sha256:b7cff7b5899505d5abcfed347a86fe7ef837203560838b9d9453196a91f8a743",
+            "sha256:046748f5543cdfc1500d74f8ca60a992ad6633717396a2d4f505eb79aa102cb1"
+          ],
+          "joint_ref": "{entity}_button",
+          "joint_type": "hinge",
+          "limits": [
+            -0.005,
+            2.1
+          ],
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+          ]
+        }
+      ],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove.xml": "046748f5543cdfc1500d74f8ca60a992ad6633717396a2d4f505eb79aa102cb1",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/button_dark_texture.png": "c4c9f069e1e5f976879466de9c2e158ed338f3d1fbf2a37c837abe8d432783a1",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/metal.png": "93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/stove_burner/burnerplate.stl": "93526fc3f2585e828c115f0f20d5ff43129ce7dc46c9fcc8216c4015c717bd00",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/stove_knob_base/visual/stove_knob_base_vis.msh": "d65ed847f007e5f3e1a01edb45c63ccb9f881f92479ec516028fb654f4077ddc",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove/stove_knob_button/visual/stove_knob_button_vis.msh": "b7cff7b5899505d5abcfed347a86fe7ef837203560838b9d9453196a91f8a743"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/flat_stove.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.045
+      ]
+    },
+    "glazed_rim_porcelain_ramekin": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      "category": "glazed_rim_porcelain_ramekin",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/google_scanned_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 25,
+        "collision_lower_m": [
+          -0.04466894851995902,
+          -0.04442827175636373,
+          0.0006550493635857774
+        ],
+        "collision_radius_m": 0.06700158357674714,
+        "collision_upper_m": [
+          0.04465087146491625,
+          0.0446650424449321,
+          0.04266495063641422
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4",
+            "{entity}_g5",
+            "{entity}_g6",
+            "{entity}_g7",
+            "{entity}_g8",
+            "{entity}_g9",
+            "{entity}_g10",
+            "{entity}_g11",
+            "{entity}_g12",
+            "{entity}_g13",
+            "{entity}_g14",
+            "{entity}_g15",
+            "{entity}_g16",
+            "{entity}_g17",
+            "{entity}_g18",
+            "{entity}_g19",
+            "{entity}_g20",
+            "{entity}_g21",
+            "{entity}_g22",
+            "{entity}_g23",
+            "{entity}_g24",
+            "{entity}_g25"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/glazed_rim_porcelain_ramekin/glazed_rim_porcelain_ramekin.xml": "61cf1b665e52faf68a98b044da3fc2b42f2303485b6445743741fbf99d3f9bcf",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/glazed_rim_porcelain_ramekin/texture.png": "7323b1d08b6242dd9127f853e23bb5b2651c8665dcb3c78ed00a632aef567750",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/glazed_rim_porcelain_ramekin/visual/glazed_rim_porcelain_ramekin_vis.msh": "9ef1877c027112d27fca3e8b16e7c226fb02f52345750b8d8c8217ad0c41c5eb"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21",
+          "{entity}_g22",
+          "{entity}_g23",
+          "{entity}_g24",
+          "{entity}_g25"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        1.5707963267948966,
+        1.5707963267948966
+      ],
+      "rotation_axis": "x",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/glazed_rim_porcelain_ramekin/glazed_rim_porcelain_ramekin.xml": "61cf1b665e52faf68a98b044da3fc2b42f2303485b6445743741fbf99d3f9bcf",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/glazed_rim_porcelain_ramekin/texture.png": "7323b1d08b6242dd9127f853e23bb5b2651c8665dcb3c78ed00a632aef567750",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/glazed_rim_porcelain_ramekin/visual/glazed_rim_porcelain_ramekin_vis.msh": "9ef1877c027112d27fca3e8b16e7c226fb02f52345750b8d8c8217ad0c41c5eb"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/glazed_rim_porcelain_ramekin/glazed_rim_porcelain_ramekin.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "milk": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      "category": "milk",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/hope_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 4,
+        "collision_lower_m": [
+          -0.026449999999999998,
+          -0.06975,
+          -0.026250000000000006
+        ],
+        "collision_radius_m": 0.08537987167447808,
+        "collision_upper_m": [
+          0.026620000000000005,
+          0.06144,
+          0.026250000000000006
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/milk/milk.xml": "41febcc4121fae47a42f2e667a6b18f722b3feb863241b4533613672c36ad160",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/milk/texture_map.png": "0e6130ec7a6a611a2574bba4f3d77bfaecd8ff6ed0fd449e34fe8479f4585ec3",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/milk/visual/textured_vis.msh": "540a0eedb3d483e96dda195f06ce531f9991c9f07fece482f569131ab69a8036"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": {
+        "x": [
+          1.5707963267948966,
+          1.5707963267948966
+        ],
+        "z": [
+          1.5707963267948966,
+          1.5707963267948966
+        ]
+      },
+      "rotation_axis": "x",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/milk/milk.xml": "41febcc4121fae47a42f2e667a6b18f722b3feb863241b4533613672c36ad160",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/milk/texture_map.png": "0e6130ec7a6a611a2574bba4f3d77bfaecd8ff6ed0fd449e34fe8479f4585ec3",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/milk/visual/textured_vis.msh": "540a0eedb3d483e96dda195f06ce531f9991c9f07fece482f569131ab69a8036"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/milk/milk.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "plate": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      "category": "plate",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/google_scanned_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 10,
+        "collision_lower_m": [
+          -0.06799319077995433,
+          -0.06838732289917904,
+          -0.002513184865432291
+        ],
+        "collision_radius_m": 0.08321366882489699,
+        "collision_upper_m": [
+          0.06962803125361858,
+          0.06908258911734327,
+          0.016433184865432292
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4",
+            "{entity}_g5",
+            "{entity}_g6",
+            "{entity}_g7",
+            "{entity}_g8",
+            "{entity}_g9",
+            "{entity}_g10"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/plate.xml": "72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/texture.png": "6b742142bf0e29a90d76c4b0254a4481e9eff4807eff3ac6c4ac67a5888fb005",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/visual/model_vis.msh": "7d3278b1cefb2ed496094cad18f0c66004ee65ab933122ec8d5efdc78daa96b4"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        1.5707963267948966,
+        1.5707963267948966
+      ],
+      "rotation_axis": "x",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/plate.xml": "72b4de23b2daa3169843b784998c0c3c30a6559c6c85917c6b86e3d39fa241e6",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/texture.png": "6b742142bf0e29a90d76c4b0254a4481e9eff4807eff3ac6c4ac67a5888fb005",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/visual/model_vis.msh": "7d3278b1cefb2ed496094cad18f0c66004ee65ab933122ec8d5efdc78daa96b4"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_scanned_objects/plate/plate.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "salad_dressing": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      "category": "salad_dressing",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/hope_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 15,
+        "collision_lower_m": [
+          -0.027330000000000007,
+          -0.07272,
+          -0.017951613921129476
+        ],
+        "collision_radius_m": 0.09417186110563927,
+        "collision_upper_m": [
+          0.02541000000000001,
+          0.07285,
+          0.017560000000000006
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4",
+            "{entity}_g5",
+            "{entity}_g6",
+            "{entity}_g7",
+            "{entity}_g8",
+            "{entity}_g9",
+            "{entity}_g10",
+            "{entity}_g11",
+            "{entity}_g12",
+            "{entity}_g13",
+            "{entity}_g14",
+            "{entity}_g15"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/salad_dressing/salad_dressing.xml": "dfc46d9f59fce1f814a80d1bd476d93216e8b16489e1761e8f5506e5f30980c8",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/salad_dressing/texture_map.png": "17ac6d99eebf065eaa2243ebc578da65e7d5f112bbff75f083e451578efaae22",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/salad_dressing/visual/textured_vis.msh": "11e210c93786626e66c832f1d5a0178eddf88e79775cc8e59cc060b52fc0abab"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": {
+        "x": [
+          1.5707963267948966,
+          1.5707963267948966
+        ],
+        "z": [
+          1.5707963267948966,
+          1.5707963267948966
+        ]
+      },
+      "rotation_axis": null,
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/salad_dressing/salad_dressing.xml": "dfc46d9f59fce1f814a80d1bd476d93216e8b16489e1761e8f5506e5f30980c8",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/salad_dressing/texture_map.png": "17ac6d99eebf065eaa2243ebc578da65e7d5f112bbff75f083e451578efaae22",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/salad_dressing/visual/textured_vis.msh": "11e210c93786626e66c832f1d5a0178eddf88e79775cc8e59cc060b52fc0abab"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/salad_dressing/salad_dressing.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "tomato_sauce": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.06
+      ],
+      "category": "tomato_sauce",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/hope_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 24,
+        "collision_lower_m": [
+          -0.031215888120213517,
+          -0.03859,
+          -0.034117910090793506
+        ],
+        "collision_radius_m": 0.0700267887594595,
+        "collision_upper_m": [
+          0.030975888120213513,
+          0.03760000000000001,
+          0.02752
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4",
+            "{entity}_g5",
+            "{entity}_g6",
+            "{entity}_g7",
+            "{entity}_g8",
+            "{entity}_g9",
+            "{entity}_g10",
+            "{entity}_g11",
+            "{entity}_g12",
+            "{entity}_g13",
+            "{entity}_g14",
+            "{entity}_g15",
+            "{entity}_g16",
+            "{entity}_g17",
+            "{entity}_g18",
+            "{entity}_g19",
+            "{entity}_g20",
+            "{entity}_g21",
+            "{entity}_g22",
+            "{entity}_g23",
+            "{entity}_g24"
+          ],
+          "joints": [
+            "{entity}_joint0"
+          ],
+          "sites": [
+            "{entity}_default_site"
+          ]
+        },
+        "measured_scalar_joints": [],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/tomato_sauce/texture_map.png": "9372cff38688004b69e7a1fc60ffa2576d6cf31a884de279d0d67bdd4a35c631",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/tomato_sauce/tomato_sauce.xml": "b13d88bc065d04481150832581812bd0cbc9e4c0efcabccda2dc8d58654ee32b",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/tomato_sauce/visual/textured_vis.msh": "eeb9ee401b204db5ca5b98cf8d52274695b5562ee31f0affaca58a25a07cc2e4"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g10",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g21",
+          "{entity}_g22",
+          "{entity}_g23",
+          "{entity}_g24"
+        ],
+        "joints": [
+          "{entity}_joint0"
+        ],
+        "sites": [
+          "{entity}_default_site"
+        ]
+      },
+      "native_kind": "object",
+      "rotation": [
+        1.5707963267948966,
+        1.5707963267948966
+      ],
+      "rotation_axis": "z",
+      "scalar_joints": [],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/tomato_sauce/texture_map.png": "9372cff38688004b69e7a1fc60ffa2576d6cf31a884de279d0d67bdd4a35c631",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/tomato_sauce/tomato_sauce.xml": "b13d88bc065d04481150832581812bd0cbc9e4c0efcabccda2dc8d58654ee32b",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/tomato_sauce/visual/textured_vis.msh": "eeb9ee401b204db5ca5b98cf8d52274695b5562ee31f0affaca58a25a07cc2e4"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/stable_hope_objects/tomato_sauce/tomato_sauce.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.04
+      ]
+    },
+    "wooden_cabinet": {
+      "bottom_offset_m": [
+        0.0,
+        0.0,
+        -0.045
+      ],
+      "category": "wooden_cabinet",
+      "factory_file": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/envs/objects/articulated_objects.py",
+      "measured_source_envelope": {
+        "collision_geom_count": 36,
+        "collision_lower_m": [
+          -0.12335000000000002,
+          -0.10931,
+          0.004586809838061776
+        ],
+        "collision_radius_m": 0.4764002685997495,
+        "collision_upper_m": [
+          0.13123,
+          0.11170429438331654,
+          0.22299
+        ],
+        "measured_native_binding": {
+          "body": "{entity}_main",
+          "geoms": [
+            "{entity}_g1",
+            "{entity}_g2",
+            "{entity}_g3",
+            "{entity}_g4",
+            "{entity}_g5",
+            "{entity}_g6",
+            "{entity}_g7",
+            "{entity}_g8",
+            "{entity}_g9",
+            "{entity}_g11",
+            "{entity}_g12",
+            "{entity}_g13",
+            "{entity}_g14",
+            "{entity}_g15",
+            "{entity}_g16",
+            "{entity}_g18",
+            "{entity}_g19",
+            "{entity}_g20",
+            "{entity}_g22",
+            "{entity}_g23",
+            "{entity}_g24",
+            "{entity}_g25",
+            "{entity}_g26",
+            "{entity}_g27",
+            "{entity}_g29",
+            "{entity}_g30",
+            "{entity}_g31",
+            "{entity}_g33",
+            "{entity}_g34",
+            "{entity}_g35",
+            "{entity}_g36",
+            "{entity}_g37",
+            "{entity}_g38",
+            "{entity}_g40",
+            "{entity}_g41",
+            "{entity}_g42"
+          ],
+          "joints": [
+            "{entity}_top_level",
+            "{entity}_middle_level",
+            "{entity}_bottom_level"
+          ],
+          "sites": [
+            "{entity}_bottom_region",
+            "{entity}_default_site",
+            "{entity}_middle_region",
+            "{entity}_top_region",
+            "{entity}_top_side"
+          ]
+        },
+        "measured_scalar_joints": [
+          {
+            "axis": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "geometry_refs": [
+              "sha256:9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+              "sha256:93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+              "sha256:8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+              "sha256:23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+              "sha256:a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+              "sha256:580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+              "sha256:1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+              "sha256:2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+              "sha256:58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6",
+              "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af"
+            ],
+            "joint_ref": "{entity}_top_level",
+            "joint_type": "slide",
+            "limits": [
+              -0.16,
+              0.01
+            ],
+            "source_refs": [
+              "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+            ]
+          },
+          {
+            "axis": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "geometry_refs": [
+              "sha256:9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+              "sha256:93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+              "sha256:8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+              "sha256:23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+              "sha256:a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+              "sha256:580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+              "sha256:1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+              "sha256:2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+              "sha256:58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6",
+              "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af"
+            ],
+            "joint_ref": "{entity}_middle_level",
+            "joint_type": "slide",
+            "limits": [
+              -0.16,
+              0.01
+            ],
+            "source_refs": [
+              "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+            ]
+          },
+          {
+            "axis": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "geometry_refs": [
+              "sha256:9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+              "sha256:93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+              "sha256:8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+              "sha256:23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+              "sha256:a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+              "sha256:580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+              "sha256:1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+              "sha256:2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+              "sha256:58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6",
+              "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af"
+            ],
+            "joint_ref": "{entity}_bottom_level",
+            "joint_type": "slide",
+            "limits": [
+              -0.16,
+              0.01
+            ],
+            "source_refs": [
+              "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+            ]
+          }
+        ],
+        "mujoco_version": "3.3.0",
+        "parent_model": {
+          "path": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/f05-push-experiment-v2-gpu7/compile/attempt-000001/build/native-model/model.xml",
+          "sha256": "249504b921217e9737497a6f8a89e743dc05148e0797cf73d69b911d0a826f27"
+        },
+        "schema_version": "source_collision_envelope_v1",
+        "scope": "source_factory_in_actual_parent_defaults_full_joint_envelope_not_calibration",
+        "source_hashes": {
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet.xml": "eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/dark_fine_wood.png": "9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/metal.png": "93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_base/visual/wooden_cabinet_base_vis.msh": "8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_bottom/visual/wooden_cabinet_bottom_vis.msh": "23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_bottom_handle/visual/wooden_cabinet_bottom_handle_vis.msh": "a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_middle/visual/wooden_cabinet_middle_vis.msh": "580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_middle_handle/visual/wooden_cabinet_middle_handle_vis.msh": "1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_top/visual/wooden_cabinet_top_vis.msh": "2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+          "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_top_handle/visual/wooden_cabinet_top_handle_vis.msh": "58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6"
+        }
+      },
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g1",
+          "{entity}_g2",
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g9",
+          "{entity}_g11",
+          "{entity}_g12",
+          "{entity}_g13",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g18",
+          "{entity}_g19",
+          "{entity}_g20",
+          "{entity}_g22",
+          "{entity}_g23",
+          "{entity}_g24",
+          "{entity}_g25",
+          "{entity}_g26",
+          "{entity}_g27",
+          "{entity}_g29",
+          "{entity}_g30",
+          "{entity}_g31",
+          "{entity}_g33",
+          "{entity}_g34",
+          "{entity}_g35",
+          "{entity}_g36",
+          "{entity}_g37",
+          "{entity}_g38",
+          "{entity}_g40",
+          "{entity}_g41",
+          "{entity}_g42"
+        ],
+        "joints": [
+          "{entity}_top_level",
+          "{entity}_middle_level",
+          "{entity}_bottom_level"
+        ],
+        "sites": [
+          "{entity}_bottom_region",
+          "{entity}_default_site",
+          "{entity}_middle_region",
+          "{entity}_top_region",
+          "{entity}_top_side"
+        ]
+      },
+      "native_kind": "fixture",
+      "rotation": [
+        0.7853981633974483,
+        1.5707963267948966
+      ],
+      "rotation_axis": "x",
+      "scalar_joints": [
+        {
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "geometry_refs": [
+            "sha256:9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+            "sha256:93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+            "sha256:8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+            "sha256:23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+            "sha256:a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+            "sha256:580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+            "sha256:1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+            "sha256:2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+            "sha256:58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6",
+            "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af"
+          ],
+          "joint_ref": "{entity}_top_level",
+          "joint_type": "slide",
+          "limits": [
+            -0.16,
+            0.01
+          ],
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+          ]
+        },
+        {
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "geometry_refs": [
+            "sha256:9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+            "sha256:93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+            "sha256:8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+            "sha256:23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+            "sha256:a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+            "sha256:580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+            "sha256:1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+            "sha256:2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+            "sha256:58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6",
+            "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af"
+          ],
+          "joint_ref": "{entity}_middle_level",
+          "joint_type": "slide",
+          "limits": [
+            -0.16,
+            0.01
+          ],
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+          ]
+        },
+        {
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "geometry_refs": [
+            "sha256:9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+            "sha256:93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+            "sha256:8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+            "sha256:23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+            "sha256:a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+            "sha256:580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+            "sha256:1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+            "sha256:2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+            "sha256:58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6",
+            "sha256:eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af"
+          ],
+          "joint_ref": "{entity}_bottom_level",
+          "joint_type": "slide",
+          "limits": [
+            -0.16,
+            0.01
+          ],
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+          ]
+        }
+      ],
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet.xml": "eca251258c7ff6a05fa181a316c767508801812f4ea870921f3ce28fd82ea7af",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/dark_fine_wood.png": "9aaa94ef4cd61592b566569bba3569276a38ea5ff22ed4b978b77b038b38a11f",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/metal.png": "93784216a66b52be9c8ccc3732e50f511815291e32f34f97bd139ed7229061fa",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_base/visual/wooden_cabinet_base_vis.msh": "8bcf371361562de9ac8ac2fe06db6b6b695dde3cbe50e86de5a6e272d21e1f9c",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_bottom/visual/wooden_cabinet_bottom_vis.msh": "23181bdeb6ce44e3634318e6c946fa00f568eb25256b8546558775eda691700c",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_bottom_handle/visual/wooden_cabinet_bottom_handle_vis.msh": "a61587cbcebb8a8ad5dc0d8c60e6db4747a5a118397485a0a5eb5e171c2d397e",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_middle/visual/wooden_cabinet_middle_vis.msh": "580eead06792affbd91c1b5c17e3d1c94082fcb247eb4812d1a8ac4c120253c5",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_middle_handle/visual/wooden_cabinet_middle_handle_vis.msh": "1688f375dde79450d9e5cfcb5dc17a16c27018c9dbf74513577588d54e62e0a8",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_top/visual/wooden_cabinet_top_vis.msh": "2b7c08ad3740ad45965eaedd9cf07f64ea12dd4044cac7e71fa5b601b4cbb481",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet/wooden_cabinet_top_handle/visual/wooden_cabinet_top_handle_vis.msh": "58924271007a30a14eda7111e7eefd7be3f8b04a1d31bbf4964d7da419282df6"
+      },
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl"
+      ],
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/wooden_cabinet.xml",
+      "top_offset_m": [
+        0.0,
+        0.0,
+        0.045
+      ]
+    }
+  },
+  "scenes": {
+    "F02": {
+      "goal": [
+        [
+          "And",
+          [
+            "On",
+            "akita_black_bowl_1",
+            "plate_1"
+          ]
+        ]
+      ],
+      "initial_relations": [
+        [
+          "On",
+          "akita_black_bowl_1",
+          "main_table_table_center"
+        ],
+        [
+          "On",
+          "akita_black_bowl_2",
+          "main_table_next_to_plate_region"
+        ],
+        [
+          "On",
+          "plate_1",
+          "main_table_plate_region"
+        ],
+        [
+          "On",
+          "cookies_1",
+          "main_table_box_region"
+        ],
+        [
+          "On",
+          "glazed_rim_porcelain_ramekin_1",
+          "main_table_ramekin_region"
+        ],
+        [
+          "On",
+          "wooden_cabinet_1",
+          "main_table_cabinet_region"
+        ],
+        [
+          "On",
+          "flat_stove_1",
+          "main_table_stove_region"
+        ]
+      ],
+      "instances": [
+        {
+          "category": "table",
+          "kind": "fixture",
+          "name": "main_table"
+        },
+        {
+          "category": "wooden_cabinet",
+          "kind": "fixture",
+          "name": "wooden_cabinet_1"
+        },
+        {
+          "category": "flat_stove",
+          "kind": "fixture",
+          "name": "flat_stove_1"
+        },
+        {
+          "category": "akita_black_bowl",
+          "kind": "object",
+          "name": "akita_black_bowl_1"
+        },
+        {
+          "category": "akita_black_bowl",
+          "kind": "object",
+          "name": "akita_black_bowl_2"
+        },
+        {
+          "category": "cookies",
+          "kind": "object",
+          "name": "cookies_1"
+        },
+        {
+          "category": "glazed_rim_porcelain_ramekin",
+          "kind": "object",
+          "name": "glazed_rim_porcelain_ramekin_1"
+        },
+        {
+          "category": "plate",
+          "kind": "object",
+          "name": "plate_1"
+        }
+      ],
+      "objects_of_interest": [
+        "akita_black_bowl_1",
+        "plate_1"
+      ],
+      "problem": "LIBERO_Tabletop_Manipulation",
+      "regions": [
+        {
+          "name": "plate_region",
+          "ranges": [
+            [
+              0.05,
+              0.19,
+              0.07,
+              0.21
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "next_to_plate_region",
+          "ranges": [
+            [
+              0.0,
+              0.3,
+              0.02,
+              0.32
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "box_region",
+          "ranges": [
+            [
+              0.06,
+              0.02,
+              0.08,
+              0.04
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "next_to_box_region",
+          "ranges": [
+            [
+              0.12,
+              -0.08,
+              0.14,
+              -0.06
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "between_plate_ramekin_region",
+          "ranges": [
+            [
+              -0.06,
+              0.19,
+              -0.04,
+              0.21
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "ramekin_region",
+          "ranges": [
+            [
+              -0.21,
+              0.19,
+              -0.19,
+              0.21
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "next_to_ramekin_region",
+          "ranges": [
+            [
+              -0.19,
+              0.31,
+              -0.17,
+              0.33
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "table_center",
+          "ranges": [
+            [
+              -0.1,
+              -0.01,
+              -0.05,
+              0.01
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "table_front",
+          "ranges": [
+            [
+              0.19,
+              -0.01,
+              0.21,
+              0.01
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "cabinet_region",
+          "ranges": [
+            [
+              0.02,
+              -0.28,
+              0.04,
+              -0.26
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "stove_region",
+          "ranges": [
+            [
+              -0.42,
+              -0.15,
+              -0.4,
+              -0.13
+            ]
+          ],
+          "target": "main_table"
+        },
+        {
+          "name": "top_region",
+          "ranges": [],
+          "target": "wooden_cabinet_1"
+        },
+        {
+          "name": "middle_region",
+          "ranges": [],
+          "target": "wooden_cabinet_1"
+        },
+        {
+          "name": "bottom_region",
+          "ranges": [],
+          "target": "wooden_cabinet_1"
+        },
+        {
+          "name": "top_side",
+          "ranges": [],
+          "target": "wooden_cabinet_1"
+        },
+        {
+          "name": "cook_region",
+          "ranges": [],
+          "target": "flat_stove_1"
+        }
+      ],
+      "schema_version": "source_scene_inventory_v1",
+      "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_spatial/pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate.bddl",
+      "source_sha256": "5e19880ebc844f86b89f63b172aab0b7a89f85b6e6955891f544f0ea7d0795d5",
+      "source_text": "(define (problem LIBERO_Tabletop_Manipulation)\n  (:domain robosuite)\n  (:language Pick the akita black bowl from table center and place it on the plate)\n    (:regions\n      (plate_region\n          (:target main_table)\n          (:ranges (\n              (0.05 0.19 0.07 0.21)\n            )\n          )\n      )\n      (next_to_plate_region\n          (:target main_table)\n          (:ranges (\n              (0.0 0.3 0.02 0.32)\n            )\n          )\n      )\n      (box_region\n          (:target main_table)\n          (:ranges (\n              (0.06 0.02 0.08 0.04)\n            )\n          )\n      )\n      (next_to_box_region\n          (:target main_table)\n          (:ranges (\n              (0.12 -0.08 0.14 -0.06)\n            )\n          )\n      )\n      (between_plate_ramekin_region\n          (:target main_table)\n          (:ranges (\n              (-0.06 0.19 -0.04 0.21)\n            )\n          )\n      )\n      (ramekin_region\n          (:target main_table)\n          (:ranges (\n              (-0.21 0.19 -0.19 0.21)\n            )\n          )\n      )\n      (next_to_ramekin_region\n          (:target main_table)\n          (:ranges (\n              (-0.19 0.31 -0.17 0.33)\n            )\n          )\n      )\n      (table_center\n          (:target main_table)\n          (:ranges (\n              (-0.1 -0.01 -0.05 0.01)\n            )\n          )\n      )\n      (table_front\n          (:target main_table)\n          (:ranges (\n              (0.19 -0.01 0.21 0.01)\n            )\n          )\n      )\n      (cabinet_region\n          (:target main_table)\n          (:ranges (\n              (0.02 -0.28 0.04 -0.26)\n            )\n          )\n          (:yaw_rotation (\n              (2.6613777765410678 2.7242096296128633)\n            )\n          )\n      )\n      (stove_region\n          (:target main_table)\n          (:ranges (\n              (-0.42 -0.15 -0.4 -0.13)\n            )\n          )\n      )\n      (top_region\n          (:target wooden_cabinet_1)\n      )\n      (middle_region\n          (:target wooden_cabinet_1)\n      )\n      (bottom_region\n          (:target wooden_cabinet_1)\n      )\n      (top_side\n          (:target wooden_cabinet_1)\n      )\n      (cook_region\n          (:target flat_stove_1)\n      )\n    )\n\n  (:fixtures\n    main_table - table\n    wooden_cabinet_1 - wooden_cabinet\n    flat_stove_1 - flat_stove\n  )\n\n  (:objects\n    akita_black_bowl_1 akita_black_bowl_2 - akita_black_bowl\n    cookies_1 - cookies\n    glazed_rim_porcelain_ramekin_1 - glazed_rim_porcelain_ramekin\n    plate_1 - plate\n  )\n\n  (:obj_of_interest\n    akita_black_bowl_1\n    plate_1\n  )\n\n  (:init\n    (On akita_black_bowl_1 main_table_table_center)\n    (On akita_black_bowl_2 main_table_next_to_plate_region)\n    (On plate_1 main_table_plate_region)\n    (On cookies_1 main_table_box_region)\n    (On glazed_rim_porcelain_ramekin_1 main_table_ramekin_region)\n    (On wooden_cabinet_1 main_table_cabinet_region)\n    (On flat_stove_1 main_table_stove_region)\n  )\n\n  (:goal\n    (And (On akita_black_bowl_1 plate_1))\n  )\n\n)\n"
+    },
+    "F03": {
+      "goal": [
+        [
+          "And",
+          [
+            "In",
+            "alphabet_soup_1",
+            "basket_1_contain_region"
+          ]
+        ]
+      ],
+      "initial_relations": [
+        [
+          "On",
+          "alphabet_soup_1",
+          "floor_target_object_region"
+        ],
+        [
+          "On",
+          "salad_dressing_1",
+          "floor_other_object_region_0"
+        ],
+        [
+          "On",
+          "cream_cheese_1",
+          "floor_other_object_region_1"
+        ],
+        [
+          "On",
+          "milk_1",
+          "floor_other_object_region_2"
+        ],
+        [
+          "On",
+          "tomato_sauce_1",
+          "floor_other_object_region_3"
+        ],
+        [
+          "On",
+          "butter_1",
+          "floor_other_object_region_4"
+        ],
+        [
+          "On",
+          "basket_1",
+          "floor_bin_region"
+        ]
+      ],
+      "instances": [
+        {
+          "category": "floor",
+          "kind": "fixture",
+          "name": "floor"
+        },
+        {
+          "category": "alphabet_soup",
+          "kind": "object",
+          "name": "alphabet_soup_1"
+        },
+        {
+          "category": "basket",
+          "kind": "object",
+          "name": "basket_1"
+        },
+        {
+          "category": "salad_dressing",
+          "kind": "object",
+          "name": "salad_dressing_1"
+        },
+        {
+          "category": "cream_cheese",
+          "kind": "object",
+          "name": "cream_cheese_1"
+        },
+        {
+          "category": "milk",
+          "kind": "object",
+          "name": "milk_1"
+        },
+        {
+          "category": "tomato_sauce",
+          "kind": "object",
+          "name": "tomato_sauce_1"
+        },
+        {
+          "category": "butter",
+          "kind": "object",
+          "name": "butter_1"
+        }
+      ],
+      "objects_of_interest": [
+        "alphabet_soup_1",
+        "basket_1"
+      ],
+      "problem": "LIBERO_Floor_Manipulation",
+      "regions": [
+        {
+          "name": "bin_region",
+          "ranges": [
+            [
+              -0.01,
+              0.25,
+              0.01,
+              0.27
+            ]
+          ],
+          "target": "floor"
+        },
+        {
+          "name": "target_object_region",
+          "ranges": [
+            [
+              -0.145,
+              -0.265,
+              -0.095,
+              -0.215
+            ]
+          ],
+          "target": "floor"
+        },
+        {
+          "name": "other_object_region_0",
+          "ranges": [
+            [
+              0.025,
+              -0.125,
+              0.07500000000000001,
+              -0.07500000000000001
+            ]
+          ],
+          "target": "floor"
+        },
+        {
+          "name": "other_object_region_1",
+          "ranges": [
+            [
+              -0.175,
+              0.034999999999999996,
+              -0.125,
+              0.08499999999999999
+            ]
+          ],
+          "target": "floor"
+        },
+        {
+          "name": "other_object_region_2",
+          "ranges": [
+            [
+              0.07500000000000001,
+              -0.225,
+              0.125,
+              -0.17500000000000002
+            ]
+          ],
+          "target": "floor"
+        },
+        {
+          "name": "other_object_region_3",
+          "ranges": [
+            [
+              0.125,
+              0.0049999999999999975,
+              0.175,
+              0.055
+            ]
+          ],
+          "target": "floor"
+        },
+        {
+          "name": "other_object_region_4",
+          "ranges": [
+            [
+              -0.225,
+              -0.10500000000000001,
+              -0.17500000000000002,
+              -0.055
+            ]
+          ],
+          "target": "floor"
+        },
+        {
+          "name": "contain_region",
+          "ranges": [],
+          "target": "basket_1"
+        }
+      ],
+      "schema_version": "source_scene_inventory_v1",
+      "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl",
+      "source_sha256": "df088984da13131f8332ee0f13a7896c6a97afd02ee5007a42e8fc5e0893571e",
+      "source_text": "(define (problem LIBERO_Floor_Manipulation)\n  (:domain robosuite)\n  (:language Pick the alphabet soup and place it in the basket)\n    (:regions\n      (bin_region\n          (:target floor)\n          (:ranges (\n              (-0.01 0.25 0.01 0.27)\n            )\n          )\n      )\n      (target_object_region\n          (:target floor)\n          (:ranges (\n              (-0.145 -0.265 -0.095 -0.215)\n            )\n          )\n      )\n      (other_object_region_0\n          (:target floor)\n          (:ranges (\n              (0.025 -0.125 0.07500000000000001 -0.07500000000000001)\n            )\n          )\n      )\n      (other_object_region_1\n          (:target floor)\n          (:ranges (\n              (-0.175 0.034999999999999996 -0.125 0.08499999999999999)\n            )\n          )\n      )\n      (other_object_region_2\n          (:target floor)\n          (:ranges (\n              (0.07500000000000001 -0.225 0.125 -0.17500000000000002)\n            )\n          )\n      )\n      (other_object_region_3\n          (:target floor)\n          (:ranges (\n              (0.125 0.0049999999999999975 0.175 0.055)\n            )\n          )\n      )\n      (other_object_region_4\n          (:target floor)\n          (:ranges (\n              (-0.225 -0.10500000000000001 -0.17500000000000002 -0.055)\n            )\n          )\n      )\n      (contain_region\n          (:target basket_1)\n      )\n    )\n\n  (:fixtures\n    floor - floor\n  )\n\n  (:objects\n    alphabet_soup_1 - alphabet_soup\n    basket_1 - basket\n    salad_dressing_1 - salad_dressing\n    cream_cheese_1 - cream_cheese\n    milk_1 - milk\n    tomato_sauce_1 - tomato_sauce\n    butter_1 - butter\n  )\n\n  (:obj_of_interest\n    alphabet_soup_1\n    basket_1\n  )\n\n  (:init\n    (On alphabet_soup_1 floor_target_object_region)\n    (On salad_dressing_1 floor_other_object_region_0)\n    (On cream_cheese_1 floor_other_object_region_1)\n    (On milk_1 floor_other_object_region_2)\n    (On tomato_sauce_1 floor_other_object_region_3)\n    (On butter_1 floor_other_object_region_4)\n    (On basket_1 floor_bin_region)\n  )\n\n  (:goal\n    (And (In alphabet_soup_1 basket_1_contain_region))\n  )\n\n)\n"
+    }
+  }
+}

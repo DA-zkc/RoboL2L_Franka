@@ -1,0 +1,25 @@
+{
+  "schema_version": "catalog_source_bundle_v1",
+  "source_directory": "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-stove-mix-checker-v1",
+  "source_input_sha256": {
+    "catalog.json": "1f366b703aea25b4c1571118aa891278bba7abe2277b25628783a3f8c3edf45e",
+    "config.json": "22dfa4d09c615eb5cbef6df63f144213c56d03e84b90760e02e570158f6c90ae"
+  },
+  "source_runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "files": {
+    "reference_config.json": "9f0744767368604f2b3f66f8fb1f8ea0acac224ec339d6948bdafe8a555757b7",
+    "native_catalog.json": "d00383e3bcdaf544086870cb1c534711886be3c26b7cc006571ac91792c7a487",
+    "annotations.json": "a9f1d917cb4d86004fcf2f09daa0661c7e4b14446111cfe908fc2b1df72490db"
+  },
+  "status": "historical_source_records_not_new_calibration",
+  "limitations": [
+    "Parameter domains and complete source-scene provenance remain separate obligations.",
+    "Reference configuration is a historical checker control, not a production generator."
+  ]
+}

@@ -1,0 +1,376 @@
+{
+  "assets": {
+    "manifest:source_record/4d8a093a0cb8907084bae207d5cfaca407fe60be42bd57c57b1ca0e533f1b086": {
+      "asset_ref": "asset:native/microwave@d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf:record-4d8a093a0cb89070",
+      "category": "microwave",
+      "collision_geometry": true,
+      "native_binding": {
+        "body": "{entity}_main",
+        "geoms": [
+          "{entity}_g3",
+          "{entity}_g4",
+          "{entity}_g5",
+          "{entity}_g6",
+          "{entity}_g7",
+          "{entity}_g8",
+          "{entity}_g14",
+          "{entity}_g15",
+          "{entity}_g16",
+          "{entity}_g17"
+        ],
+        "joints": [
+          "{entity}_microjoint"
+        ],
+        "sites": [
+          "{entity}_default_site",
+          "{entity}_heating_region",
+          "{entity}_top_side"
+        ]
+      },
+      "native_kind": "fixture",
+      "pending_calibration_reason": "Manual scalar checker acceptance only; no family physics/Oracle/calibration qualification.",
+      "runtime_compatibility_evidence": "Installed native get_object_fn factory constructed the original XML object; full scene compilation and physics validation remain pending.",
+      "runtime_compatible": true,
+      "source_compiler": {
+        "angle": "radian",
+        "inertiafromgeom": "auto",
+        "inertiagrouprange": "4 4"
+      },
+      "source_hashes": {
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/micro.stl": "0825383a47b711561328d1db63ee9aa15c2c182f362298c315ee2cb2cd0fba1d",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microbutton.stl": "d932505444c465f2a73aebbb4f2bf220f4b0978ebafd1e49f2e1c0a23f9f27b7",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microdoor.stl": "e65499c915972f081c969636022ffe8a31a884ea9f0fa8aa9252993644575976",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microfeet.stl": "07dc873d4e1f9a2fc5dc6e376729e5b4f5b8ed11a54e10d0bc7a22c6c7bd6bec",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microhandle.stl": "b0610f828666b21e38d63c78b1e561ad28bb0914633f8af46a1dc64396b9aeab",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/meshes/microwave/microwindow.stl": "9f9638d4dbded50ee3ee25e6b77aa8f8abda3b17ce801528fb5c8e85d1adc7ae",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/microwave.xml": "d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf",
+        "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/textures/metal1.png": "0d25fa8affbb0f579220f0cdad6ee74f875495822ee79bb5afd23d73671f6363"
+      },
+      "source_joint_xml": [
+        {
+          "axis": "0 0 1",
+          "damping": "0.5",
+          "limited": "true",
+          "name": "native_probe_microjoint",
+          "range": "-2.094 0",
+          "type": "hinge"
+        }
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "source_rotation": "(0.7853981633974483, 1.5707963267948966)",
+      "source_rotation_axis": "x",
+      "source_xml": "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets/articulated_objects/microwave.xml",
+      "status": "candidate_only",
+      "unit_source_ref": "https://mujoco.readthedocs.io/en/stable/XMLreference.html",
+      "units": "m_kg_s",
+      "native_parts": {
+        "surface": {
+          "kind": "body",
+          "name": "{entity}_main"
+        },
+        "default_site": {
+          "kind": "site",
+          "name": "{entity}_default_site"
+        },
+        "heating_region": {
+          "kind": "site",
+          "name": "{entity}_heating_region"
+        },
+        "top_side": {
+          "kind": "site",
+          "name": "{entity}_top_side"
+        }
+      },
+      "physical_geom_binding_source": "actual_source_MjModel_collision_masks_independent_of_visual_group",
+      "scalar_joints": [
+        {
+          "joint_ref": "{entity}_microjoint",
+          "joint_type": "hinge",
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "limits": [
+            -2.094,
+            0.0
+          ],
+          "mechanism": "hinged_door",
+          "source_refs": [
+            "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/microwave.xml"
+          ],
+          "geometry_refs": [
+            "sha256:d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf#body=microdoorroot"
+          ],
+          "source_joint_xml": {
+            "type": "hinge",
+            "axis": "0 0 1",
+            "limited": "true",
+            "name": "microjoint",
+            "range": "-2.094 0",
+            "damping": "0.5"
+          },
+          "mechanism_body": "microdoorroot",
+          "source_body_local_pose": {
+            "name": "microdoorroot",
+            "pos": "-0.1725 -0.088 0.096"
+          },
+          "source_geometry": [
+            {
+              "class": "microwave",
+              "mesh": "microdoor",
+              "pos": "0.1725 0.088 -0.096"
+            },
+            {
+              "class": "microwave",
+              "material": "micro_window",
+              "mesh": "microwindow",
+              "pos": "0.1725 0.088 -0.096"
+            },
+            {
+              "class": "microwave",
+              "material": "micro_metal",
+              "pos": "0.2375 -0.054 0",
+              "size": "0.01 0.065",
+              "type": "capsule"
+            },
+            {
+              "class": "microwave",
+              "material": "micro_metal",
+              "euler": "1.57 0 0",
+              "pos": "0.2375 -0.0375 0.065",
+              "size": "0.01 0.015",
+              "type": "capsule"
+            },
+            {
+              "class": "microwave",
+              "material": "micro_metal",
+              "euler": "1.57 0 0",
+              "pos": "0.2375 -0.0375 -0.065",
+              "size": "0.01 0.015",
+              "type": "capsule"
+            },
+            {
+              "class": "micro_collision",
+              "pos": "0.2375 -0.054 0",
+              "size": "0.01 0.065",
+              "type": "capsule",
+              "mass": "0.020"
+            },
+            {
+              "class": "micro_collision",
+              "euler": "1.57 0 0",
+              "pos": "0.2375 -0.0375 .065",
+              "size": "0.01 0.015",
+              "type": "capsule",
+              "mass": "0.020"
+            },
+            {
+              "class": "micro_collision",
+              "euler": "1.57 0 0",
+              "pos": "0.2375 -0.0375 -.065",
+              "size": "0.01 0.015",
+              "type": "capsule",
+              "mass": "0.020"
+            },
+            {
+              "class": "micro_collision",
+              "pos": "0.1295 -0.013 0",
+              "size": "0.1295 0.012 0.0925",
+              "type": "box",
+              "mass": "0.20"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "structures": {
+    "structure:source_record/8bee316f90e7638bf8c806729c4a2e95b973f0ec47a338e00adf123ce94b96d5": {
+      "family": "F10",
+      "roles": [
+        "device"
+      ],
+      "predicates": [
+        "joint_in_state"
+      ],
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "max_conditions": 1,
+      "operation_graph": {
+        "nodes": [
+          {
+            "id": "source_operation_0",
+            "family": "F10",
+            "roles": [
+              "device"
+            ],
+            "completion_condition_ids": [
+              "source_state"
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  },
+  "profiles": {
+    "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "enabled": false,
+      "reason": "Actual calibration evidence and full family Oracle pending"
+    },
+    "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf": {
+      "source_refs": [
+        "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py",
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending"
+    },
+    "checker:source_record/1dafc3e532d703834ad0b911221f81c301866bacaaf8dc1825591b2a97daeb8d": {
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/tree/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+      ],
+      "calibration_status": "pending",
+      "scope": "manual_native_scalar_checker_acceptance_only"
+    },
+    "goal:source_record/a3d396094d8fcd0aee4054d5d95d1cf8ad63ab08019efd3b20480a13f278306e": {
+      "joint_ref": "device_microjoint",
+      "joint_type": "hinge",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "limits": [
+        -2.094,
+        0.0
+      ],
+      "mechanism": "hinged_door",
+      "source_refs": [
+        "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/assets/articulated_objects/microwave.xml"
+      ],
+      "geometry_refs": [
+        "sha256:d06c1e44acb830c529a843e566deedfc5693a6e11f68a3d1d59d49021890fbdf#body=microdoorroot"
+      ],
+      "source_joint_xml": {
+        "type": "hinge",
+        "axis": "0 0 1",
+        "limited": "true",
+        "name": "microjoint",
+        "range": "-2.094 0",
+        "damping": "0.5"
+      },
+      "mechanism_body": "microdoorroot",
+      "source_body_local_pose": {
+        "name": "microdoorroot",
+        "pos": "-0.1725 -0.088 0.096"
+      },
+      "source_geometry": [
+        {
+          "class": "microwave",
+          "mesh": "microdoor",
+          "pos": "0.1725 0.088 -0.096"
+        },
+        {
+          "class": "microwave",
+          "material": "micro_window",
+          "mesh": "microwindow",
+          "pos": "0.1725 0.088 -0.096"
+        },
+        {
+          "class": "microwave",
+          "material": "micro_metal",
+          "pos": "0.2375 -0.054 0",
+          "size": "0.01 0.065",
+          "type": "capsule"
+        },
+        {
+          "class": "microwave",
+          "material": "micro_metal",
+          "euler": "1.57 0 0",
+          "pos": "0.2375 -0.0375 0.065",
+          "size": "0.01 0.015",
+          "type": "capsule"
+        },
+        {
+          "class": "microwave",
+          "material": "micro_metal",
+          "euler": "1.57 0 0",
+          "pos": "0.2375 -0.0375 -0.065",
+          "size": "0.01 0.015",
+          "type": "capsule"
+        },
+        {
+          "class": "micro_collision",
+          "pos": "0.2375 -0.054 0",
+          "size": "0.01 0.065",
+          "type": "capsule",
+          "mass": "0.020"
+        },
+        {
+          "class": "micro_collision",
+          "euler": "1.57 0 0",
+          "pos": "0.2375 -0.0375 .065",
+          "size": "0.01 0.015",
+          "type": "capsule",
+          "mass": "0.020"
+        },
+        {
+          "class": "micro_collision",
+          "euler": "1.57 0 0",
+          "pos": "0.2375 -0.0375 -.065",
+          "size": "0.01 0.015",
+          "type": "capsule",
+          "mass": "0.020"
+        },
+        {
+          "class": "micro_collision",
+          "pos": "0.1295 -0.013 0",
+          "size": "0.1295 0.012 0.0925",
+          "type": "box",
+          "mass": "0.20"
+        }
+      ],
+      "target_interval": [
+        -2.094,
+        -1.3000000000000003
+      ],
+      "state_label": "open",
+      "require_released": false,
+      "calibration_status": "pending"
+    }
+  },
+  "runtime_lock": {
+    "robot": "MountedPanda",
+    "mujoco": "3.3.0",
+    "robosuite": "1.4.0",
+    "aspire_commit": "fa00f0ef2bc1d91d594b9aa502c22133c9f538f7",
+    "libero_commit": "47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a"
+  },
+  "asset_roots": [
+    "/root/codebases/yingjixuan/RoboL2L-task-proposer-generator-v1/.test-temp/source-lift-cube-v2",
+    "/root/codebases/yingjixuan/aspire/third_party/LIBERO-PRO/libero/libero/assets"
+  ]
+}

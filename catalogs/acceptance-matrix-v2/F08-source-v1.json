@@ -1,0 +1,203 @@
+{
+  "asset_bindings": [
+    {
+      "asset_ref": "asset:robosuite/ToolHang/tool@f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454:record-950022919412f367",
+      "entity": "tool",
+      "manifest_id": "manifest:source_record/950022919412f3672d00fc1e51b44ebbbce526f937231fde546e2d43060f922f"
+    },
+    {
+      "asset_ref": "asset:robosuite/ToolHang/frame@eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62:record-287bf13a11b7294c",
+      "entity": "frame",
+      "manifest_id": "manifest:source_record/287bf13a11b7294c8cdb6b11ad930627e9a94bfe324bfe3a3b49612412a4653e"
+    },
+    {
+      "asset_ref": "asset:robosuite/ToolHang/stand@058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8:record-37bc1334e5a4592d",
+      "entity": "stand",
+      "manifest_id": "manifest:source_record/37bc1334e5a4592da2875def941e8665d7eca9085c8e622d583187b4d41926e5"
+    }
+  ],
+  "checker_profile": "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804",
+  "definition": {
+    "entities": [
+      {
+        "affordance_refs": [
+          "source:tool"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/tool@f2aca35e659255f01238b99a1ee90fae82127a7f21d0244b6481455bf7d4b454:record-950022919412f367",
+        "id": "tool",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:frame"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/frame@eae78ee6c27691fe39bfba96a33a942da4e953bcfaab03ed211ae60ebdd61f62:record-287bf13a11b7294c",
+        "id": "frame",
+        "role": "target"
+      },
+      {
+        "affordance_refs": [
+          "source:stand"
+        ],
+        "asset_ref": "asset:robosuite/ToolHang/stand@058f25e4dfd7e5cca247d950e77f1a413a960efafd978c3c01f19620e1c61ce8:record-37bc1334e5a4592d",
+        "id": "stand",
+        "role": "target"
+      }
+    ],
+    "example_only": false,
+    "family": "F08",
+    "gap_id": "checker-fixture:F08",
+    "goal": {
+      "checker_profile": "checker:source_record/8a4b02ef654c1f1e77540f915ebce988c98c6504bc636b4469e3e000949b7804",
+      "conditions": [
+        {
+          "id": "hung",
+          "predicate": "hung",
+          "profile_ref": "goal:source_record/9b194857c6e0d9a15ed0b3b156c1824e9f0801421b36ca9f265990e3ff68976f",
+          "subject": "tool",
+          "target": "frame"
+        }
+      ],
+      "mode": "simultaneous_terminal",
+      "order_edges": [],
+      "process_constraints": []
+    },
+    "initialization": {
+      "allowed_vary": [],
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "instruction": "Hang the source tool on the already assembled and explicitly fixed source support.",
+    "learning_intent": {
+      "condition_delta": "Original source wrench/frame/stand geometry, source-checker-accepted ready fixed support; no assembly action.",
+      "evidence_refs": [],
+      "observable_evidence": "Actual two-face crossing, matched hook contact, gravity load fraction, release and time stability; failed search remains unknown.",
+      "question": "Manual native source hanging checker acceptance, not an LLM proposal.",
+      "question_code": "L1"
+    },
+    "purpose": "coverage",
+    "references": [
+      {
+        "changes": [
+          "Explicit fixed-root already assembled support extraction for F08; not the full assembly+hanging source ToolHang task."
+        ],
+        "role_bindings": [
+          {
+            "entities": [
+              "tool"
+            ],
+            "role": "tool"
+          },
+          {
+            "entities": [
+              "frame"
+            ],
+            "role": "frame"
+          },
+          {
+            "entities": [
+              "stand"
+            ],
+            "role": "stand"
+          }
+        ],
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/tool_hang.py",
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3"
+        ],
+        "structure_id": "structure:source_record/fb28f133e9e6af80da013b9b1af106f263291a2e77f338823c92dea3254d1e4b"
+      }
+    ],
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "scene": {
+      "layout_intent": "Source stand/frame retain actual source-checker-accepted preassembled poses under explicit fixed roots; tool starts separately on the tabletop.",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "tool",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "stand",
+          "target": "workspace.table"
+        }
+      ],
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    },
+    "schema_version": "task_definition_v1",
+    "task_id": "manual_source_hanging_checker",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "example_only": false,
+  "initialization_parameters": [
+    {
+      "entity": "stand",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.1,
+        0.0,
+        0.98
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "frame",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        0.05625000000000001,
+        0.045,
+        1.04445
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "entity": "tool",
+      "joints": [],
+      "position_distribution": "uniform_disk_xy",
+      "position_m": [
+        -0.15,
+        -0.25,
+        0.915
+      ],
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ]
+    }
+  ],
+  "parameter_sources": [
+    {
+      "explanation": "Actual source spatial-checker-accepted poses for an explicit ready fixed support variant; not an LLM proposal or source-dynamics proof.",
+      "json_pointer": "/initialization_parameters",
+      "kind": "hard_profile",
+      "source_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4"
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "schema_version": "resolved_config_v1",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+}

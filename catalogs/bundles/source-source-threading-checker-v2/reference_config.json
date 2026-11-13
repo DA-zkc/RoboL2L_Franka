@@ -1,0 +1,167 @@
+{
+  "schema_version": "resolved_config_v1",
+  "example_only": false,
+  "definition": {
+    "schema_version": "task_definition_v1",
+    "example_only": false,
+    "task_id": "manual_source_threading_checker",
+    "family": "F07",
+    "purpose": "coverage",
+    "gap_id": "checker-fixture:F07",
+    "instruction": "Manual native source rigid needle threading through its actual ring aperture.",
+    "learning_intent": {
+      "question_code": "L1",
+      "question": "Manual original-source rigid-threading checker acceptance, not an LLM proposal.",
+      "evidence_refs": [],
+      "condition_delta": "Original Needle/RingTripod geometry and two-face crossing relation.",
+      "observable_evidence": "Actual positive and adverse native two-face/axis/radial cases only."
+    },
+    "references": [
+      {
+        "structure_id": "structure:source_record/11d5be7050ce049930983e439d95ba86aa2e693b4587fb79d46ff2e2e76f5236",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/tree/a498b087d4bc5a3981e3d27030d09bc537a537f3",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/needle.py",
+          "https://github.com/NVlabs/mimicgen/blob/c0fbff22ba40060f05a917a80817f3f5c20731e7/mimicgen/models/robosuite/objects/composite/ring_tripod.py"
+        ],
+        "changes": [
+          "Artificial source-object checker fixture, not complete source environment or manipulation reachability."
+        ],
+        "role_bindings": [
+          {
+            "role": "needle",
+            "entities": [
+              "needle"
+            ]
+          },
+          {
+            "role": "ring",
+            "entities": [
+              "ring"
+            ]
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "id": "needle",
+        "asset_ref": "asset:mimicgen/Threading/needle@7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f:record-8d56b60070b336ec",
+        "role": "target",
+        "affordance_refs": [
+          "source:needle"
+        ]
+      },
+      {
+        "id": "ring",
+        "asset_ref": "asset:mimicgen/Threading/ring@3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005:record-640cf78cc4ee83ce",
+        "role": "target",
+        "affordance_refs": [
+          "source:ring"
+        ]
+      }
+    ],
+    "scene": {
+      "workspace_profile": "workspace:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "needle",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "ring",
+          "target": "workspace.table"
+        }
+      ],
+      "layout_intent": "Original rigid source needle and ready ring tripod in a deterministic tabletop checker fixture; physical qualification remains pending."
+    },
+    "initialization": {
+      "profile_ref": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "allowed_vary": [],
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "goal": {
+      "mode": "simultaneous_terminal",
+      "conditions": [
+        {
+          "id": "threaded",
+          "predicate": "threaded",
+          "subject": "needle",
+          "target": "ring",
+          "profile_ref": "goal:source_record/6459391c66d05b58db6fcaa802518eafb9c1a9f80e0e98ac8642339dfe18c2c4"
+        }
+      ],
+      "order_edges": [],
+      "process_constraints": [],
+      "checker_profile": "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a"
+    },
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "asset_bindings": [
+    {
+      "entity": "needle",
+      "asset_ref": "asset:mimicgen/Threading/needle@7dfe406694003441a6a1d2f91e291dbd349e8823228d4f3c96b8f0241cdd778f:record-8d56b60070b336ec",
+      "manifest_id": "manifest:source_record/8d56b60070b336ec1fde3470a26b277d417c2c95b0c746fde44bae59c79cfe1b"
+    },
+    {
+      "entity": "ring",
+      "asset_ref": "asset:mimicgen/Threading/ring@3d44148f47f6c4ec339ce055e4981ac2d220afc400bbd8f556ccb27c2ca60005:record-640cf78cc4ee83ce",
+      "manifest_id": "manifest:source_record/640cf78cc4ee83cefceb41c5086443bf24eda1599887d0b1e7b3ed2243b348d4"
+    }
+  ],
+  "initialization_parameters": [
+    {
+      "entity": "needle",
+      "position_m": [
+        -0.15,
+        -0.15,
+        0.95
+      ],
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "joints": []
+    },
+    {
+      "entity": "ring",
+      "position_m": [
+        0.15,
+        0.0,
+        1.0027120843125992
+      ],
+      "rpy_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "joints": []
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+  "checker_profile": "checker:source_record/bb4a9142c401762492f3596790a05025d1d9d1443aa8a63741131d1f7c30687a",
+  "parameter_sources": [
+    {
+      "json_pointer": "/initialization_parameters",
+      "source_ref": "initialization:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+      "kind": "hard_profile",
+      "explanation": "Artificial deterministic checker poses; ring height references original measured collision bounds, not aperture proof."
+    }
+  ]
+}

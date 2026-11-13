@@ -1,0 +1,1052 @@
+{
+  "schema_version": "proposer_inputs_v1",
+  "example_only": true,
+  "snapshot_id": "example-snapshot-001",
+  "research_contract": {
+    "robot": "fixed_base_franka_panda",
+    "gripper": "panda_parallel_jaw",
+    "simulator": "mujoco",
+    "batch_size": 3,
+    "family_ids": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F09",
+      "F10",
+      "F11a",
+      "F11b",
+      "Mix"
+    ],
+    "learning_question_codes": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6",
+      "L7"
+    ],
+    "constraints": [
+      "No inner-loop changes",
+      "Three distinct families",
+      "Final admission determines coverage",
+      "No Global Meta-library or raw trace retrieval",
+      "All records in this example are synthetic, not runtime evidence"
+    ]
+  },
+  "task_space": {
+    "catalog_revision": "example-catalog-v1",
+    "families": [
+      {
+        "family": "F01",
+        "core": "lift and hold",
+        "forbidden_other_cores": [
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "ready",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F02",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F03",
+        "core": "place into an already open container",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "ready",
+        "covered": true,
+        "coverage_evidence_refs": [
+          "admission:F03"
+        ],
+        "pending_count": 0,
+        "coverage_proposal_count": 1,
+        "last_selected_seq": 3
+      },
+      {
+        "family": "F04",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F05",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F06",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F07",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F08",
+          "F09",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F08",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F09",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F09",
+        "core": "operate a prismatic drawer",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F10",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "ready",
+        "covered": true,
+        "coverage_evidence_refs": [
+          "admission:F09"
+        ],
+        "pending_count": 0,
+        "coverage_proposal_count": 1,
+        "last_selected_seq": 2
+      },
+      {
+        "family": "F10",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F11a",
+          "F11b"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F11a",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11b"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "F11b",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11a"
+        ],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      },
+      {
+        "family": "Mix",
+        "core": "See frozen taxonomy",
+        "forbidden_other_cores": [],
+        "capability_status": "candidate_only",
+        "covered": false,
+        "coverage_evidence_refs": [],
+        "pending_count": 0,
+        "coverage_proposal_count": 0,
+        "last_selected_seq": null
+      }
+    ],
+    "structures": [
+      {
+        "structure_id": "structure:F01:example",
+        "family": "F01",
+        "source_refs": [
+          "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/lift.py"
+        ],
+        "components": [
+          "F01"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "compatible asset substitution",
+          "layout conditions",
+          "same-family target multiplicity"
+        ],
+        "roles": [
+          {
+            "role": "cube",
+            "required_affordances": [
+              "graspable"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "op1",
+              "family": "F01",
+              "roles": [
+                "cube"
+              ],
+              "completion_condition_ids": [
+                "g1"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "g1",
+              "predicate": "lifted_held",
+              "subject": "cube",
+              "target": null,
+              "profile_ref": "goal:example_F01_v1"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:example_F01_v1"
+        },
+        "fixed_requirements": [
+          "Preserve the source core operation and completion mode"
+        ]
+      },
+      {
+        "structure_id": "structure:F03:example",
+        "family": "F03",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl"
+        ],
+        "components": [
+          "F03"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "compatible asset substitution",
+          "layout conditions",
+          "same-family target multiplicity"
+        ],
+        "roles": [
+          {
+            "role": "can",
+            "required_affordances": [
+              "graspable"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          },
+          {
+            "role": "basket",
+            "required_affordances": [
+              "open_interior"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present",
+          "basket_open",
+          "can_outside_basket"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "op1",
+              "family": "F03",
+              "roles": [
+                "can",
+                "basket"
+              ],
+              "completion_condition_ids": [
+                "g1"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "g1",
+              "predicate": "inside_released",
+              "subject": "can",
+              "target": "basket.interior",
+              "profile_ref": "goal:example_F03_v1"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:example_F03_v1"
+        },
+        "fixed_requirements": [
+          "Preserve the source core operation and completion mode"
+        ]
+      },
+      {
+        "structure_id": "structure:F09:example",
+        "family": "F09",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec/libero/libero/bddl_files/libero_goal/open_the_middle_drawer_of_the_cabinet.bddl"
+        ],
+        "components": [
+          "F09"
+        ],
+        "goal_modes": [
+          "simultaneous_terminal"
+        ],
+        "allowed_changes": [
+          "compatible asset substitution",
+          "layout conditions",
+          "same-family target multiplicity"
+        ],
+        "roles": [
+          {
+            "role": "cabinet",
+            "required_affordances": [
+              "prismatic_drawer"
+            ],
+            "min_count": 1,
+            "max_count": 1
+          }
+        ],
+        "initial_conditions": [
+          "goal_false_at_reset",
+          "required_supports_present",
+          "drawer_initially_closed"
+        ],
+        "operation_graph": {
+          "nodes": [
+            {
+              "id": "op1",
+              "family": "F09",
+              "roles": [
+                "cabinet"
+              ],
+              "completion_condition_ids": [
+                "g1"
+              ]
+            }
+          ],
+          "edges": []
+        },
+        "goal_template": {
+          "mode": "simultaneous_terminal",
+          "conditions": [
+            {
+              "id": "g1",
+              "predicate": "joint_in_state",
+              "subject": "cabinet",
+              "target": "cabinet.middle_drawer",
+              "profile_ref": "goal:example_F09_v1"
+            }
+          ],
+          "order_edges": [],
+          "process_constraints": [],
+          "checker_profile": "checker:example_F09_v1"
+        },
+        "fixed_requirements": [
+          "Preserve the source core operation and completion mode"
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "asset_ref": "asset:robosuite/lift_cube@5ce6643f",
+        "manifest_id": "manifest:example_cube",
+        "status": "buildable",
+        "source_ref": "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c",
+        "affordances": [
+          "graspable"
+        ],
+        "physical_definition_ref": "physical:example_v1",
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "allowed_vary": [
+          "object_xy"
+        ],
+        "parts": []
+      },
+      {
+        "asset_ref": "asset:robosuite/can@5ce6643f",
+        "manifest_id": "manifest:example_can",
+        "status": "buildable",
+        "source_ref": "https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c",
+        "affordances": [
+          "graspable"
+        ],
+        "physical_definition_ref": "physical:example_v1",
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "allowed_vary": [
+          "object_xy"
+        ],
+        "parts": []
+      },
+      {
+        "asset_ref": "asset:libero-pro/basket@eafdb809",
+        "manifest_id": "manifest:example_basket",
+        "status": "buildable",
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec",
+        "affordances": [
+          "open_interior"
+        ],
+        "physical_definition_ref": "physical:example_v1",
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "allowed_vary": [
+          "object_xy"
+        ],
+        "parts": [
+          {
+            "name": "interior",
+            "kind": "region",
+            "affordances": [
+              "open_interior"
+            ],
+            "profile_ref": "physical:example_v1"
+          }
+        ]
+      },
+      {
+        "asset_ref": "asset:libero-pro/wooden_cabinet@eafdb809",
+        "manifest_id": "manifest:example_cabinet",
+        "status": "buildable",
+        "source_ref": "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/eafdb809426b13153aa1e4c42d6601844217dfec",
+        "affordances": [
+          "prismatic_drawer"
+        ],
+        "physical_definition_ref": "physical:example_v1",
+        "native_orientation_rpy_rad": [
+          0,
+          0,
+          0
+        ],
+        "allowed_vary": [
+          "object_xy"
+        ],
+        "parts": [
+          {
+            "name": "middle_drawer",
+            "kind": "joint",
+            "affordances": [
+              "prismatic_drawer"
+            ],
+            "profile_ref": "physical:example_v1"
+          }
+        ]
+      }
+    ],
+    "profiles": [
+      {
+        "id": "runtime:example_panda_v1",
+        "kind": "runtime",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "workspace:example_table_v1",
+        "kind": "workspace",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "init:example_small_pose_v1",
+        "kind": "initialization",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "physical:example_v1",
+        "kind": "physical",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "checker:example_F01_v1",
+        "kind": "checker",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "verify:example_F01_v1",
+        "kind": "verification",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "goal:example_F01_v1",
+        "kind": "goal",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "checker:example_F03_v1",
+        "kind": "checker",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "verify:example_F03_v1",
+        "kind": "verification",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "goal:example_F03_v1",
+        "kind": "goal",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "checker:example_F09_v1",
+        "kind": "checker",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "verify:example_F09_v1",
+        "kind": "verification",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      },
+      {
+        "id": "goal:example_F09_v1",
+        "kind": "goal",
+        "summary": "Synthetic fixture profile; not a calibrated runtime profile",
+        "source_refs": []
+      }
+    ],
+    "retrieved_priors": [],
+    "slots": [
+      {
+        "slot_id": "slot-1",
+        "family": "F01",
+        "purpose": "coverage",
+        "gap_id": "gap:F01"
+      },
+      {
+        "slot_id": "slot-2",
+        "family": "F03",
+        "purpose": "success",
+        "gap_id": "gap:F03"
+      },
+      {
+        "slot_id": "slot-3",
+        "family": "F09",
+        "purpose": "efficiency_transfer",
+        "gap_id": "gap:F09"
+      }
+    ]
+  },
+  "ac_experiences": [
+    {
+      "id": "ac:example-F03",
+      "task_id": "prior-F03",
+      "family": "F03",
+      "strategic": "Fixture summary: verify container state before revising a placement program",
+      "tactical": "Fixture summary: compare the visible opening and final containment",
+      "limitations": [
+        "Only source task measured in this synthetic example"
+      ],
+      "applicability": [
+        "Synthetic source-task conditions"
+      ],
+      "counterexamples": [],
+      "unresolved_questions": [],
+      "verification_status": "finally_admitted",
+      "final_admission": true,
+      "evidence_refs": [
+        "admission:F03"
+      ]
+    }
+  ],
+  "feedback_summaries": {
+    "task_results": [
+      {
+        "task_id": "prior-F03",
+        "family": "F03",
+        "ended": true,
+        "baseline_final": {
+          "status": "budget_exhausted",
+          "final_successes": 7,
+          "final_trials": 15,
+          "solve_iterations": null,
+          "learning_iterations": 8,
+          "full_version_limit": 8,
+          "evidence_ref": "metric:F03:b"
+        },
+        "guided_final": {
+          "status": "budget_exhausted",
+          "final_successes": 9,
+          "final_trials": 15,
+          "solve_iterations": null,
+          "learning_iterations": 8,
+          "full_version_limit": 8,
+          "evidence_ref": "metric:F03:g"
+        },
+        "guided_missing_reason": null,
+        "admitted": true,
+        "round_evidence_refs": []
+      },
+      {
+        "task_id": "prior-F09",
+        "family": "F09",
+        "ended": true,
+        "baseline_final": {
+          "status": "solved",
+          "final_successes": 15,
+          "final_trials": 15,
+          "solve_iterations": 8,
+          "learning_iterations": 8,
+          "full_version_limit": 8,
+          "evidence_ref": "metric:F09:b"
+        },
+        "guided_final": {
+          "status": "solved",
+          "final_successes": 15,
+          "final_trials": 15,
+          "solve_iterations": 7,
+          "learning_iterations": 7,
+          "full_version_limit": 8,
+          "evidence_ref": "metric:F09:g"
+        },
+        "guided_missing_reason": null,
+        "admitted": true,
+        "round_evidence_refs": []
+      },
+      {
+        "task_id": "prior-no-admission",
+        "family": "F03",
+        "ended": true,
+        "baseline_final": {
+          "status": "budget_exhausted",
+          "final_successes": 6,
+          "final_trials": 15,
+          "solve_iterations": null,
+          "learning_iterations": 8,
+          "full_version_limit": 8,
+          "evidence_ref": "metric:F03:missing-b"
+        },
+        "guided_final": null,
+        "guided_missing_reason": "canonical_result_unavailable",
+        "admitted": false,
+        "round_evidence_refs": [
+          "round:example:1"
+        ]
+      }
+    ],
+    "family_metrics": [
+      {
+        "family": "F03",
+        "perspective": "guided",
+        "n": 1,
+        "mean_success": 0.6,
+        "task_ids": [
+          "prior-F03"
+        ],
+        "missing_task_ids": [
+          "prior-no-admission"
+        ]
+      },
+      {
+        "family": "F03",
+        "perspective": "baseline",
+        "n": 2,
+        "mean_success": 0.43333333333333335,
+        "task_ids": [
+          "prior-F03",
+          "prior-no-admission"
+        ],
+        "missing_task_ids": []
+      }
+    ],
+    "evidence_registry": [
+      {
+        "id": "coverage:F01",
+        "kind": "coverage",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      },
+      {
+        "id": "admission:F03",
+        "kind": "admission",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      },
+      {
+        "id": "admission:F09",
+        "kind": "admission",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      },
+      {
+        "id": "metric:F03:b",
+        "kind": "metric",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      },
+      {
+        "id": "metric:F03:g",
+        "kind": "metric",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      },
+      {
+        "id": "metric:F09:b",
+        "kind": "metric",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      },
+      {
+        "id": "metric:F09:g",
+        "kind": "metric",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      },
+      {
+        "id": "metric:F03:missing-b",
+        "kind": "metric",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      },
+      {
+        "id": "round:example:1",
+        "kind": "round",
+        "summary": "SYNTHETIC example evidence only",
+        "seq": 10,
+        "artifact": null
+      }
+    ],
+    "generation_failures": [],
+    "gap_candidates": [
+      {
+        "gap_id": "gap:F01",
+        "family": "F01",
+        "purpose": "coverage",
+        "perspective": "none",
+        "condition_refs": [
+          "structure:F01:example"
+        ],
+        "resolution_evidence_refs": [],
+        "allowed_question_codes": [
+          "L1"
+        ],
+        "evidence_refs": [
+          "coverage:F01"
+        ],
+        "first_seen_seq": 10,
+        "last_evidence_seq": 10,
+        "last_response_seq": null,
+        "state": "open"
+      },
+      {
+        "gap_id": "gap:F03",
+        "family": "F03",
+        "purpose": "success",
+        "perspective": "guided",
+        "condition_refs": [
+          "structure:F03:example"
+        ],
+        "resolution_evidence_refs": [],
+        "allowed_question_codes": [
+          "L2"
+        ],
+        "evidence_refs": [
+          "metric:F03:g"
+        ],
+        "first_seen_seq": 10,
+        "last_evidence_seq": 10,
+        "last_response_seq": null,
+        "state": "open"
+      },
+      {
+        "gap_id": "gap:F09",
+        "family": "F09",
+        "purpose": "efficiency_transfer",
+        "perspective": "guided",
+        "condition_refs": [
+          "structure:F09:example"
+        ],
+        "resolution_evidence_refs": [],
+        "allowed_question_codes": [
+          "L6"
+        ],
+        "evidence_refs": [
+          "metric:F09:g",
+          "admission:F09"
+        ],
+        "first_seen_seq": 10,
+        "last_evidence_seq": 10,
+        "last_response_seq": null,
+        "state": "open"
+      }
+    ]
+  },
+  "task_history": {
+    "snapshot_seq": 100,
+    "tasks": [
+      {
+        "task_id": "prior-F03",
+        "family": "F03",
+        "state": "accepted",
+        "purpose": "coverage",
+        "gap_id": "historical-gap:prior-F03",
+        "proposal_seq": 1,
+        "updated_seq": 10,
+        "semantic_fingerprint": "ea76a31181a0fa5e31cc46eb9acf82e47a577567f456ad049d6848db7233ef71",
+        "resolved_fingerprint": "a1978761ea692c13c1d37d059c192eceb79e8285d2042ee237eea0be1d50f299",
+        "condition_summary": "Synthetic prior task, not identical to the newly proposed task",
+        "evidence_refs": [
+          "metric:F03:b"
+        ]
+      },
+      {
+        "task_id": "prior-F09",
+        "family": "F09",
+        "state": "accepted",
+        "purpose": "coverage",
+        "gap_id": "historical-gap:prior-F09",
+        "proposal_seq": 2,
+        "updated_seq": 10,
+        "semantic_fingerprint": "bf9bb59405d0e8ce3d21ccefd01d12fa49672010e626b8b6e39f8ab314da8bbb",
+        "resolved_fingerprint": "e03f653f6f75334b675c264a606e44b905a13719f92d124bb0a4ca0fca9c3ed5",
+        "condition_summary": "Synthetic prior task, not identical to the newly proposed task",
+        "evidence_refs": [
+          "metric:F09:b"
+        ]
+      },
+      {
+        "task_id": "prior-no-admission",
+        "family": "F03",
+        "state": "discarded",
+        "purpose": "success",
+        "gap_id": "historical-gap:prior-no-admission",
+        "proposal_seq": 3,
+        "updated_seq": 10,
+        "semantic_fingerprint": "4fc7352d33a149a38263afb236f64b4520febe3c0882d656f6bbf2900505375f",
+        "resolved_fingerprint": "22e00c1558c36755ebfe50c53edefe3fc5c17c49e32ba08e5457aaeba48d2e87",
+        "condition_summary": "Synthetic prior task, not identical to the newly proposed task",
+        "evidence_refs": [
+          "metric:F03:missing-b"
+        ]
+      }
+    ],
+    "queued_task_ids": [],
+    "active_branch_ids": [],
+    "runner_available_slots": 1,
+    "unhanded_count": 0,
+    "external_worker_limit": 3,
+    "unhanded_limit": 6
+  }
+}

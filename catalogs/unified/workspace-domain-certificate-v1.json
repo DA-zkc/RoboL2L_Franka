@@ -1,0 +1,22 @@
+{
+  "schema_version": "tabletop_domain_certificate_v1",
+  "table_full_size_m": [
+    1.0,
+    1.2,
+    0.05
+  ],
+  "table_offset_m": [
+    0,
+    0,
+    0.9
+  ],
+  "max_translation_m": 0.05,
+  "max_rotation_deg": 15,
+  "source_refs": [
+    "sha256:1ebb53ed4bfa5824f793e679fd15ab4919f5100bb21bba054db46ee98050eb71",
+    "sha256:072e66dd1cb04a0e8b8f66ba4c091a3cf7b7f910a8fdbb92bf4d3e786465db57"
+  ],
+  "workspace_source_sha256": "1ebb53ed4bfa5824f793e679fd15ab4919f5100bb21bba054db46ee98050eb71",
+  "registration_source_sha256": "072e66dd1cb04a0e8b8f66ba4c091a3cf7b7f910a8fdbb92bf4d3e786465db57",
+  "scope": "source_table_geometry_and_unchanged_registration_limits_not_calibration"
+}

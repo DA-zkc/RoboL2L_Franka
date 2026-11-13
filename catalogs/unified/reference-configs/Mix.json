@@ -1,0 +1,223 @@
+{
+  "schema_version": "resolved_config_v1",
+  "example_only": false,
+  "definition": {
+    "schema_version": "task_definition_v1",
+    "example_only": false,
+    "task_id": "manual_source_stove_moka_mix",
+    "family": "Mix",
+    "purpose": "coverage",
+    "gap_id": "checker-fixture:Mix",
+    "instruction": "Turn on the stove and put the moka pot on its source cooking region.",
+    "learning_intent": {
+      "question_code": "L1",
+      "question": "Manual native complete source-goal checker acceptance, not an LLM proposal.",
+      "evidence_refs": [],
+      "condition_delta": "Original source operation graph and background objects preserved in generated tabletop checker fixture.",
+      "observable_evidence": "Named native positive and adverse state witnesses only."
+    },
+    "references": [
+      {
+        "structure_id": "structure:source_record/d2e34e40592676e04471c3428389ecfbd8d4b5bf2e45352f7440bb2b7129ea8f",
+        "source_refs": [
+          "https://github.com/Zxy-MLlab/LIBERO-PRO/blob/47aaa8038930bcdc84ab9ea2867e2ffc8039ab4a/libero/libero/bddl_files/libero_10_object/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl"
+        ],
+        "changes": [
+          "Generated tabletop fixture for manual checker acceptance; source whole goal/roles/cook_region preserved."
+        ],
+        "role_bindings": [
+          {
+            "role": "stove",
+            "entities": [
+              "yellow_stove_1"
+            ]
+          },
+          {
+            "role": "vessel",
+            "entities": [
+              "yellow_moka_pot_1"
+            ]
+          },
+          {
+            "role": "background_frypan",
+            "entities": [
+              "chefmate_8_frypan_1"
+            ]
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "id": "yellow_stove_1",
+        "asset_ref": "asset:native/yellow_stove@bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176:record-3046f83ab59e533d",
+        "role": "target",
+        "affordance_refs": [
+          "source:stove"
+        ]
+      },
+      {
+        "id": "yellow_moka_pot_1",
+        "asset_ref": "asset:native/yellow_moka_pot@b42223663280e10a755a65b395f3d6ef4f2e2ac476024a50c1e66cff9bfe5215:record-febc4dbe78f39c75",
+        "role": "target",
+        "affordance_refs": [
+          "source:vessel"
+        ]
+      },
+      {
+        "id": "chefmate_8_frypan_1",
+        "asset_ref": "asset:native/chefmate_8_frypan@8ba227a630dfb2f25f4b4285659460f5eddb59d8b7c90013a0c5ea0812da2376:record-f5ecfd947265227b",
+        "role": "target",
+        "affordance_refs": [
+          "source:background_frypan"
+        ]
+      }
+    ],
+    "scene": {
+      "workspace_profile": "workspace:source_geometry/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "relations": [
+        {
+          "kind": "on",
+          "subject": "yellow_stove_1",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "yellow_moka_pot_1",
+          "target": "workspace.table"
+        },
+        {
+          "kind": "on",
+          "subject": "chefmate_8_frypan_1",
+          "target": "workspace.table"
+        }
+      ],
+      "layout_intent": "Place the single source cube on workspace.table in the proposed generic initialization domain for a single fixed Panda robot with one gripper."
+    },
+    "initialization": {
+      "profile_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "allowed_vary": [],
+      "required_initial_conditions": [
+        "goal_false_at_reset",
+        "required_supports_present"
+      ]
+    },
+    "goal": {
+      "mode": "simultaneous_terminal",
+      "conditions": [
+        {
+          "id": "stove_on",
+          "predicate": "joint_in_state",
+          "subject": "yellow_stove_1",
+          "target": null,
+          "profile_ref": "goal:source_record/e14611bd7f3202c0896722ee9bf6753756c40f2ca691ad88e1d5a928c514a91b"
+        },
+        {
+          "id": "pot_placed",
+          "predicate": "on_released",
+          "subject": "yellow_moka_pot_1",
+          "target": "yellow_stove_1.cook_region",
+          "profile_ref": "goal:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01"
+        }
+      ],
+      "order_edges": [],
+      "process_constraints": [],
+      "checker_profile": "checker:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01"
+    },
+    "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+    "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef"
+  },
+  "asset_bindings": [
+    {
+      "entity": "yellow_stove_1",
+      "asset_ref": "asset:native/yellow_stove@bfb8d3efd4c93adea388fe5e6bda46787ca47a7b50b439bcd260beeb0dd97176:record-3046f83ab59e533d",
+      "manifest_id": "manifest:source_record/3046f83ab59e533dfdaa4fdc2707a87711b58e9c0fc481f7a1e33069116d46f6"
+    },
+    {
+      "entity": "yellow_moka_pot_1",
+      "asset_ref": "asset:native/yellow_moka_pot@b42223663280e10a755a65b395f3d6ef4f2e2ac476024a50c1e66cff9bfe5215:record-febc4dbe78f39c75",
+      "manifest_id": "manifest:source_record/febc4dbe78f39c75893d4158e392aacfb4963c42f2ae9f55578db88df3eea582"
+    },
+    {
+      "entity": "chefmate_8_frypan_1",
+      "asset_ref": "asset:native/chefmate_8_frypan@8ba227a630dfb2f25f4b4285659460f5eddb59d8b7c90013a0c5ea0812da2376:record-f5ecfd947265227b",
+      "manifest_id": "manifest:source_record/f5ecfd947265227bc99635fb1a37a0490b2649ec59086bd68d24b59f437bd0cb"
+    }
+  ],
+  "initialization_parameters": [
+    {
+      "entity": "yellow_stove_1",
+      "position_m": [
+        -0.19292864642910898,
+        0.1908226107307637,
+        0.905
+      ],
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        0.0
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "joints": [
+        {
+          "joint_ref": "yellow_stove_1_button",
+          "distribution": "constant",
+          "range_rad_or_m": [
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "entity": "yellow_moka_pot_1",
+      "position_m": [
+        0.04850634112372776,
+        -0.01863517256523957,
+        0.97
+      ],
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        3.1415927410125732
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "joints": []
+    },
+    {
+      "entity": "chefmate_8_frypan_1",
+      "position_m": [
+        -0.028958692185339606,
+        -0.26954490583405716,
+        0.97
+      ],
+      "rpy_rad": [
+        0.0,
+        -0.0,
+        1.5707963705062866
+      ],
+      "position_distribution": "uniform_disk_xy",
+      "position_radius_m": 0.0,
+      "rotation_distribution": "uniform_yaw",
+      "rotation_radius_rad": 0.0,
+      "joints": []
+    }
+  ],
+  "runtime_profile": "runtime:source_record/0456b98e43071897899ba5ea70f8d49dd3682c84152945506132ca406cd6c2cf",
+  "verification_profile": "verification:source_record/76841c6ce8b5d98b821f314115ae32626f3390e844a1197ff19900a6ae337aef",
+  "checker_profile": "checker:source_record/da6db062b191aa833d3b5055c99c4f363825b119be540d653ac7cf3f1f809d01",
+  "parameter_sources": [
+    {
+      "json_pointer": "/initialization_parameters",
+      "source_ref": "initialization:source_small_pose/62892a961ccdd07035bac9d5fc84eac79ebd8b5d8d83d65451398c76b7a1baf4",
+      "kind": "hard_profile",
+      "explanation": "Deterministic poses from actual original source scene reset, for artificial checker acceptance only."
+    }
+  ]
+}
