@@ -13,9 +13,10 @@ from player.versions import LEARNING_PROTOCOL
 
 from .storage import canonical, digest, read, seal, seal_bytes, sha256_file
 from .candidate import validate_candidate, require_dispatchable_candidate
+from .evidence import FULL_TASK, LEGACY, task_files, access_contract
 
 PACKAGE = Path(__file__).resolve().parent
-DEFAULT_PROMPT_ID = "06-purposeful-interaction"
+DEFAULT_PROMPT_ID = "06-purposeful-interaction-revised"
 DEFAULT_PROMPT = PACKAGE / "prompts" / (DEFAULT_PROMPT_ID + ".md")
 
 
@@ -52,6 +53,12 @@ def freeze(root, ctx, model, effort):
         raise ValueError("explicit model and reasoning effort are required")
     if root.is_relative_to(ctx.run_root) or ctx.run_root.is_relative_to(root):
         raise ValueError("keep the private AC directory outside the Player campaign")
+    if (root / "protocol.json").exists() and (root / "baseline-handoff.json").exists():
+        frozen, _ = contract(root)
+        if frozen["player"] != describe(ctx) or frozen["model_contract"] != {"id": model, "reasoning_effort": effort}:
+            raise ValueError("cycle already frozen with different inputs")
+        return {"baseline_task": str(ctx.task_dir), **read(root / "baseline-handoff.json"),
+                "next": "Launch a fresh agent with this package and model contract through your existing host."}
     task_list = ctx.run_root / "tasks.json"
     tasks = [t for t in read(task_list) if all(t.get(k) == v for k, v in ctx.meta.items())] if task_list.exists() else [ctx.meta]
     if len(tasks) != 1:
@@ -63,7 +70,7 @@ def freeze(root, ctx, model, effort):
              "flow": ["P", "AC", "P"], "player": describe(ctx),
              "campaign": context.read_campaign(ctx.run_root), "tasks": tasks,
              "model_contract": {"id": model, "reasoning_effort": effort},
-             "sources": sources(ctx), "prompt": DEFAULT_PROMPT_ID,
+             "sources": sources(ctx), "prompt": DEFAULT_PROMPT_ID, "history_policy": FULL_TASK,
              "skill_library_sha256": skill_library.fingerprint(ctx),
              "prompt_sha256": sha256_file(DEFAULT_PROMPT), "automatic_execution": False}
     seal(root / "protocol.json", value)
@@ -123,8 +130,10 @@ def summary(ctx):
             "note": "Result counts are not a physical cost ledger; missing results may still have consumed work. Coordinator held-out validation is not counted here."}
 
 
-def collect_history(ctx):
+def collect_history(ctx, policy=FULL_TASK):
     """Audit and index either Player, without writing or launching anything."""
+    if policy not in {FULL_TASK, LEGACY}:
+        raise ValueError("unsupported Player history policy: " + str(policy))
     ledger = Ledger(ctx.task_dir, ctx.meta)
     problems, warnings = check.audit(ctx, ledger, final=True)
     if problems or warnings:
@@ -167,6 +176,11 @@ def collect_history(ctx):
                         add(directory / "source/program-result.json")
     history = {"task": ctx.meta, "task_dir": str(ctx.task_dir), "files": files,
                "ledger_head": events[-1]["hash"], "summary": summary(ctx)}
+    if policy == FULL_TASK:
+        for name in task_files(ctx.task_dir):
+            if name not in files:
+                add(name)
+        history["history_policy"] = policy
     return history
 
 
@@ -174,17 +188,21 @@ def index(root, verify_only=False):
     """Read the Player's final audit and index public learning records for AC."""
     root = Path(root).resolve()
     data, ctx = contract(root)
-    history = collect_history(ctx)
+    history = collect_history(ctx, policy=data.get("history_policy", LEGACY))
     if verify_only:
         if read(root / "history.json") != history:
             raise ValueError("sealed baseline history changed")
         return history
     seal(root / "history.json", history)
-    seal(root / "coach/assignment.json", {
+    assignment = {
         "task": ctx.meta, "history_index": str(root / "history.json"),
         "allowed_inputs": "coach/prompt.md and files listed by history_index only",
         "output": "candidate.json", "robot_execution": False,
-        "handoff": "Only guidance.strategic and guidance.tactical reach the fresh Player."})
+        "handoff": "Only guidance.strategic and guidance.tactical reach the fresh Player."}
+    if history.get("history_policy") == FULL_TASK:
+        assignment["evidence_access"] = access_contract(
+            [ctx.task_dir], scope="complete-player-task-artifacts")
+    seal(root / "coach/assignment.json", assignment)
     return history
 
 

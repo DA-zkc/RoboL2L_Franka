@@ -17,6 +17,17 @@ all earlier candidates, logs and V feedback remain available. Revise AC1 into
 AC2 etc. Explain how guidance was used, what helped or failed to help, and exactly
 which rules are retained/changed/removed. Do not invent a new task or request TG here.
 
+Use the full frozen baseline and completed guided records made available by
+the request. Navigate by index and learning timeline, then investigate relevant
+original files or segments as needed; do not bulk-load the archive. Record
+evidence you could not inspect and keep source records unchanged.
+
+Revisions may consolidate successful learning decisions and independent
+self-corrections as well as improve failure recovery. Extracting such a lesson
+does not establish its future benefit or transfer. Follow the frozen base
+prompt's output structure; select, merge, replace, or remove advice rather than
+accumulating rules across rounds.
+
 From round 2 candidate.revision requires parent_candidate_sha256,
 failure_analysis, changes, and evidence (all required_revision_evidence IDs).
 The failure_analysis field analyzes the previous outcome: if V reported ACCEPT,

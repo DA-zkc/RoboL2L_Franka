@@ -76,7 +76,7 @@ class PlayerAdapter:
             raise ValueError("candidate changed after guided handoff")
         if sha256_file(cycle / "guidance.md") != lineage["guidance_sha256"]:
             raise ValueError("guidance changed")
-        history = campaign.collect_history(ctx)
+        history = campaign.collect_history(ctx, policy=data.get("history_policy", campaign.LEGACY))
         value = metrics(list(assemble(Ledger(ctx.task_dir, ctx.meta).read()).values()), ctx.dev_seeds)
         return {"history": history, "metrics": value}
 

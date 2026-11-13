@@ -184,7 +184,16 @@ class MetaLoopTests(unittest.TestCase):
         candidate = load_ref(self.accepted["rounds"][0]["candidate"])
         self.store.submit_ac("b1-next", {"request_id": req["request_id"], "candidate": candidate}, self.root / "next-guided")
         self.player.guided_results[str(self.store._folder("b1-next", 1) / "cycle")] = fixtures.result(1)
-        self.store.verify("b1-next")
+        from tests.test_v_review import measurement
+        def measured(manifest, *_):
+            return {**manifest["metrics"], **measurement(manifest["metrics"]["solve_iterations"]), "costs": {}}
+        with patch("acv.loop.v_metrics.collect", side_effect=measured):
+            state = self.store.verify("b1-next")
+        review = load_ref(state["rounds"][0]["v_request"])
+        self.store.submit_verdict("b1-next", {
+            "request_id": review["request_id"], "decision": "ACCEPT", "benefit_types": ["learning_behavior"],
+            "reason": "Synthetic process benefit; no outcome claim.",
+            "evidence": [review["current_guided_evidence"][0]], "feedback": "Retain supported evidence handling."})
         job = self.outer.coach_ready("b1-next"); req = load_ref(job["coach_request"])
         self.assertEqual(req["previous_meta"]["version"], 1)
         result = {"request_id": req["request_id"], "documents": {"new.md": "New method"}, "source_entry_ids": ["b1-next"],

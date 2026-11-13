@@ -14,10 +14,10 @@ def main(argv=None):
         return cycle_main(argv)
     from .loop import BranchStore, MAX_ROUNDS, read_json
     from .outer import MetaLoop
-    parser = argparse.ArgumentParser(description="1105: naive V and at most five task-family AC rounds")
+    parser = argparse.ArgumentParser(description="A2A: read-only V review and at most five task-family AC rounds")
     parser.add_argument("--root", type=Path, required=True, help="private persistent store outside Player campaigns")
     subs = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "baseline-ready", "submit-ac", "verify", "status", "export", "coach-ready", "submit-coach", "outer-status", "tg-index", "tg-ready", "submit-tg", "deliver-family"):
+    for name in ("init", "baseline-ready", "submit-ac", "verify", "submit-verdict", "status", "export", "coach-ready", "submit-coach", "outer-status", "tg-index", "tg-ready", "submit-tg", "deliver-family"):
         command = subs.add_parser(name)
         command.add_argument("--branch", required=True)
         if name == "init":
@@ -30,7 +30,7 @@ def main(argv=None):
         if name == "submit-ac":
             command.add_argument("--response", type=Path, required=True)
             command.add_argument("--guided-run-root", type=Path, required=True)
-        if name in {"submit-coach", "submit-tg", "deliver-family"}:
+        if name in {"submit-verdict", "submit-coach", "submit-tg", "deliver-family"}:
             command.add_argument("--response", type=Path, required=True)
         if name == "deliver-family":
             command.add_argument("--baseline-run-root", type=Path, required=True)
@@ -48,6 +48,8 @@ def main(argv=None):
                                  fixed_rounds=args.fixed_rounds)
         elif args.command == "submit-ac":
             result = store.submit_ac(args.branch, read_json(args.response), args.guided_run_root)
+        elif args.command == "submit-verdict":
+            result = store.submit_verdict(args.branch, read_json(args.response))
         elif args.command in {"coach-ready", "outer-status", "tg-index"}:
             outer = MetaLoop(args.root)
             name = {"outer-status": "status"}.get(args.command, args.command.replace("-", "_"))

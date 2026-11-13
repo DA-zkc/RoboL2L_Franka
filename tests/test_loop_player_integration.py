@@ -27,7 +27,7 @@ class LoopPlayerIntegration(PlayerCase):
         (self.run_root / "campaign.json").write_text(json.dumps(settings))
         self.ctx = context.build(**ctx)
         self.store.start("branch", family(self.tmp, task=self.ctx.meta), ctx, "test-model", "high",
-                         fixed_rounds=getattr(self, "fixed_rounds", None))
+                         fixed_rounds=getattr(self, "fixed_rounds", None), verifier_version="naive-v1")
         (self.task / "task_analysis.md").write_text("scene analysis")
 
     def program(self, name, marker=""):
@@ -64,8 +64,20 @@ class LoopPlayerIntegration(PlayerCase):
             for title in check.REFLECTION_SECTIONS))
 
     def test_real_player_handoff_revision_and_same_task_verification(self):
-        self.finish();state = self.store.baseline_ready("branch")
+        originals = test_acv_campaign.add_original_artifacts(self)
+        self.finish()
+        state = self.store.baseline_ready("branch")
+        baseline_ref = state["rounds"][0]["baseline"]
+        baseline_manifest = load_ref(baseline_ref)
+        self.assertEqual(baseline_manifest["history_policy"], "full-task-v1")
+        for name, data in originals.items():
+            self.assertEqual(Path(baseline_manifest["files"][name]["path"]).read_bytes(), data)
         request = load_ref(state["rounds"][-1]["ac_request"])
+        access = request["evidence_access"]
+        self.assertEqual(access["manifests"], [baseline_ref])
+        self.assertEqual(access["read_roots"], [str(Path(baseline_ref["path"]).parent / "files")])
+        self.assertEqual(access["mode"], "read-only")
+        self.assertTrue(access["host_enforcement_required"])
         candidate = {"guidance": {"strategic": "Check prerequisites before a trial.",
                                   "tactical": "Use competing outcomes to decide the next trial."},
                      "reconstruction": "fixture", "diagnosis": "fixture", "audit": "PRIVATE_AUDIT",
@@ -73,7 +85,9 @@ class LoopPlayerIntegration(PlayerCase):
         response = {"request_id": request["request_id"], "candidate": candidate}
         state = self.store.submit_ac("branch", response, self.tmp / "guided-1")
         self.point_to(state["rounds"][-1]["guided_handoff"]["player"])
-        self.finish();state = self.store.verify("branch")
+        guided_originals = test_acv_campaign.add_original_artifacts(self)
+        self.finish()
+        state = self.store.verify("branch")
         verdict = load_ref(state["rounds"][0]["verdict"])
         self.assertEqual(verdict["baseline"]["solve_iterations"], 1)
         self.assertEqual(verdict["guided"]["solve_iterations"], 1)
@@ -81,6 +95,16 @@ class LoopPlayerIntegration(PlayerCase):
         self.assertEqual(state["round"], 2)
         self.assertEqual(state["rounds"][1]["baseline"], state["rounds"][0]["baseline"])
         request = load_ref(state["rounds"][-1]["ac_request"])
+        guided_ref = state["rounds"][0]["guided"]
+        guided_manifest = load_ref(guided_ref)
+        self.assertEqual(guided_manifest["history_policy"], "full-task-v1")
+        for name, data in guided_originals.items():
+            self.assertEqual(Path(guided_manifest["files"][name]["path"]).read_bytes(), data)
+        access = request["evidence_access"]
+        self.assertEqual(access["manifests"], [baseline_ref, guided_ref])
+        self.assertEqual(set(access["read_roots"]), {
+            str(Path(ref["path"]).parent / "files") for ref in (baseline_ref, guided_ref)})
+        self.assertEqual(len(access["read_roots"]), 2)
         candidate["revision"] = {"parent_candidate_sha256": request["parent_candidate_sha256"],
             "failure_analysis": "No iteration reduction", "changes": "Narrow the trigger",
             "task_adaptation": "Account for the current baseline", "evidence": request["required_revision_evidence"]}
@@ -90,12 +114,19 @@ class LoopPlayerIntegration(PlayerCase):
         self.assertNotIn("PRIVATE_AUDIT", prompt)
         self.assertNotIn("Narrow the trigger", prompt)
         self.assertNotIn("SOURCE_SOLUTION_MARKER", prompt)
+        self.assertNotIn("SOURCE_SESSION_MARKER", prompt)
+        self.assertNotIn("SOURCE_REVIEW_MARKER", prompt)
         self.assertEqual(state["rounds"][-1]["task"]["task_id"], 3)
         self.point_to(state["rounds"][-1]["guided_handoff"]["player"])
         self.finish()
         self.assertEqual(self.store.verify("branch")["phase"], "ac")
 
         self.assertEqual(self.store.library(), [])
+        video_name = next(name for name in guided_originals if name.endswith("/media/wrist.mp4"))
+        archived_video = Path(guided_manifest["files"][video_name]["path"])
+        archived_video.write_bytes(b"changed archived media")
+        with self.assertRaisesRegex(ValueError, "archived Player evidence changed"):
+            self.store.status("branch")
 
     def test_unsolved_six_cannot_enter_unseen_eight_can_feed_real_adapter_and_v(self):
         from acv.verifier import metrics
@@ -256,7 +287,8 @@ class FixedLoopPlayerIntegration(PlayerCase):
         settings["seed_workers"] = 15
         (self.run_root / "campaign.json").write_text(json.dumps(settings))
         self.ctx = context.build(**ctx)
-        self.store.start("branch", family(self.tmp, task=self.ctx.meta), ctx, "test-model", "high", fixed_rounds=3)
+        self.store.start("branch", family(self.tmp, task=self.ctx.meta), ctx, "test-model", "high", fixed_rounds=3,
+                         verifier_version="naive-v1")
         (self.task / "task_analysis.md").write_text("scene analysis")
 
     def test_fixed_three_real_handoffs_keep_best_first_round_and_empty_inputs(self):

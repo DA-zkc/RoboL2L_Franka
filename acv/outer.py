@@ -160,6 +160,13 @@ class MetaLoop:
                                      "cost_summary": "Learning iterations are reported above; physical/token costs not inferred.",
                                      "failure_kind": "none" if verdict["improved"] else "learning",
                                      "evidence_refs": [trace_id]})
+                    if verdict.get("verifier_version") == "agent-v1":
+                        feedback[-1].update(
+                            review_feedback=verdict["feedback"], benefit_types=verdict["benefit_types"],
+                            claim_scope=verdict["claim_scope"],
+                            cost_summary=json.dumps({role: verdict[role]["costs"]
+                                                     for role in ("baseline", "guided")}),
+                            failure_kind="none" if verdict["improved"] else "review_not_accepted")
                     registry["verdict:"+branch+":"+str(r["number"])] = {"kind": "trace_refs", "uri": r["verdict"]["path"], "sha256": r["verdict"]["sha256"]}
                     feedback[-1]["evidence_refs"].append("verdict:"+branch+":"+str(r["number"]))
         for kind, rows in (("ac_experiences", ac), ("feedback_summaries", feedback), ("historical_tasks", history)):

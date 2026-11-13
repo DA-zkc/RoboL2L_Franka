@@ -1,15 +1,42 @@
 """P-AC-P contract tests using the collaborator's fake Player worker only."""
 import copy
+import hashlib
 import json
+import os
+import shutil
 from pathlib import Path
 from unittest.mock import patch
 
 from acv import campaign
 from acv.storage import read, seal
 from player import check, context, skill_library
-from player.gate import record_post
+from player.gate import record_post, run_probe
 from player.versions import LEARNING_PROTOCOL
 from tests.player_helpers import PlayerCase
+
+
+def add_original_artifacts(case):
+    """Evidence a Player inspected without a structured ledger citation."""
+    task = case.task
+    program = case.program("probe_evidence.py", "# PASS: 51")
+    case.assertEqual(run_probe(case.ctx, case.ledger, program,
+                               "Which public observation distinguishes the candidate choices?", None), 0)
+    probe_dir = case.ledger.read()[-1]["data"]["run_dirs"][0]
+    raw_result = task / probe_dir / "source/program-result.json"
+    artifacts = {
+        f"{probe_dir}/source/program-result.json": raw_result.read_bytes(),
+        f"{probe_dir}/trace/tool-calls.jsonl": b'{"tool":"select_grasp"}\n',
+        f"{probe_dir}/payloads/depth.npy": b"\x93NUMPY\x00\xff",
+        f"{probe_dir}/media/keyframes/wrist.png": b"\x89PNG\r\n\x1a\n",
+        f"{probe_dir}/media/wrist.mp4": b"\x00\x00\x00\x18ftypmp42",
+        "host-export/player-session.jsonl": b'{"role":"assistant","content":"SOURCE_SESSION_MARKER"}\n',
+        "review/notes.txt": b"SOURCE_REVIEW_MARKER: inspect the original motion",
+    }
+    for name, data in artifacts.items():
+        path = task / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return artifacts
 
 
 class CoachCycleTests(PlayerCase):
@@ -45,10 +72,13 @@ class CoachCycleTests(PlayerCase):
             "## " + title + "\n" + "This is a sufficiently detailed public reflection from an offline artificial fixture."
             for title in check.REFLECTION_SECTIONS))
 
-    def test_preserves_prior_prompts_and_defaults_to_purposeful_interaction(self):
+    def test_preserves_prior_prompts_and_defaults_to_revised_purposeful_interaction(self):
         self.assertEqual({p.stem for p in (campaign.PACKAGE / "prompts").glob("*.md")},
-                         {"01-reflect", "02-prioritize", "03-branch", "04-gate", "05-budget", "06-purposeful-interaction"})
-        self.assertEqual(read(self.cycle / "protocol.json")["prompt"], "06-purposeful-interaction")
+                         {"01-reflect", "02-prioritize", "03-branch", "04-gate", "05-budget",
+                          "06-purposeful-interaction", "07-evidence-led-coaching",
+                          "06-purposeful-interaction-revised"})
+        self.assertEqual(read(self.cycle / "protocol.json")["prompt"], "06-purposeful-interaction-revised")
+        self.assertEqual(read(self.cycle / "protocol.json")["history_policy"], "full-task-v1")
         self.assertEqual(read(self.cycle / "protocol.json")["learning_protocol"], LEARNING_PROTOCOL)
         self.assertEqual(read(self.cycle / "baseline-handoff.json")["learning_protocol"], LEARNING_PROTOCOL)
         self.assertEqual((self.cycle / "coach/prompt.md").read_bytes(), campaign.DEFAULT_PROMPT.read_bytes())
@@ -57,7 +87,15 @@ class CoachCycleTests(PlayerCase):
         self.assertNotIn("Assistant Coach guidance", package.read_text())
 
     def test_only_two_skills_reach_fresh_player_and_no_worker_is_launched(self):
+        add_original_artifacts(self)
         self.finish()
+        self.candidate["guidance"] = {
+            "strategic": "### 1. Establish the next prerequisite\n- Reuse supported capabilities.\n\n"
+                         "### 2. Update the plan\n- Let new evidence change the next trial.",
+            "tactical": "### When evidence conflicts\n- Compare observations.\n"
+                        "- Preserve uncertainty when neither interpretation is supported.",
+        }
+        self.candidate_path.write_text(json.dumps(self.candidate))
         with patch("player.gate.run_version", side_effect=AssertionError("must not run")):
             result = campaign.stage(self.cycle, self.candidate_path, self.guided)
         task = self.guided / "libero-pro/libero_goal_swap/task_3"
@@ -70,11 +108,108 @@ class CoachCycleTests(PlayerCase):
         self.assertIn("Initial Learning Plan", text)
         self.assertNotIn("PRIVATE_COACH_AUDIT", text)
         self.assertNotIn("SOURCE_SOLUTION_MARKER", text)
+        self.assertNotIn("SOURCE_SESSION_MARKER", text)
+        self.assertNotIn("SOURCE_REVIEW_MARKER", text)
+        self.assertFalse((task / "host-export").exists())
+        self.assertFalse((task / "review").exists())
         self.assertEqual(context.read_campaign(self.guided), context.read_campaign(self.run_root))
         self.assertEqual(skill_library.load(context.build(**result["player"])), skill_library.load(self.ctx))
         self.assertEqual(result["model_contract"], {"id": "gpt-6-astra", "reasoning_effort": "high"})
         self.assertFalse(result["actual_agent_session_verified"])
         self.assertEqual(result["learning_protocol"], LEARNING_PROTOCOL)
+
+    def test_full_history_contains_original_artifacts_and_declares_read_access(self):
+        artifacts = add_original_artifacts(self)
+        self.finish()
+        history = campaign.index(self.cycle)
+        self.assertEqual(history["history_policy"], "full-task-v1")
+        for name, data in artifacts.items():
+            self.assertEqual(history["files"][name], hashlib.sha256(data).hexdigest())
+        self.assertNotIn(".player.lock", history["files"])
+        self.assertIn("task_analysis.md", history["files"])
+        assignment = read(self.cycle / "coach/assignment.json")
+        access = assignment["evidence_access"]
+        self.assertEqual(access["read_roots"], [str(self.task.resolve())])
+        self.assertEqual(access["mode"], "read-only")
+        self.assertEqual(access["scope"], "complete-player-task-artifacts")
+        self.assertTrue(access["host_enforcement_required"])
+        self.assertEqual(campaign.index(self.cycle, verify_only=True), history)
+        (self.task / ".player.lock").write_text("ephemeral lock contents")
+        self.assertEqual(campaign.index(self.cycle, verify_only=True), history)
+        added = self.task / "review/new-observation.txt"
+        added.write_text("unsealed new evidence")
+        with self.assertRaisesRegex(ValueError, "history changed"):
+            campaign.index(self.cycle, verify_only=True)
+        added.unlink()
+        image_name = next(name for name in artifacts if name.endswith(".png"))
+        (self.task / image_name).unlink()
+        with self.assertRaisesRegex(ValueError, "history changed"):
+            campaign.index(self.cycle, verify_only=True)
+        (self.task / image_name).write_bytes(artifacts[image_name])
+        (self.task / "review/notes.txt").write_text("changed after sealing")
+        with self.assertRaisesRegex(ValueError, "history changed"):
+            campaign.index(self.cycle, verify_only=True)
+
+    def test_legacy_history_policy_keeps_its_original_coverage(self):
+        artifacts = add_original_artifacts(self)
+        self.finish()
+        protocol_path = self.cycle / "protocol.json"
+        protocol = read(protocol_path)
+        protocol.pop("history_policy")
+        protocol_path.write_text(json.dumps(protocol))
+        history = campaign.index(self.cycle)
+        self.assertNotIn("history_policy", history)
+        self.assertTrue(set(history["files"]).isdisjoint(artifacts))
+        self.assertIn("player_events.jsonl", history["files"])
+        # Historical snapshots remain verifiable even if non-indexed material exists.
+        (self.task / "review/notes.txt").write_text("not part of the legacy snapshot")
+        self.assertEqual(campaign.index(self.cycle, verify_only=True), history)
+
+    def test_guided_history_uses_the_cycles_legacy_policy(self):
+        from acv.player_adapter import PlayerAdapter
+        from player.journal import Ledger
+
+        self.finish()
+        protocol_path = self.cycle / "protocol.json"
+        protocol = read(protocol_path)
+        protocol.pop("history_policy")
+        protocol_path.write_text(json.dumps(protocol))
+        handoff = campaign.stage(self.cycle, self.candidate_path, self.guided)
+        self.ctx = context.build(**handoff["player"])
+        self.run_root, self.task = self.ctx.run_root, self.ctx.task_dir
+        self.ledger = Ledger(self.task, self.ctx.meta)
+        (self.task / "task_analysis.md").write_text("scene analysis")
+        artifacts = add_original_artifacts(self)
+        self.finish()
+        history = PlayerAdapter().guided(self.cycle)["history"]
+        self.assertNotIn("history_policy", history)
+        self.assertTrue(set(history["files"]).isdisjoint(artifacts))
+
+    def test_full_history_rejects_symlink_files_and_directories(self):
+        self.finish()
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        (outside / "original.txt").write_text("outside the source task")
+        for target in (outside / "original.txt", outside):
+            alias = self.task / "extra-evidence"
+            alias.symlink_to(target, target_is_directory=target.is_dir())
+            try:
+                with self.subTest(target=target), self.assertRaisesRegex(ValueError, "symlink"):
+                    campaign.index(self.cycle)
+            finally:
+                alias.unlink()
+        self.assertFalse((self.cycle / "history.json").exists())
+
+    def test_full_history_rejects_special_files_without_reading_them(self):
+        self.finish()
+        fifo = self.task / "unfinished-stream"
+        os.mkfifo(fifo)
+        try:
+            with self.assertRaises(ValueError):
+                campaign.index(self.cycle)
+        finally:
+            fifo.unlink()
+        self.assertFalse((self.cycle / "history.json").exists())
 
     def test_learning_and_unseen_counts_are_separate(self):
         self.finish()
@@ -186,12 +321,41 @@ class CoachCycleTests(PlayerCase):
         from acv.player_adapter import PlayerAdapter
         adapter = PlayerAdapter()
         original = adapter.ac_prompt(self.cycle)
+        frozen_protocol = (self.cycle / "protocol.json").read_bytes()
         with patch.object(campaign, "DEFAULT_PROMPT_ID", "a-later-default"), patch.object(
                 campaign, "DEFAULT_PROMPT", self.tmp / "not-installed.md"):
             self.assertEqual(adapter.ac_prompt(self.cycle), original)
+            campaign.freeze(self.cycle, self.ctx, "gpt-6-astra", "high")
+            self.assertEqual((self.cycle / "protocol.json").read_bytes(), frozen_protocol)
         (self.cycle / "coach/prompt.md").write_text("changed frozen prompt")
         with self.assertRaisesRegex(ValueError, "AC prompt changed"):
             adapter.ac_prompt(self.cycle)
+
+    def test_original_v6_and_v7_cycles_keep_frozen_prompt_and_evidence_policy(self):
+        from acv.player_adapter import PlayerAdapter
+        self.finish()
+        adapter = PlayerAdapter()
+        for prompt_id in ("06-purposeful-interaction", "07-evidence-led-coaching"):
+            with self.subTest(prompt=prompt_id):
+                # Model existing cycles prepared by each earlier installation.
+                historical = self.tmp / prompt_id
+                shutil.copytree(self.cycle, historical)
+                prompt = (campaign.PACKAGE / "prompts" / (prompt_id + ".md")).read_bytes()
+                protocol = read(historical / "protocol.json")
+                protocol.update(prompt=prompt_id, prompt_sha256=hashlib.sha256(prompt).hexdigest())
+                if prompt_id == "06-purposeful-interaction":
+                    protocol.pop("history_policy")
+                (historical / "protocol.json").write_text(json.dumps(protocol))
+                (historical / "coach/prompt.md").write_bytes(prompt)
+                campaign.freeze(historical, self.ctx, "gpt-6-astra", "high")
+                self.assertEqual(read(historical / "protocol.json"), protocol)
+                history = campaign.index(historical)
+                next_cycle = self.tmp / (prompt_id + "-next")
+                adapter.reuse_baseline(historical, next_cycle)
+                self.assertEqual(adapter.ac_prompt(next_cycle)["id"], prompt_id)
+                self.assertEqual((next_cycle / "coach/prompt.md").read_bytes(), prompt)
+                self.assertEqual(read(next_cycle / "history.json"), history)
+                self.assertEqual(history.get("history_policy"), protocol.get("history_policy"))
 
     def test_old_or_changed_learning_protocol_is_not_resumed(self):
         protocol_path = self.cycle / "protocol.json"

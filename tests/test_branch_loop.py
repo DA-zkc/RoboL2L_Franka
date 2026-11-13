@@ -71,7 +71,8 @@ class BranchLoopTests(unittest.TestCase):
         self.ctx = {"aspire_root": str(self.root / "ASPIRE"), "run_root": str(self.root / "baseline-1"),
                     "benchmark": "libero-pro", "suite": "family", "task_id": 1, "gpu": "0"}
         self.family = family(self.root)
-        self.store.start("b1", self.family, self.ctx, "test-model", "high")
+        self.store.start("b1", self.family, self.ctx, "test-model", "high",
+                         verifier_version=getattr(self, "verifier_version", "naive-v1"))
 
     def response(self):
         state = self.store.baseline_ready("b1");r = state["rounds"][-1];req = load_ref(r["ac_request"])
@@ -250,7 +251,8 @@ class FixedRoundLoopTests(unittest.TestCase):
         self.ctx = {"aspire_root": str(self.root / "ASPIRE"), "run_root": str(self.root / "baseline"),
                     "benchmark": "libero-pro", "suite": "family", "task_id": 1, "gpu": "0"}
         self.family = family(self.root)
-        self.store.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=3)
+        self.store.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=3,
+                         verifier_version="naive-v1")
 
     def finish_round(self, value):
         response = self.response()
@@ -383,7 +385,8 @@ class FixedRoundLoopTests(unittest.TestCase):
             with self.subTest(count=count):
                 self.player = FakePlayer()
                 self.store = BranchStore(self.root / f"store-{count}", player=self.player)
-                self.store.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=count)
+                self.store.start("b1", self.family, self.ctx, "test-model", "high", fixed_rounds=count,
+                                 verifier_version="naive-v1")
                 for n in range(1, count + 1):
                     state = self.finish_round(result(1))
                     if n < count:
