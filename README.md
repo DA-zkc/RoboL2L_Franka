@@ -1,5 +1,16 @@
 # RoboL2L Player
 
+## 2026-11-13：自动 append Coach
+AC 最终入库时，确定性的 append-v1 Coach 在同一 SQLite 事务内读取上一版 Meta，
+保留全部旧文档、来源和冲突记录，在 append-coach.md 原文追加获选 AC 的 strategic/tactical、
+任务、轮次、claim_scope 和 candidate/verdict/family 来源引用，发布新版 Meta，进入 tg_pending。
+无需模型调用或手动 submit-coach；重复入库不会重复追加。发布失败则本次入库事务回滚，可重试。
+这不是语义总结：不去重、不解决冲突、不推断跨任务泛化。历史版本保持不变。
+Meta 版本由数据库写事务串行分配；较早 TG 作业继续使用其绑定的版本，TG 阶段仍按原队列顺序执行。
+精简归档在上述事务提交后进行。拒绝分支和固定轮中途 ACCEPT 不发布 Meta。
+已有 coach_pending 作业不会被批量迁移，原人工 coach-ready / submit-coach 接口保留。
+
+
 本项目以 zhenyi 开发的 `player/` 作为唯一的 **P（Player）**：使用 ASPIRE 执行工具、RoboL2L 中性 worker prompt、分析记录、强制执行门控和任务反思。`acv/` 在其外层提供 **P → AC → 全新 P → V**，以及同任务族的 **A2A 修订、AC 库 → C → Meta → TG** 外循环。新分支默认冻结 `agent-v1`：代码核算指标，独立 V subagent 只读评审 guidance 的实际效果；旧冻结分支保留原 Naive V。
 
 Player 保留官方 ASPIRE 的公开 API、程序执行和验证工具；默认不加载旧实验积累的机器人经验。worker 内附经过来源核对的中性 API 与输出契约，不默认读取夹有历史任务经验的上游文档。Python 包负责记录、检查与提示词准备，不自动派发模型。

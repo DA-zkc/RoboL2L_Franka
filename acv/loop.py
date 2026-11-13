@@ -172,7 +172,15 @@ class BranchStore:
         db.execute("UPDATE branches SET state=? WHERE id=?", (body, state["branch"]))
         db.execute("INSERT INTO events(branch,kind,payload) VALUES(?,?,?)",
                    (state["branch"], event, body))
+        if state["phase"] == "accepted":
+            self._auto_coach(db, state["branch"])
         return state
+
+    def _auto_coach(self, db, branch):
+        from .outer import MetaLoop
+        outer = MetaLoop(self.root, player=self._player)
+        outer.store = self
+        outer.append_coach(db, branch)
 
     def _folder(self, branch, number):
         return self.root / "branches" / branch / f"round-{number:02d}"
@@ -395,7 +403,7 @@ class BranchStore:
         entry_ref = _put(self._folder(branch, state["round"]) / "admission.json", entry)
         db.execute("INSERT INTO admissions VALUES(?,?,?)", (branch, winner["number"], json.dumps(entry_ref)))
         state.update(phase="accepted", admission=entry_ref)
-        # Durable outbox only: no Coach or TG is dispatched here.
+        # The deterministic append Coach consumes this job in _save, in this same transaction.
         job = {"branch": branch, "phase": "coach_pending", "admission": entry_ref}
         db.execute("INSERT INTO meta_jobs(branch,state) VALUES(?,?)", (branch, json.dumps(job)))
 

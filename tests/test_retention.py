@@ -84,7 +84,7 @@ class RetentionTests(unittest.TestCase):
         exported = self.store.export("b1", self.root / "exported")
         self.assertEqual(exported["phase"], "accepted")
         coach = MetaLoop(self.store.root, player=self.player).coach_ready("b1")
-        self.assertEqual(coach["phase"], "coach")
+        self.assertEqual(coach["phase"], "tg_pending")
         req = load_ref(coach["coach_request"])
         view = req["ac_library"]["b1"]["archive_views"][0]["guided"]
         self.assertIn("frames/frame.jpg", load_ref(view)["omitted_files"])

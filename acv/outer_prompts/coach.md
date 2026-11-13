@@ -25,3 +25,5 @@ references in immutable historical requests. omitted_files are intentionally
 pruned, not missing experimental outcomes. Do not claim to have re-read removed
 media or revalidated the raw trajectory. Retained metrics/verdicts preserve the
 original conclusions and limitations; no new experiment is authorized.
+
+This prompt describes the optional external curator protocol. New admissions use the deterministic append-v1 Coach automatically: no model call, deduplication or conflict resolution. Its response records conflict_review=not_performed and preserves prior conflicts.

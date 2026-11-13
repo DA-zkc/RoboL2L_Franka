@@ -62,74 +62,118 @@ class MetaLoop:
         with self.store.transaction() as db:
             return self._job(db, branch)
 
+    def append_coach(self, db, branch):
+        """Publish a deterministic append in the caller's admission transaction."""
+        # Do not leapfrog an older external/manual Coach that has not published.
+        for raw, in db.execute("SELECT state FROM meta_jobs WHERE seq < "
+                               "(SELECT seq FROM meta_jobs WHERE branch=?) ORDER BY seq", (branch,)):
+            if not json.loads(raw).get("meta"):
+                raise ValueError("publish the previous admission's pending Coach first")
+        job = self._coach_ready(db, branch, active=False)
+        if job["phase"] != "coach":
+            return job
+        req = load_ref(job["coach_request"])
+        previous = req["previous_meta"] or {}
+        docs = dict(previous.get("documents", {}))
+        entry = load_ref(job["admission"])
+        sources = list(previous.get("source_entry_ids", []))
+        if branch in sources:
+            raise ValueError("admission already present in previous Meta")
+        # No interpretation, deduplication or cross-task generalization.
+        filename = "append-coach.md"
+        section = ("\n\n## Accepted AC: " + branch + "\n\n"
+                   + "Source task: " + str(entry["source_task_id"]) + "\n\n"
+                   + "Selected round: " + str(entry["round"]) + "\n\n"
+                   + "Claim scope: " + entry["claim_scope"] + "\n\n"
+                   + "### Strategic\n\n" + entry["guidance"]["strategic"] + "\n\n"
+                   + "### Tactical\n\n" + entry["guidance"]["tactical"] + "\n\n"
+                   + "### Provenance\n\n~~~json\n"
+                   + json.dumps({k: entry[k] for k in ("candidate", "verdict", "family_ref")},
+                                ensure_ascii=False, sort_keys=True, indent=2)
+                   + "\n~~~\n\nAppended verbatim; conflicts and cross-task transfer are not evaluated.\n")
+        docs[filename] = docs.get(filename, "# Accepted AC append log\n") + section
+        return self._submit_coach(db, branch, {
+            "request_id": req["request_id"], "documents": docs,
+            "source_entry_ids": sources + [branch],
+            "change_summary": "Append accepted AC " + branch + " verbatim; preserve all previous documents.",
+            "unresolved_conflicts": list(previous.get("unresolved_conflicts", [])),
+            "coach_mode": "append-v1", "conflict_review": "not_performed",
+        }, active=False)
+
     def coach_ready(self, branch):
         with self.store.transaction() as db:
-            job = self._job(db, branch, active=True)
-            if job["phase"] != "coach_pending":
-                return job
-            entries = {}
-            for name, ref in db.execute("SELECT branch,entry FROM admissions ORDER BY branch"):
-                self.store._check_history(self.store._state(db, name))
-                entries[name] = {"ref": json.loads(ref), "entry": load_ref(json.loads(ref))}
-                state = self.store._state(db, name)
-                if state.get("retention"):
-                    from .retention import available_reference
-                    entries[name]["archive_views"] = [
-                        {"round": row["number"], **{role: available_reference(row[role])
-                         for role in ("baseline", "guided") if role in row}}
-                        for row in state["rounds"]]
-            row = db.execute("SELECT entry FROM meta_revisions ORDER BY version DESC LIMIT 1").fetchone()
-            previous = load_ref(json.loads(row[0])) if row else None
-            folder = self._folder(branch)
-            prompt = _write(folder / "coach/prompt.md", (PACKAGE / "outer_prompts/coach.md").read_bytes())
-            request = {"role": "C", "admission": job["admission"], "trigger_entry_id": branch,
-                       "ac_library": entries, "previous_meta": previous, "prompt": prompt}
-            request["request_id"] = fingerprint(request)
-            job.update(phase="coach", coach_request=_put(folder / "coach/request.json", request))
-            return self._save(db, job, "coach.requested")
+            return self._coach_ready(db, branch)
+
+    def _coach_ready(self, db, branch, active=True):
+        job = self._job(db, branch, active=active)
+        if job["phase"] != "coach_pending":
+            return job
+        entries = {}
+        for name, ref in db.execute("SELECT branch,entry FROM admissions ORDER BY branch"):
+            self.store._check_history(self.store._state(db, name))
+            entries[name] = {"ref": json.loads(ref), "entry": load_ref(json.loads(ref))}
+            state = self.store._state(db, name)
+            if state.get("retention"):
+                from .retention import available_reference
+                entries[name]["archive_views"] = [
+                    {"round": row["number"], **{role: available_reference(row[role])
+                     for role in ("baseline", "guided") if role in row}}
+                    for row in state["rounds"]]
+        row = db.execute("SELECT entry FROM meta_revisions ORDER BY version DESC LIMIT 1").fetchone()
+        previous = load_ref(json.loads(row[0])) if row else None
+        folder = self._folder(branch)
+        prompt = _write(folder / "coach/prompt.md", (PACKAGE / "outer_prompts/coach.md").read_bytes())
+        request = {"role": "C", "admission": job["admission"], "trigger_entry_id": branch,
+                   "ac_library": entries, "previous_meta": previous, "prompt": prompt}
+        request["request_id"] = fingerprint(request)
+        job.update(phase="coach", coach_request=_put(folder / "coach/request.json", request))
+        return self._save(db, job, "coach.requested")
 
     def submit_coach(self, branch, response):
         with self.store.transaction() as db:
-            job = self._job(db, branch, active=True)
-            if job.get("coach_response"):
-                if load_ref(job["coach_response"]) != response:
-                    raise ValueError("changed Coach response replay")
-                return job
-            if job["phase"] != "coach":
-                raise ValueError("Coach request is not ready")
-            req = load_ref(job["coach_request"])
-            if response.get("request_id") != req["request_id"]:
-                raise ValueError("Coach response request mismatch")
-            docs, sources = response.get("documents"), response.get("source_entry_ids")
-            if not isinstance(docs, dict) or not docs or any(
-                    not re.fullmatch(r"[A-Za-z0-9_-]+\.md", name) or not isinstance(body, str) or not body.strip()
-                    for name, body in docs.items()):
-                raise ValueError("Meta requires nonempty Markdown documents with plain filenames")
-            if not isinstance(sources, list) or not all(isinstance(s, str) for s in sources) or len(sources) != len(set(sources)):
-                raise ValueError("Meta needs unique source_entry_ids")
-            if branch not in sources or not set(sources) <= set(req["ac_library"]):
-                raise ValueError("Meta must cite the triggering admission and only accepted sources")
-            if not isinstance(response.get("change_summary"), str) or not response["change_summary"].strip() or not isinstance(response.get("unresolved_conflicts"), list):
-                raise ValueError("Meta needs change_summary and explicit unresolved_conflicts")
-            previous = req["previous_meta"]
-            if previous:
-                for old, current, removal in ((previous["documents"], docs, "removed_documents"),
-                                              (previous["source_entry_ids"], sources, "removed_sources")):
-                    explanations = response.get(removal, {})
-                    if any(not isinstance(explanations.get(k), str) or not explanations[k].strip() for k in set(old)-set(current)):
-                        raise ValueError("explain each removed Meta document/source")
-            version = db.execute("SELECT COALESCE(MAX(version),0)+1 FROM meta_revisions").fetchone()[0]
-            if previous and previous["version"] != version-1:
-                raise ValueError("stale Coach parent revision")
-            folder = self._folder(branch) / "meta"
-            files = {name: _write(folder / name, body.encode()) for name, body in docs.items()}
-            value = {**response, "version": version, "parent_version": version-1 or None,
-                     "trigger_entry_id": branch, "document_files": files, "source_entries": {
-                         name: req["ac_library"][name]["ref"] for name in sources}}
-            job.update(phase="tg_pending", coach_response=_put(folder / "coach-response.json", response),
-                       meta=_put(folder / "revision.json", value))
-            db.execute("INSERT INTO meta_revisions VALUES(?,?)", (version, json.dumps(job["meta"])))
-            return self._save(db, job, "meta.published_tg.pending")
+            return self._submit_coach(db, branch, response)
+
+    def _submit_coach(self, db, branch, response, active=True):
+        job = self._job(db, branch, active=active)
+        if job.get("coach_response"):
+            if load_ref(job["coach_response"]) != response:
+                raise ValueError("changed Coach response replay")
+            return job
+        if job["phase"] != "coach":
+            raise ValueError("Coach request is not ready")
+        req = load_ref(job["coach_request"])
+        if response.get("request_id") != req["request_id"]:
+            raise ValueError("Coach response request mismatch")
+        docs, sources = response.get("documents"), response.get("source_entry_ids")
+        if not isinstance(docs, dict) or not docs or any(
+                not re.fullmatch(r"[A-Za-z0-9_-]+\.md", name) or not isinstance(body, str) or not body.strip()
+                for name, body in docs.items()):
+            raise ValueError("Meta requires nonempty Markdown documents with plain filenames")
+        if not isinstance(sources, list) or not all(isinstance(s, str) for s in sources) or len(sources) != len(set(sources)):
+            raise ValueError("Meta needs unique source_entry_ids")
+        if branch not in sources or not set(sources) <= set(req["ac_library"]):
+            raise ValueError("Meta must cite the triggering admission and only accepted sources")
+        if not isinstance(response.get("change_summary"), str) or not response["change_summary"].strip() or not isinstance(response.get("unresolved_conflicts"), list):
+            raise ValueError("Meta needs change_summary and explicit unresolved_conflicts")
+        previous = req["previous_meta"]
+        if previous:
+            for old, current, removal in ((previous["documents"], docs, "removed_documents"),
+                                          (previous["source_entry_ids"], sources, "removed_sources")):
+                explanations = response.get(removal, {})
+                if any(not isinstance(explanations.get(k), str) or not explanations[k].strip() for k in set(old)-set(current)):
+                    raise ValueError("explain each removed Meta document/source")
+        version = db.execute("SELECT COALESCE(MAX(version),0)+1 FROM meta_revisions").fetchone()[0]
+        if previous and previous["version"] != version-1:
+            raise ValueError("stale Coach parent revision")
+        folder = self._folder(branch) / "meta"
+        files = {name: _write(folder / name, body.encode()) for name, body in docs.items()}
+        value = {**response, "version": version, "parent_version": version-1 or None,
+                 "trigger_entry_id": branch, "document_files": files, "source_entries": {
+                     name: req["ac_library"][name]["ref"] for name in sources}}
+        job.update(phase="tg_pending", coach_response=_put(folder / "coach-response.json", response),
+                   meta=_put(folder / "revision.json", value))
+        db.execute("INSERT INTO meta_revisions VALUES(?,?)", (version, json.dumps(job["meta"])))
+        return self._save(db, job, "meta.published_tg.pending")
 
     def _records(self, db):
         ac, feedback, history, registry = [], [], [], {}

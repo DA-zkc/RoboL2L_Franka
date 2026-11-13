@@ -15,6 +15,8 @@ class MetaLoopTests(unittest.TestCase):
     submit = fixtures.BranchLoopTests.submit
 
     def setUp(self):
+        auto = patch("acv.loop.BranchStore._auto_coach")
+        auto.start(); self.addCleanup(auto.stop)
         fixtures.BranchLoopTests.setUp(self)
         self.submit()
         cycle = str(self.store._folder("b1", 1) / "cycle")

@@ -213,15 +213,13 @@ class LoopPlayerIntegration(PlayerCase):
         self.assertEqual((verdict["baseline"]["solve_iterations"], verdict["guided"]["solve_iterations"]), (2, 1))
         outer = MetaLoop(self.tmp / "branch-store")
         job = outer.coach_ready("branch")
-        outer.submit_coach("branch", {"request_id": load_ref(job["coach_request"])["request_id"],
-            "documents": {"learning.md": "PRIVATE_META: source-scoped hypothesis"}, "source_entry_ids": ["branch"],
-            "change_summary": "First method", "unresolved_conflicts": []})
+        self.assertEqual(job["phase"], "tg_pending")
         self.catalog = [{"id": "source-1", "original_goal": "Place bowl on tray 1"},
                         {"id": "source-2", "original_goal": "Place bowl on tray 2"}]
-        job = outer.tg_ready("branch", self.catalog, ["learning.md"])
+        job = outer.tg_ready("branch", self.catalog, ["append-coach.md"])
         for method in ("coverage", "proposal", "selection"):
             result = getattr(meta_fixtures.MetaLoopTests, method)(self)
-            result = json.loads(json.dumps(result).replace("b1", "branch"))
+            result = json.loads(json.dumps(result).replace("b1", "branch").replace("learning.md", "append-coach.md"))
             job = outer.submit_tg("branch", {"request_id": load_ref(job["request"])["request_id"], "result": result})
         task = {**self.ctx.meta, "task_id": 4}
         delivery = {"request_id": load_ref(job["build_request"])["request_id"], "family": family(self.tmp, 2, task=task)}
