@@ -7,7 +7,11 @@ from tests import test_branch_loop as fixtures
 
 
 class AppendCoachTests(unittest.TestCase):
-    setUp = fixtures.BranchLoopTests.setUp
+    def setUp(self):
+        from tests.family_helpers import family
+        self.original_goal = '拿起一个黄色杯子。\nKeep the handle facing left; do not move the blue bowl.  '
+        with patch.object(fixtures, "family", side_effect=lambda root: family(root, goal=self.original_goal)):
+            fixtures.BranchLoopTests.setUp(self)
     response = fixtures.BranchLoopTests.response
     submit = fixtures.BranchLoopTests.submit
 
@@ -25,6 +29,10 @@ class AppendCoachTests(unittest.TestCase):
         self.assertEqual(meta["coach_mode"], "append-v1")
         self.assertEqual(meta["source_entry_ids"], ["b1"])
         text = meta["documents"]["append-coach.md"]
+        original_goal = load_ref(load_ref(state["admission"])["family_ref"])["goal"]
+        self.assertEqual(original_goal, self.original_goal)
+        self.assertIn("### Original task goal\n\n" + original_goal + "\n\nSource task:", text)
+        self.assertLess(text.index("### Original task goal"), text.index("### Strategic"))
         for value in load_ref(state["admission"])["guidance"].values():
             self.assertIn(value, text)
         self.assertIn(load_ref(state["admission"])["candidate"]["sha256"], text)

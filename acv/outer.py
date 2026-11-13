@@ -76,12 +76,14 @@ class MetaLoop:
         previous = req["previous_meta"] or {}
         docs = dict(previous.get("documents", {}))
         entry = load_ref(job["admission"])
+        task_goal = load_ref(entry["family_ref"])["goal"]
         sources = list(previous.get("source_entry_ids", []))
         if branch in sources:
             raise ValueError("admission already present in previous Meta")
         # No interpretation, deduplication or cross-task generalization.
         filename = "append-coach.md"
         section = ("\n\n## Accepted AC: " + branch + "\n\n"
+                   + "### Original task goal\n\n" + task_goal + "\n\n"
                    + "Source task: " + str(entry["source_task_id"]) + "\n\n"
                    + "Selected round: " + str(entry["round"]) + "\n\n"
                    + "Claim scope: " + entry["claim_scope"] + "\n\n"

@@ -3,7 +3,7 @@
 ## 2026-11-13：自动 append Coach
 AC 最终入库时，确定性的 append-v1 Coach 在同一 SQLite 事务内读取上一版 Meta，
 保留全部旧文档、来源和冲突记录，在 append-coach.md 原文追加获选 AC 的 strategic/tactical、
-任务、轮次、claim_scope 和 candidate/verdict/family 来源引用，发布新版 Meta，进入 tg_pending。
+任务原文（冻结 family.json 的 goal，逐字保留）、任务 ID、轮次、claim_scope 和 candidate/verdict/family 来源引用，发布新版 Meta，进入 tg_pending。
 无需模型调用或手动 submit-coach；重复入库不会重复追加。发布失败则本次入库事务回滚，可重试。
 这不是语义总结：不去重、不解决冲突、不推断跨任务泛化。历史版本保持不变。
 Meta 版本由数据库写事务串行分配；较早 TG 作业继续使用其绑定的版本，TG 阶段仍按原队列顺序执行。

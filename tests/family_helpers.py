@@ -6,11 +6,11 @@ from pathlib import Path
 from acv.task_family import identity
 
 
-def family(root, number=1, task=None, first_seed=51):
+def family(root, number=1, task=None, first_seed=51, goal=None):
     task = task or {"benchmark": "libero-pro", "suite": "family", "task_id": number}
     value = {"schema_version": "task_family_v1", "id": "family-"+str(number),
              "source_task_id": "source-"+str(number), "task": task, "task_type": "placement",
-             "goal": "Place bowl on tray "+str(number), "objects": {"bowl": "bowl_asset", "tray": "tray_asset"},
+             "goal": goal if goal is not None else "Place bowl on tray "+str(number), "objects": {"bowl": "bowl_asset", "tray": "tray_asset"},
              "base_poses": {"bowl": {"position_m": [0, 0, 0.8], "rpy_deg": [0, 0, 0]},
                             "tray": {"position_m": [0.2, 0, 0.8], "rpy_deg": [0, 0, 0]}},
              "variation_limits": {"max_translation_m": 0.03, "max_rotation_deg": 10}, "seed_variants": []}
