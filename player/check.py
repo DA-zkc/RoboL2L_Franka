@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from . import batch_contract, records, skill_library
+from . import batch_contract, records, session_scan, skill_library
 from .context import TaskContext
 from .journal import Ledger, LedgerError, assemble, probes, sha256_file
 from .versions import FULL_VERSION_LIMIT
@@ -67,8 +67,9 @@ def _run_dirs(root: Path) -> dict[str, list[str]]:
     return found
 
 
-def audit(ctx: TaskContext, ledger: Ledger, final: bool = False) -> tuple[list[str], list[str]]:
-    """(problems, warnings)."""
+def audit(ctx: TaskContext, ledger: Ledger, final: bool = False,
+          session_dir=None) -> tuple[list[str], list[str]]:
+    """(problems, warnings). ``session_dir``: the worker's session logs, scanned for forbidden reads."""
     problems: list[str] = []
     warnings: list[str] = []
     try:
@@ -132,6 +133,8 @@ def audit(ctx: TaskContext, ledger: Ledger, final: bool = False) -> tuple[list[s
 
     if final:
         problems += _final_problems(ctx, attempts)
+    if session_dir is not None:
+        problems += session_scan.audit_messages(session_dir)[0]
     # A missing manifest on an older ledger remains a read-only historical audit.
     # New mutation entrypoints refuse to resume it; new AC handoffs require a
     # manifest explicitly. Never create one during inspection.

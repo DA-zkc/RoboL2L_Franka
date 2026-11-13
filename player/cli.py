@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import check, context, lint, skill_library
+from . import check, context, lint, session_scan, skill_library
 from .gate import GateRefused, record_post, record_pre_a, record_pre_b, run_probe, run_version
 from .journal import Ledger
 from .versions import PRE_A_TARGETS, ROOT_CAUSES
@@ -190,6 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("check", help="audit the record against the official outputs; nonzero exit lists problems")
     c.add_argument("--final", action="store_true", help="also require the hand-off deliverables")
+    c.add_argument("--session-dir", type=Path, help="worker session logs (Codex .jsonl); scanned for reads of scene files, simulator internals and harness source")
     sub.add_parser("summary", help="counts and per-attempt table, for writing the reflection")
     li = sub.add_parser("lint", help="static sandbox-contract check of one program")
     li.add_argument("--program", type=Path, required=True)
@@ -280,11 +281,16 @@ def dispatch_command(args) -> int:
     elif args.command == "probe":
         return run_probe(ctx, ledger, args.program, args.question, args.seed, strip_dashes(args.extra), args.timeout_s)
     elif args.command == "check":
-        problems, warnings = check.audit(ctx, ledger, args.final)
+        problems, warnings = check.audit(ctx, ledger, args.final, args.session_dir)
         for warning in warnings:
             print(f"warning: {warning}")
         for problem in problems:
             print(f"  - {problem}")
+        if args.session_dir is not None:
+            for note in session_scan.audit_messages(args.session_dir)[1]:
+                print(f"note: {note}")
+        elif args.final:
+            print("note: session scan not run; pass --session-dir with the worker's session logs")
         print("OK" if not problems else f"{len(problems)} problem(s)")
         return 0 if not problems else 1
     elif args.command == "summary":

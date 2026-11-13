@@ -63,6 +63,8 @@ Run against the saved programs of the 80-task campaign's tasks 1 and 3, the lint
 
 `player check` verifies the chain, that both views still equal what the ledger renders, that programs were not edited after they ran, that every launched version has a POST, and that no official output exists without a logged launch. With `--final` it also requires `findings.md`, `skill_report.json`, `fix_code.py`, the unseen measurement and a reflection with its five sections. `player summary` prints the counts the reflection needs.
 
+`player check --session-dir DIR` also scans the worker's session logs (Codex `.jsonl`, found recursively under DIR) for shell commands that read forbidden sources: scene files (`.bddl`, `.xml`, `.urdf`, `init_files`, the LIBERO package), ASPIRE harness source (`src/cap_harness`) and upstream skills, docs and examples. Those are problems. A bare mention of a simulator-internal name (`native_env`, `qpos`, ...) is only a note, because audit scripts list such names. The robot program itself cannot reach simulator internals; this scan checks the agent. A clean scan means no matching command was found, not that none occurred: only shell commands are read, and a differently written command can slip past. It is not a substitute for file-permission isolation. Without `--session-dir`, `check --final` prints a note that the scan was not run.
+
 Schema v1 ledgers remain readable with their original rendering, decimal version names and promotion records. They are not migrated or rewritten. Appending to a v1 ledger and mixing schemas within one ledger are refused; use the frozen old implementation to continue an old experiment. New V metrics accept only the schema v2 full-development protocol, count `v00` as learning iteration 1, and reject cross-protocol comparisons rather than reinterpreting historical results.
 
 ## Prior experience inputs
@@ -92,7 +94,7 @@ player pre-b   --version V --program code/V_<slug>.py < body
 player run     --version V [--program P] [--dry-run] [--timeout-s N] [-- extra cap-harness args]
 player post    --version V --root-cause C [--interrupted] < body
 player probe   --program code/probe_<slug>.py --question "..." [--seed N]
-player check   [--final]        player summary        player lint --program P
+player check   [--final] [--session-dir DIR]        player summary        player lint --program P
 player dispatch worker|verify   player coordinator    player init|progress|validate -- ARGS
 player skills-check --skill-library-sha
 player skills-check --validate-skill-report PATH
