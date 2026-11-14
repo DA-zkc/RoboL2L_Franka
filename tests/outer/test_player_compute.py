@@ -186,6 +186,16 @@ class PlayerComputeTests(unittest.TestCase):
             argv[argv.index('--seed')+1]='66'
             with self.assertRaises(ValueError):broker.submit('b'*32,argv)
 
+    def test_official_max_steps_is_supported_with_a_bounded_limit(self):
+        self.argv += ['--max-steps','1000'];self.record(self.argv)
+        with self.broker() as broker:
+            result=self.wait(broker,broker.submit('a'*32,self.argv)['id'])
+            self.assertEqual(result['returncode'],0)
+            for value in ('0','-1','1001','not-an-integer'):
+                argv=[*self.argv[:-1],value];self.record(argv)
+                with self.subTest(value=value),self.assertRaisesRegex(ValueError,'step limit'):
+                    broker.submit('b'*32,argv)
+
     def test_admission_registry_and_live_reservation_are_mandatory(self):
         for key,value in [('gpu','0'),('resource_admission',None),('compute_contract',None)]:
             prior=self.request[key];self.request[key]=value

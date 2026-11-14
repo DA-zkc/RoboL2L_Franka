@@ -76,7 +76,7 @@ def _parse(argv):
     _require(argv[0] in ('run', 'run-batch'), 'only run and run-batch are permitted')
     booleans = {'--flat-run-dir', '--no-videos'}
     single = {'--benchmark', '--suite', '--task-id', '--program', '--output-root',
-              '--init-mode', '--workers', '--log-dir', '--results-jsonl', '--seed'}
+              '--init-mode', '--workers', '--log-dir', '--results-jsonl', '--seed', '--max-steps'}
     values = {}; index = 1
     while index < len(argv):
         word = argv[index]; key, equals, value = word.partition('=')
@@ -349,6 +349,10 @@ class PlayerComputeBroker:
 
     def _validate(self, argv):
         command, values = _parse(argv); contract = self.request['compute_contract']
+        if '--max-steps' in values:
+            value=values['--max-steps']
+            _require(re.fullmatch(r'[0-9]+',value) is not None and 1<=int(value)<=1000,
+                     'step limit must be an integer from1 through1000')
         for flag,key in (('--benchmark','benchmark'),('--suite','suite'),('--task-id','task_id')):
             _require(values.get(flag) == str(contract[key]), 'harness task differs from frozen contract')
         _require(values.get('--init-mode') == 'seeded' and values.get('--flat-run-dir') is True,

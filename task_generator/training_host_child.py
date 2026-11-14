@@ -37,16 +37,36 @@ def player_transport_manifest(runtime):
     return dict(protocol='player-compute-v1',launcher=launcher)
 
 
+def host_compute_module():
+    from task_generator import player_compute as module
+    root=Path(__file__).resolve().parents[1]
+    if (root/'runtime-code-manifest.json').is_file():
+        from runtime_plugins.freeze_code import verify_code
+        manifest=verify_code(root)
+        path=root/'task_generator/player_compute.py'
+        ref=dict(path=str(path),sha256=manifest['files']['task_generator/player_compute.py'])
+        raw=read_locked(ref)
+        if Path(module.__file__).resolve()!=path:
+            # Control-plane repairs belong to this host version. The native
+            # runtime's original .pth/import binding remains untouched.
+            module=types.ModuleType('task_generator._host_compute_'+ref['sha256'])
+            module.__file__=str(path);module.__package__='task_generator'
+            exec(compile(raw,str(path),'exec'),module.__dict__)
+    return module
+
+
 def execute_host(request,environment,execution,command,options,runner):
     environment.pop('TG_PLAYER_HARNESS_TRANSPORT',None)
     broker=None
     try:
         if 'compute_contract' in request:
-            from task_generator.player_compute import PlayerComputeBroker
+            control=host_compute_module()
             from task_generator.player_gpu_sandbox import prepare
             player_transport_manifest(request['runtime_root'])
             request=dict(request,compute_sandbox=prepare(request))
-            broker=PlayerComputeBroker(request,environment,request['audit'])
+            broker=control.PlayerComputeBroker(request,environment,request['audit'])
+            control_path=Path(control.__file__)
+            execution['player_compute_control']=dict(path=str(control_path),sha256=hashlib.sha256(control_path.read_bytes()).hexdigest())
             environment.update(broker.start())
             execution['player_compute']=broker.receipt
         options['env']=environment
@@ -157,8 +177,18 @@ def review_command(command, work):
 
 
 def player_command(command,work):
-    return [word.replace('robol2l_review','robol2l_player').replace('network.enabled=false','network.enabled=true')
-            for word in review_command(command,work)]
+    result=review_command(command,work)
+    for index,word in enumerate(result[:-1]):
+        if word=='default_permissions="robol2l_review"':result[index]='default_permissions="robol2l_player"'
+        elif word.startswith('permissions.robol2l_review.'):
+            value=word.replace('permissions.robol2l_review.','permissions.robol2l_player.',1)
+            if '.filesystem=' in value:
+                # Official robosuite startup logs to /tmp/robosuite.log. This
+                # engine supports directory grants; individual files panic.
+                value='permissions.robol2l_player.filesystem={":root"="read",'+json.dumps(str(work))+'="write","/tmp"="write"}'
+            elif value.endswith('network.enabled=false'):value=value.removesuffix('false')+'true'
+            result[index]=value
+    return result
 
 
 def run(request):

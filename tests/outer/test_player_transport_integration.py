@@ -103,13 +103,13 @@ class PlayerTransportIntegrationTests(unittest.TestCase):
 if __name__=='__main__':unittest.main()
 
 class PlayerWriteScopeTests(unittest.TestCase):
-    def test_player_can_write_only_assigned_work_without_runtime_grants(self):
+    def test_player_write_scope_excludes_runtime_and_main(self):
         from task_generator import training_host_child as host
         fn=getattr(host,'player_command',None)
         self.assertTrue(callable(fn),'explicit Player write scope is missing')
         command=fn(['codex','exec','--add-dir','/runtime','--add-dir','/main/player','--full-auto','prompt'],'/work')
         self.assertNotIn('--add-dir',command)
-        self.assertIn('permissions.robol2l_player.filesystem={":root"="read","/work"="write"}',command)
+        self.assertIn('permissions.robol2l_player.filesystem={":root"="read","/work"="write","/tmp"="write"}',command)
         self.assertIn('permissions.robol2l_player.network.enabled=true',command)
 
 class ProviderConfigurationTests(unittest.TestCase):
@@ -140,3 +140,25 @@ class HostAdapterAuditTests(unittest.TestCase):
             self.assertNotEqual(first,second);self.assertNotEqual(first,legacy)
             self.assertEqual((legacy/'intent.json').read_text(),'old evidence')
             self.assertEqual(fn(root,SimpleNamespace()),legacy)
+
+class ComputeControlVersionTests(unittest.TestCase):
+    def test_host_loads_compute_control_from_its_own_frozen_version(self):
+        from unittest.mock import patch
+        from task_generator import training_host_child as host
+        from task_generator import player_compute as native_control
+        from runtime_plugins.freeze_code import freeze_code
+        fn=getattr(host,'host_compute_module',None)
+        self.assertTrue(callable(fn),'host control source binding is missing')
+        with tempfile.TemporaryDirectory() as folder:
+            frozen=freeze_code(Path(host.__file__).parents[1],Path(folder)/'cache')
+            root=Path(frozen['root'])
+            with patch.object(host,'__file__',str(root/'task_generator/training_host_child.py')):
+                module=fn()
+            self.assertEqual(Path(module.__file__),root/'task_generator/player_compute.py')
+            self.assertIsNot(module.PlayerComputeBroker,native_control.PlayerComputeBroker)
+
+    def test_native_temporary_log_directory_is_writable_without_source_grants(self):
+        from task_generator.training_host_child import player_command
+        command=player_command(['codex','exec','prompt'],'/work')
+        self.assertIn('permissions.robol2l_player.filesystem={":root"="read","/work"="write","/tmp"="write"}',command)
+        self.assertNotIn('--add-dir',command)
