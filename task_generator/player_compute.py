@@ -261,6 +261,15 @@ class PlayerComputeBroker:
         return env
 
     def _official_check(self, path, benchmark):
+        # Model tools cannot write these roots. Recheck their content before
+        # importing the official validator in the host process.
+        if self._backend_command is None:
+            isolation=json.loads((self.runtime/'isolation-manifest.json').read_text())
+            for relative,sha in isolation['source_hashes'].items():
+                _locked(dict(path=str(self.runtime/relative),sha256=sha))
+            _locked(isolation['harness_launcher'])
+            from runtime_plugins.freeze_code import verify_code
+            verify_code(self.request['import_binding']['code_root'])
         source = ('from player.lint import lint_file; import sys; '
                   'r=lint_file(sys.argv[1],sys.argv[2],sys.argv[3]); '
                   'sys.exit(0 if r.ok and r.rules_source=="aspire-runtime" else 1)')

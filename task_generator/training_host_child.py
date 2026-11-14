@@ -24,6 +24,42 @@ def read_locked(ref):
     return data
 
 
+def player_transport_manifest(runtime):
+    runtime=Path(runtime).resolve(strict=True)
+    isolation=json.loads((runtime/'isolation-manifest.json').read_text())
+    if isolation.get('harness_transport')!='player-compute-v1':
+        raise ValueError('runtime has no verified Player compute transport')
+    launcher=isolation.get('harness_launcher')
+    if (not isinstance(launcher,dict) or not isinstance(launcher.get('path'),str) or
+            Path(launcher['path']).resolve()!=runtime/'.venv-libero/bin/cap-harness'):
+        raise ValueError('Player compute launcher escapes assigned runtime')
+    read_locked(launcher)
+    return dict(protocol='player-compute-v1',launcher=launcher)
+
+
+def execute_host(request,environment,execution,command,options,runner):
+    environment.pop('TG_PLAYER_HARNESS_TRANSPORT',None)
+    broker=None
+    try:
+        if 'compute_contract' in request:
+            from task_generator.player_compute import PlayerComputeBroker
+            from task_generator.player_gpu_sandbox import prepare
+            player_transport_manifest(request['runtime_root'])
+            request=dict(request,compute_sandbox=prepare(request))
+            broker=PlayerComputeBroker(request,environment,request['audit'])
+            environment.update(broker.start())
+            execution['player_compute']=broker.receipt
+        options['env']=environment
+        path=Path(request['audit'])/'actual-host-execution.json'
+        fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+        with os.fdopen(fd,'w') as output:
+            json.dump(execution,output,sort_keys=True,allow_nan=False)
+            output.flush();os.fsync(output.fileno())
+        return runner(command,**options)
+    finally:
+        if broker is not None:broker.close()
+
+
 def provider_module(ref):
     module = types.ModuleType('_existing_training_api')
     module.__file__ = ref['path']
@@ -118,6 +154,11 @@ def review_command(command, work):
     return result + command[-1:]
 
 
+def player_command(command,work):
+    return [word.replace('robol2l_review','robol2l_player').replace('network.enabled=false','network.enabled=true')
+            for word in review_command(command,work)]
+
+
 def run(request):
     lock = json.loads(read_locked(request['host_lock']))
     if lock['schema_version'] != 'existing_codex_host_v1':
@@ -175,6 +216,8 @@ def run(request):
             if access.get('mode') != 'read-only':
                 raise ValueError('read-only evidence contract required')
             command = review_command(command, request['work'])
+        elif 'compute_contract' in request:
+            command=player_command(command,request['work'])
         else:
             for package in ('player', 'acv', 'tools'):
                 command[-1:-1] = ['--add-dir', str(Path(request['main_root']) / package)]
@@ -249,12 +292,7 @@ def run(request):
                 execution['environment'][key] = environment[key]
         if access is not None:
             execution['evidence_access'] = access
-        path = Path(request['audit']) / 'actual-host-execution.json'
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, 'w') as output:
-            json.dump(execution, output, sort_keys=True, allow_nan=False)
-            output.flush(); os.fsync(output.fileno())
-        return original_run(command, **options)
+        return execute_host(request,environment,execution,command,options,original_run)
     namespace['subprocess'] = types.SimpleNamespace(run=run_codex)
     sys.argv = [lock['launch']['path'], '--prompt', request['prompt']['path'],
                 '--work', request['work'], '--audit', request['audit'],

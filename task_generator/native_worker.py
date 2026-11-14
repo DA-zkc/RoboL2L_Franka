@@ -40,6 +40,17 @@ def sdk_inventory(roots):
 
 def startup_inventory(runtime,isolation):
     result={}
+    if isolation.get('harness_launcher') is not None:
+        launcher=isolation['harness_launcher'];path=Path(launcher['path'])
+        require(path.absolute()==Path(runtime).absolute()/'.venv-libero/bin/cap-harness' and
+                not path.is_symlink() and digest(path)==launcher['sha256'],
+                'isolated harness launcher identity changed')
+        result[str(path.absolute())]=launcher['sha256']
+    if isolation.get('compute_executor') is not None:
+        ref=isolation['compute_executor'];path=Path(ref['path'])
+        require(path.is_absolute() and not path.is_symlink() and digest(path)==ref['sha256'],
+                'isolated GPU executor identity changed')
+        result[str(path)]=ref['sha256']
     for root in (Path(runtime)/'.venv-libero',Path(isolation['source_root'])/'.venv-libero'):
         require(root.is_dir(),'runtime startup environment missing')
         for path in [root/'pyvenv.cfg',*root.rglob('*.pth')]:

@@ -44,7 +44,12 @@ def startup_line(source_sites, runtime_source, implementation):
     return '; '.join(statements) + '\n'
 
 
-def setup(source, destination, implementation):
+def harness_launcher_source(python):
+    return (f'#!{python}\nfrom runtime_plugins.player_compute_client import main\n'
+            '\nif __name__ == "__main__":\n    raise SystemExit(main())\n')
+
+
+def setup(source, destination, implementation, compute_executor=None):
     source = Path(source).resolve(strict=True)
     destination = Path(destination).absolute()
     if destination.exists():
@@ -75,7 +80,7 @@ def setup(source, destination, implementation):
         bootstrap=f'import runtime_plugins.freeze_code; runtime_plugins.freeze_code.verify_code({str(implementation)!r}); '+bootstrap
     (own_site/'01_tg_bootstrap.pth').write_text(bootstrap)
     cli = destination/'.venv-libero/bin/cap-harness'
-    cli.write_text(f'#!{py}\nfrom cap_harness.cli import main\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n')
+    cli.write_text(harness_launcher_source(py))
     cli.chmod(0o755)
     hashes = {}
     for path in (source/'src').rglob('*.py'):
@@ -84,11 +89,26 @@ def setup(source, destination, implementation):
         if actual.read_bytes() != path.read_bytes():
             raise ValueError('harness copy changed during setup')
         hashes[str(rel)] = hashlib.sha256(path.read_bytes()).hexdigest()
+    compute_reads=set(source_sites)
+    for value in list(compute_reads):
+        path=Path(value)
+        if not path.exists():compute_reads.discard(value)
+        else:compute_reads.add(str(path.resolve()))
+    for name in ('third_party','assets'):
+        if (source/name).exists():
+            compute_reads.update((str(source/name),str((source/name).resolve())))
+    executor_ref=None
+    if compute_executor is not None:
+        executor=Path(compute_executor).resolve(strict=True)
+        executor_ref=dict(path=str(executor),sha256=hashlib.sha256(executor.read_bytes()).hexdigest())
     result = {'source_root':str(source),'isolated_root':str(destination),'source_hashes':hashes,
               'workflow_support_hashes':support_hashes,
+              'harness_transport':'player-compute-v1',
+              'compute_executor':executor_ref,'compute_read_paths':sorted(compute_reads),
+              'harness_launcher':dict(path=str(cli),sha256=hashlib.sha256(cli.read_bytes()).hexdigest()),
               'outer_code_sha256':frozen_code['code_sha256'] if frozen_code else None,
               'execution_mode':'frozen_code' if frozen_code else 'bridge_fixture_mutable_code',
-              'shared_files_modified':False,'python':str(py),'note':'Official harness CLI, not the shared host transport wrapper; no API changes.'}
+              'shared_files_modified':False,'python':str(py),'note':'Pinned native CLI with phase-scoped Player compute transport; no API changes.'}
     (destination/'isolation-manifest.json').write_text(json.dumps(result,indent=2))
     return result
 
@@ -98,5 +118,6 @@ if __name__ == '__main__':
     p.add_argument('--source',required=True)
     p.add_argument('--destination',required=True)
     p.add_argument('--implementation',required=True)
+    p.add_argument('--compute-executor')
     a=p.parse_args()
-    print(json.dumps(setup(a.source,a.destination,a.implementation)))
+    print(json.dumps(setup(a.source,a.destination,a.implementation,a.compute_executor)))

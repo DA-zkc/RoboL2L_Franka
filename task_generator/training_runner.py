@@ -184,6 +184,7 @@ class ExistingCodexHost:
 
     def run(self, *, prompt, model_contract, work, audit, runtime_root, registry,
             gpu, data_root, main_root, import_binding=None, evidence_access=None,
+            compute_contract=None,
             resource_admission=None, resource_lease=None,
             on_started=None, heartbeat=lambda: None):
         from .scene_budget import cancellable_heartbeat
@@ -202,6 +203,11 @@ class ExistingCodexHost:
                        work=str(work), audit=str(audit), runtime_root=str(runtime), registry=registry,
                        gpu=str(gpu), data_root=str(Path(data_root).resolve()),
                        main_root=str(Path(main_root).resolve()), import_binding=import_binding)
+        if compute_contract is not None:
+            require(evidence_access is None and resource_admission is not None and
+                    resource_admission.get('phase') in ('baseline','guided'),
+                    'Player compute transport requires a charged Player phase')
+            request['compute_contract']=compute_contract
         if resource_admission is not None:
             require(resource_lease is not None and resource_lease.resources == resource_admission['resources'],
                     'live training resource lease differs from phase admission')
@@ -399,11 +405,29 @@ def training_runtime(delivery):
     registry = facts['index']['native_registry']
     read_ref(registry, root)
     main = original_main_binding()
+    isolation=read_ref(lock['isolation_manifest'],root)
     return dict(runtime_root=Path(lock['runtime_root']), registry=registry,
+                compute_transport=isolation.get('harness_transport')=='player-compute-v1',
                 main_root=Path(main['root']), import_binding=training_import_binding(lock, main),
                 gpu=runner['context']['gpu'], seed_workers=runner['campaign'].get('seed_workers', 4),
                 model_contract=dict(id=runner['settings']['model'],
                 reasoning_effort=runner['settings']['effort']))
+
+
+def player_compute_contract(state, runtime):
+    if state['phase'] not in ('baseline','guided'):return None
+    campaign=state['campaign'];workers=runtime['seed_workers']
+    require(type(workers) is int and workers==campaign.get('seed_workers')==4,
+            'Player compute worker count differs from frozen campaign')
+    require(str(runtime['gpu']) in {str(i) for i in range(1,8)},'Player GPU is reserved or unsupported')
+    dev=list(campaign['dev_seeds']);unseen=list(campaign['unseen_seeds'])
+    for seeds in (dev,unseen):
+        require(seeds and all(type(x) is int and x>=0 for x in seeds) and len(set(seeds))==len(seeds),
+                'Player compute seeds are invalid or duplicated')
+    require(not set(dev)&set(unseen),'Player compute seed sets overlap')
+    task=state['rounds'][-1]['task']
+    return dict(benchmark=task['benchmark'],suite=task['suite'],task_id=task['task_id'],
+                dev_seeds=dev,unseen_seeds=unseen,seed_workers=workers)
 
 
 class OriginalMainRunner:
@@ -459,6 +483,9 @@ class OriginalMainRunner:
                 registry=runtime['registry'], gpu=runtime['gpu'],
                 main_root=runtime['main_root'], import_binding=runtime['import_binding'],
                 on_started=started, heartbeat=heartbeat)
+            if runtime.get('compute_transport'):
+                compute=player_compute_contract(state,runtime)
+                if compute is not None:arguments['compute_contract']=compute
             if 'seed_workers' in runtime:
                 from .training_budget import training_admission
                 self.delivery.revalidate()
