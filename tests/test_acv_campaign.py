@@ -255,7 +255,22 @@ class CoachCycleTests(PlayerCase):
     def test_changed_recorded_evidence_is_rejected(self):
         self.finish()
         (self.task / "task_analysis.md").write_text("Changed source observation")
-        with self.assertRaisesRegex(ValueError, "source evidence changed"):
+        # The Player audit names the edited file first; the handoff's own hash check is the second line of defence.
+        with self.assertRaisesRegex(ValueError, "source evidence changed|edited after the last record"):
+            campaign.index(self.cycle)
+
+    def test_a_probe_changed_and_run_again_does_not_block_the_handoff(self):
+        question = "Which public observation distinguishes the candidate choices?"
+        rel = self.program("probe_again.py", "# PASS: 51")
+        self.assertEqual(run_probe(self.ctx, self.ledger, rel, question, None), 0)
+        self.program("probe_again.py", "# PASS: 51,52")
+        self.assertEqual(run_probe(self.ctx, self.ledger, rel, question, None), 0)
+        self.finish()
+        history = campaign.index(self.cycle)
+        self.assertIn(rel, history["files"])
+        # but a probe changed after its last citation is still rejected
+        self.program("probe_again.py", "# PASS: 51,52,53")
+        with self.assertRaisesRegex(ValueError, "source evidence changed|edited after the last record"):
             campaign.index(self.cycle)
 
     def test_unselected_historical_skills_do_not_change_empty_inputs(self):

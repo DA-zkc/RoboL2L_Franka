@@ -51,6 +51,31 @@ def sha256_file(path) -> str:
     return h.hexdigest()
 
 
+def iter_refs(value):
+    """Every ``(path, sha256)`` evidence reference nested anywhere in a record's data."""
+    if isinstance(value, dict):
+        if isinstance(value.get("path"), str) and isinstance(value.get("sha256"), str):
+            yield value["path"], value["sha256"]
+        for item in value.values():
+            yield from iter_refs(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from iter_refs(item)
+
+
+def latest_refs(events) -> dict[str, str]:
+    """``{path: sha256}`` as of each path's most recent citation.
+
+    A path may be cited again with new contents (a PRE-B revised after an edit, a probe changed and run again);
+    only the latest citation describes the file as it should be now. Earlier ones are superseded history.
+    """
+    latest: dict[str, str] = {}
+    for event in events:
+        for path, sha in iter_refs(event.get("data", {})):
+            latest[path] = sha
+    return latest
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 

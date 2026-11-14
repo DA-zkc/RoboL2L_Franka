@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -611,6 +612,12 @@ def run_probe(ctx: TaskContext, ledger: Ledger, program_rel: str, question: str,
         program = file_ref(ctx.task_dir, rel)
     except LedgerError as exc:
         raise GateRefused(str(exc)) from None
+    # Keep the probe as it was when it ran: the same path may be changed and run again, and the earlier record
+    # still has to be able to show what it ran.
+    snapshot = ctx.task_dir / "debug" / "explore" / "programs" / f"{program['sha256'][:12]}_{path.name}"
+    snapshot.parent.mkdir(parents=True, exist_ok=True)
+    if not snapshot.exists():
+        shutil.copyfile(ctx.task_dir / rel, snapshot)
     # A probe costs seconds, not a version, so lint problems are reported and recorded but do not block it.
     result = lint.lint_file(ctx.task_dir / rel, ctx.aspire_root, ctx.benchmark)
     for problem in result.problems:
@@ -626,7 +633,8 @@ def run_probe(ctx: TaskContext, ledger: Ledger, program_rel: str, question: str,
     status, code, seconds = _execute(argv, _environment(ctx, profile), ctx.aspire_root, timeout)
     after = {p for p in (out / f"{seed:04d}").glob("*")} if (out / f"{seed:04d}").is_dir() else set()
     ledger.append("probe", None, {
-        "question": question.strip(), "program": program, "seed": seed, "command": argv, "status": status,
+        "question": question.strip(), "program": program, "program_snapshot": snapshot.relative_to(ctx.task_dir).as_posix(),
+        "seed": seed, "command": argv, "status": status,
         "exit_code": code, "seconds": round(seconds, 1), "lint_rules": ref["rules"],
         "lint_warnings": list(result.problems),
         "run_dirs": sorted(p.relative_to(ctx.task_dir).as_posix() for p in after - before)})

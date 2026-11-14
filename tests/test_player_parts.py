@@ -106,6 +106,17 @@ class RecordParsing(unittest.TestCase):
                 records.parse_pre_b(pre_b_text(risks), source)
             self.assertIn(message, " | ".join(ctx.exception.problems))
 
+    def test_a_checkpoint_label_with_a_space_is_refused_with_a_usable_example(self):
+        with self.assertRaises(records.RecordError) as ctx:
+            records.parse_pre_b(pre_b_text(risks_json(checkpoint="execution statuses")),
+                                "print('CHECKPOINT execution statuses ok')")
+        message = " | ".join(ctx.exception.problems)
+        self.assertIn("no spaces", message)
+        self.assertIn("for example 'execution_statuses'", message)
+        # the suggested label is accepted once the program prints it too
+        records.parse_pre_b(pre_b_text(risks_json(checkpoint="execution_statuses")),
+                            "print('CHECKPOINT execution_statuses ok')")
+
     def test_pre_b_accepts_motion_cost_with_ticks_and_fallback(self):
         risk = risks_json(cost="motion", ticks=60, fallback="skip the re-detect and use the first estimate")
         parsed = records.parse_pre_b(pre_b_text(risk), "print('CHECKPOINT gap 1')")
@@ -255,6 +266,35 @@ class ProbeCommand(PlayerCase):
         self.assertEqual([e for e in self.ledger.read() if e["kind"] == "lint_block"], [])
         with self.assertRaisesRegex(GateRefused, "probe_<slug>"):
             run_probe(self.ctx, self.ledger, self.program("v00_x.py"), "A long enough question here", None)
+
+    def test_a_changed_probe_is_cited_again_and_both_contents_are_kept(self):
+        from player import check
+        from player.gate import run_probe
+        question = "Does the handle sit above the rim?"
+        rel = self.program("probe_scene.py", "# STDOUT: first")
+        self.assertEqual(run_probe(self.ctx, self.ledger, rel, question, None), 0)
+        first_text = (self.task / rel).read_text()
+        self.program("probe_scene.py", "# STDOUT: second")
+        second_text = (self.task / rel).read_text()
+        self.assertNotEqual(first_text, second_text)
+        self.assertEqual(run_probe(self.ctx, self.ledger, rel, question, None), 0)
+        first, second = [e["data"] for e in self.ledger.read() if e["kind"] == "probe"]
+        self.assertNotEqual(first["program"]["sha256"], second["program"]["sha256"])
+        # the earlier run can still show what it ran
+        self.assertEqual((self.task / first["program_snapshot"]).read_text(), first_text)
+        self.assertEqual((self.task / second["program_snapshot"]).read_text(), second_text)
+        # the earlier citation is superseded, so the audit has nothing to say about the probe
+        problems, _ = check.audit(self.ctx, self.ledger)
+        self.assertFalse([p for p in problems if "probe_scene.py" in p], problems)
+
+    def test_the_audit_names_a_probe_edited_after_its_last_citation(self):
+        from player import check
+        from player.gate import run_probe
+        rel = self.program("probe_scene.py", "# STDOUT: first")
+        self.assertEqual(run_probe(self.ctx, self.ledger, rel, "Does the handle sit above the rim?", None), 0)
+        self.program("probe_scene.py", "# STDOUT: edited and never run again")
+        problems, _ = check.audit(self.ctx, self.ledger)
+        self.assertTrue(any("probe_scene.py" in p and "edited after the last record" in p for p in problems), problems)
 
 
 class CommandLine(PlayerCase):
