@@ -68,10 +68,12 @@ class PlayerComputeTests(unittest.TestCase):
         return subprocess.Popen([sys.executable,'-c',source], **options)
 
     def broker(self, **kwargs):
-        return PlayerComputeBroker(self.request,self.env,self.audit,
+        broker=PlayerComputeBroker(self.request,self.env,self.audit,
             program_check=kwargs.pop('program_check',lambda path,benchmark: None),
             runner=kwargs.pop('runner',self.runner),
             backend_command=kwargs.pop('backend_command',self.backend_command),**kwargs)
+        broker._read_player_events=lambda task:Ledger(task,{}).read()
+        return broker
 
     def backend_command(self, request, native, original_program, work_fd, snapshot_fd, inherited_fds):
         self.assertEqual(original_program,str(self.program) if native[3]=='run-batch' else native[native.index('--program')+1])
@@ -98,6 +100,27 @@ class PlayerComputeTests(unittest.TestCase):
             self.assertEqual(len(options['pass_fds']),4)
             self.assertEqual(command[3:],self.argv)
             self.assertNotIn('token',json.dumps(broker.receipt))
+
+    def test_ledger_reader_works_without_player_in_host_import_path(self):
+        broker=self.broker()
+        broker._bindings()
+        broker.python=sys.executable
+        broker.request['import_binding']['main']['root']=str(Path(__file__).resolve().parents[2])
+        reader=getattr(PlayerComputeBroker,'_read_player_events',None)
+        self.assertIsNotNone(reader,'read the official ledger using its bound interpreter environment')
+        original_run=subprocess.run
+        def isolated_run(argv,**options):
+            # The child starts outside the checkout; only the explicit verified
+            # main binding can make the original Player package importable.
+            options['cwd']=self.runtime
+            result=original_run(argv,**options)
+            result.stdout='native startup notice\n'+result.stdout
+            return result
+        with patch('task_generator.player_compute.subprocess.run',side_effect=isolated_run):
+            self.assertEqual(reader(broker,self.task),self.ledger.read())
+        with patch('task_generator.player_compute.subprocess.run',side_effect=subprocess.TimeoutExpired('reader',60)):
+            with self.assertRaisesRegex(ValueError,'ledger reader timed out'):
+                reader(broker,self.task)
 
     def test_task_workers_seeds_gpu_and_unknown_flags_are_rejected(self):
         with self.broker() as broker:

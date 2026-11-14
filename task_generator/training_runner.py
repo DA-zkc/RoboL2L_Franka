@@ -6,6 +6,7 @@ an agent return is not a Player success. Only original audits advance the loop.
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -459,7 +460,9 @@ def host_audit_root(store_root,host):
     read_ref(ref,json_value=False)
     # A repaired adapter creates a distinct attempt; old intents and failures
     # remain at their original paths and can never be overwritten on retry.
-    return root/('adapter-'+ref['sha256'])
+    # Include the immutable frozen root path: broker dependencies may change
+    # without changing the adapter's own bytes.
+    return root/('adapter-'+hashlib.sha256(canonical(ref).encode()).hexdigest())
 
 
 class OriginalMainRunner:

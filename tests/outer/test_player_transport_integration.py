@@ -135,6 +135,11 @@ class HostAdapterAuditTests(unittest.TestCase):
             child=root/'child.py';child.write_text('version1')
             ref=dict(path=str(child),sha256=hashlib.sha256(child.read_bytes()).hexdigest())
             first=fn(root,SimpleNamespace(child_ref=ref))
+            # The adapter can be unchanged while its frozen broker dependency
+            # changes. Its path carries the complete frozen code identity.
+            other=root/'new-frozen-code'/'child.py';other.parent.mkdir();other.write_bytes(child.read_bytes())
+            other_ref=dict(path=str(other),sha256=ref['sha256'])
+            self.assertNotEqual(first,fn(root,SimpleNamespace(child_ref=other_ref)))
             child.write_text('version2');ref=dict(path=str(child),sha256=hashlib.sha256(child.read_bytes()).hexdigest())
             second=fn(root,SimpleNamespace(child_ref=ref))
             self.assertNotEqual(first,second);self.assertNotEqual(first,legacy)

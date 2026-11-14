@@ -287,6 +287,27 @@ class PlayerComputeBroker:
             stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60,pass_fds=self.descriptors)
         _require(result.returncode == 0, 'official runtime AST validator refused program or is unavailable')
 
+    def _read_player_events(self, task):
+        # The host has the native .pth, while Player belongs to the separately
+        # locked main root. Read through the same bound environment used by the
+        # official validator instead of importing Player into the host process.
+        marker='TG_PLAYER_LEDGER_'+secrets.token_hex(16)+':'
+        source=('from pathlib import Path; from player.journal import Ledger; '
+                'import json,sys; print('+repr(marker)+'+json.dumps(Ledger(Path(sys.argv[1]),{}).read()))')
+        try:
+            result=subprocess.run([self.python,'-c',source,str(task)],cwd=self.runtime,
+                env=self._backend_environment('ledger-reader'),stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=60,
+                pass_fds=self.descriptors)
+        except subprocess.TimeoutExpired:
+            raise ValueError('official Player ledger reader timed out') from None
+        _require(result.returncode==0,'official Player ledger reader unavailable or ledger invalid')
+        rows=[line[len(marker):] for line in result.stdout.splitlines() if line.startswith(marker)]
+        _require(len(rows)==1,'official Player ledger reader result missing or ambiguous')
+        events=json.loads(rows[0])
+        _require(isinstance(events,list),'official Player ledger must contain an event list')
+        return events
+
     def start(self):
         with self._lock:
             if self._transport is not None:
@@ -386,8 +407,7 @@ class PlayerComputeBroker:
                      'batch must use exactly one frozen seed set')
             _require(values.get('--workers') == str(min(4,len(seeds))), 'workers differ from frozen capacity')
             output_flags += ['--log-dir','--results-jsonl']
-            from player.journal import Ledger
-            events = Ledger(task,{}).read()
+            events = self._read_player_events(task)
             # Only the last open run can own this launch. A finished or replaced
             # run may be retrieved by its existing submission ID, never relaunched.
             run = next((event for event in reversed(events) if event['kind'] in ('run','run_end')), None)
