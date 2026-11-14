@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import batch_contract, records, session_scan, skill_library
 from .context import TaskContext
-from .journal import Ledger, LedgerError, assemble, probes, sha256_file
+from .journal import SCHEMA_VERSION, Ledger, LedgerError, assemble, latest_refs, probes, sha256_file
 from .versions import FULL_VERSION_LIMIT
 
 REFLECTION_SECTIONS = (
@@ -109,6 +109,17 @@ def audit(ctx: TaskContext, ledger: Ledger, final: bool = False,
                 problems.append(f"{name}: {run['program']['path']} was edited after it ran; versions are never edited in place")
             if a["pre_b"] and name != "unseen" and a["pre_b"]["program"]["sha256"] != run["program"]["sha256"]:
                 problems.append(f"{name}: the PRE-B on record describes a different program than the one that ran")
+
+    # A file must still be what its latest citation says (a probe changed and run again is cited again, so only
+    # the latest citation counts). The handoff to AC re-checks this and rejects the whole run otherwise, so say it
+    # here, while the cause is known. Versions' programs are reported above. Historical (schema-1) runs keep their
+    # original read-only audit.
+    if events[0]["schema_version"] == SCHEMA_VERSION:
+        ran = {run["program"]["path"] for a in attempts.values() for run in a["runs"]}
+        for path, sha in sorted(latest_refs(events).items()):
+            if path not in ran and (task / path).is_file() and sha256_file(task / path) != sha:
+                problems.append(f"{path} was edited after the last record that cites it; to change a probe, run it "
+                                "again (that cites it again) or save the change under a new file name")
 
     names = [n for n, a in attempts.items() if a["started"]]
     fulls = [n for n in names if attempts[n]["kind"] == "full"]

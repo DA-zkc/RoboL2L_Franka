@@ -8,7 +8,7 @@ from pathlib import Path
 
 from player import check, context, skill_library
 from player.cli import stage_worker, workflow
-from player.journal import Ledger, assemble, file_ref, probes
+from player.journal import Ledger, assemble, file_ref, latest_refs, probes
 from player.versions import LEARNING_PROTOCOL
 
 from .storage import canonical, digest, read, seal, seal_bytes, sha256_file
@@ -156,20 +156,13 @@ def collect_history(ctx, policy=FULL_TASK):
             raise ValueError("recorded source evidence changed: " + ref["path"])
         files[ref["path"]] = ref["sha256"]
 
-    def references(value):
-        if isinstance(value, dict):
-            if isinstance(value.get("path"), str) and isinstance(value.get("sha256"), str):
-                add(value["path"], value["sha256"])
-            for item in value.values():
-                references(item)
-        elif isinstance(value, list):
-            for item in value:
-                references(item)
-
     for name in ("player_events.jsonl", "learning_journal.md", "attempts.jsonl", "task_reflection.md",
                  "findings.md", "skill_report.json", "fix_code.py"):
         add(name)
-    references(events)
+    # Each cited file must still match its latest citation; a path cited again with new contents (a revised PRE-B,
+    # a probe changed and run again) has superseded its earlier citations.
+    for path, sha in latest_refs(events).items():
+        add(path, sha)
     for attempt in assemble(events).values():
         for run in attempt["runs"]:
             if (ctx.task_dir / run["results_jsonl"]).exists():
