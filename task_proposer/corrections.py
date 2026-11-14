@@ -6,6 +6,7 @@ from .contracts import parse_json, validate_document
 from .identity import canonical
 from .pipeline import KINDS
 from .source_conditions import source_condition_issue
+from .source_support import proposal_support_issue
 
 
 def reply_issues(request, payload, text, *, allow_examples=False, binding_mode="production"):
@@ -76,6 +77,8 @@ def reply_issues(request, payload, text, *, allow_examples=False, binding_mode="
             if row['task'] is None:continue
             issue=source_condition_issue(row['task'],structures)
             if issue:issues.append(dict(issue,slot_id=row['slot_id']))
+            support=proposal_support_issue(row['task'],snapshot['task_space'])
+            if support:issues.append(dict(support,slot_id=row['slot_id']))
             for entity in row['task']['entities']:
                 asset=assets.get(entity['asset_ref'])
                 if asset is None:continue  # Semantic binding rejection remains authoritative.

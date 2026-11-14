@@ -34,8 +34,32 @@ def verify_tree(value, root, seen=None, *, allowed_external_refs=()):
     visit(value)
 
 
+def catalog_external_refs(lock,root):
+    """Derive exact source-file capabilities only from a verified runtime catalog."""
+    from task_proposer.contracts import parse_json
+    root=Path(root).resolve();roots=[Path(p).resolve(strict=True) for p in lock['source_roots']]
+    require(roots and all(p.is_dir() and p!=Path('/') for p in roots),'invalid catalog source roots')
+    seen=set();refs=[]
+    def visit(value):
+        if isinstance(value,dict):
+            if 'path' in value and 'sha256' in value:
+                key=(value['path'],value['sha256']);path=Path(value['path']).resolve(strict=True)
+                inside=path.is_relative_to(root)
+                require(inside or any(path.is_relative_to(p) for p in roots),'catalog dependency outside locked source roots: '+str(path))
+                if key in seen:return
+                raw=read_ref(value,root if inside else None,json_value=False);seen.add(key)
+                if not inside:refs.append(dict(path=value['path'],sha256=value['sha256']))
+                if path.suffix=='.json':visit(parse_json(raw))
+            else:
+                for child in value.values():visit(child)
+        elif isinstance(value,list):
+            for child in value:visit(child)
+    visit(lock['catalog'])
+    return refs
+
+
 def runtime_external_refs(build_ref,root):
-    """Only verified SDK files/interpreter and this native NumPy origin escape.
+    """Only pinned catalog sources, SDK files/interpreter and native NumPy escape.
 
     File contents remain hash checked on every graph walk. A different current
     NumPy installation cannot authorize a recorded reference to another one.
@@ -46,7 +70,7 @@ def runtime_external_refs(build_ref,root):
     if proof is None:return []
     from .native_worker import verify_runtime
     lock=verify_runtime(proof,root);sdk=read_ref(lock['sdk_lock'],root)
-    refs=[]
+    refs=catalog_external_refs(lock,root)
     for key,digest in sdk['files'].items():
         module,relative=key.split('/',1);base=Path(sdk['module_roots'][module]).resolve()
         path=(base/relative).resolve();require(path.is_relative_to(base),'SDK dependency escapes locked module')

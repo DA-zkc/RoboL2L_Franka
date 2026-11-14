@@ -123,3 +123,21 @@ class RecoveryAndMetaTests(unittest.TestCase):
         self.assertTrue(entered.wait(2));driver.close()
         self.assertTrue(driver.cancel.is_set())
         with self.assertRaises(RuntimeError):driver.running['training:test'].result()
+
+class ProjectionBlockerTests(unittest.TestCase):
+    def test_projection_blocker_is_not_cleared_as_recovered(self):
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from task_proposer.store import OuterStore
+        from task_generator.rsi_campaign import CampaignDriver
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);store=OuterStore(root/'s.db')
+            with store.transaction(write=True) as db:
+                db.execute('CREATE TABLE rsi_campaign_errors(job TEXT PRIMARY KEY,error TEXT)')
+                db.execute('INSERT INTO rsi_campaign_errors VALUES(?,?)',('model:rsi-01','missing support path'))
+            driver=CampaignDriver.__new__(CampaignDriver);driver.errors={'model:rsi-01':'missing support path'}
+            driver.runtime=SimpleNamespace(store=store,pipeline=SimpleNamespace(root=root),coordinator=SimpleNamespace(status=lambda b:dict(requests=[])),model_step=lambda *a,**k:dict(status='unavailable_inputs',diagnostics=[dict(reason='missing support path')]))
+            driver._recover_known_model_results()
+            self.assertIn('model:rsi-01',driver.errors)
+            with store.transaction() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM rsi_campaign_errors').fetchone()[0],1)

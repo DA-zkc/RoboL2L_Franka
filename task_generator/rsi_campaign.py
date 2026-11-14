@@ -183,7 +183,7 @@ class CampaignDriver:
                 # No API callback: reconcile only already-persisted validated
                 # responses or a state transition which committed before error.
                 state=self.runtime.model_step(batch,execute_model=False)
-                if state.get('status') in ('awaiting_provider_reconciliation','awaiting_external'):continue
+                if state.get('status') in ('awaiting_provider_reconciliation','awaiting_external','unavailable_inputs','awaiting_calibration','model_corrections_exhausted'):continue
             except Exception:continue
             with self.runtime.store.transaction(write=True) as db:
                 db.execute('DELETE FROM rsi_campaign_errors WHERE job=?',(key,))
@@ -196,6 +196,8 @@ class CampaignDriver:
             del self.running[key]
             try:
                 result=future.result()
+                if key.startswith('model:') and result.get('status') in ('unavailable_inputs','awaiting_calibration','model_corrections_exhausted'):
+                    raise ValueError(canonical(result))
                 if key.startswith('native:'):
                     self.native_wait[key]=dict(status=result.get('status'),reason=result.get('reason'),task_id=result.get('task_id'))
                     if result.get('task_id') and result.get('reason') and result.get('status') in ('awaiting_compile','awaiting_calibration','awaiting_verification'):

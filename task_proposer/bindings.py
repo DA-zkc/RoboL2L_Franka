@@ -54,6 +54,9 @@ def validate_task_bindings(task,snapshot,slot,*,mode='production'):
         require(r['structure_id'] in structures,'unknown source structure')
         s=structures[r['structure_id']]
         require(set(r['source_refs'])<=set(s['source_refs']),'unknown source reference')
+    from .source_support import proposal_support_issue
+    support=proposal_support_issue(task,snapshot['task_space'])
+    require(support is None, support['detail'] if support else '')
     if task.get('composition'):
         from runtime_plugins.tg_generated_env.composition import validate_composition
         validate_composition(task,structures,profiles,assets=assets)

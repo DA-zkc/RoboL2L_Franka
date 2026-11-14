@@ -113,3 +113,23 @@ class SourceDomainTests(unittest.TestCase):
         with self.assertRaises(ValueError):_validate('ParameterDomain',dict(valid,field='rpy_rad',unit='rad'))
         broken=dict(valid);broken.pop('open_bound_basis')
         with self.assertRaises(ValueError):_validate('ParameterDomain',broken)
+
+    def test_public_proposal_and_generator_share_support_path_contract(self):
+        from tests.generator.test_catalog_projection import synthetic_ready_control
+        from task_generator.catalog_projection import project_catalog,project_generator_inputs,record_sha256
+        from task_proposer.source_support import proposal_support_issue
+        native,annotations,task=synthetic_ready_control()
+        annotations['profiles'][task['scene']['workspace_profile']]['domain_recipe']=dict(kind='source_supported_tabletop_v1',certificate=dict(table_full_size_m=[1,1,.05],table_offset_m=[0,0,.9],max_translation_m=.05,max_rotation_deg=15))
+        for mid,asset in native['assets'].items():
+            asset['measured_source_envelope']={'collision_radius_m':.1}
+            annotations['assets'][mid]['native_sha256']=record_sha256(asset)
+        for row in annotations['profiles'].values():
+            if row['native_kind']=='asset':row['native_sha256']=record_sha256(native['assets'][row['native_ref']])
+        catalog=project_catalog(native,annotations)['catalog']
+        self.assertIsNone(proposal_support_issue(task,catalog))
+        task['scene']['relations']=[]
+        issue=proposal_support_issue(task,catalog)
+        self.assertEqual(issue['code'],'source_support_path_missing')
+        result=project_generator_inputs(task,native,annotations)
+        self.assertEqual(result['status'],'skip')
+        self.assertEqual(result['diagnostics'][0]['reason'],issue['detail'])

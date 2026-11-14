@@ -57,7 +57,7 @@ class ExternalEvidenceTests(unittest.TestCase):
         other=foreign/'bin/python';other.write_bytes(python.read_bytes())
         numpy=foreign/'lib/numpy';numpy.mkdir(parents=True);(numpy/'__init__.py').write_text('# foreign numpy\n')
         sdk=seal(self.root,dict(files={},module_roots={}))
-        lock=dict(python=str(python),python_sha256=file_ref(python)['sha256'],sdk_lock=sdk)
+        lock=dict(python=str(python),python_sha256=file_ref(python)['sha256'],sdk_lock=sdk,catalog=seal(self.root,{}),source_roots=[str(self.base)])
         runtime=seal(self.root,dict(proof_native_compile_runtime=seal(self.root,dict(test_only=True))))
         build=seal(self.root,dict(runtime_lock=runtime))
         from types import SimpleNamespace
@@ -70,7 +70,7 @@ class ExternalEvidenceTests(unittest.TestCase):
         python=native/'bin/python';python.write_bytes(b'native interpreter bytes')
         numpy=native/'lib/numpy';numpy.mkdir(parents=True);(numpy/'__init__.py').write_text('# native numpy\n')
         sdk=seal(self.root,dict(files={},module_roots={}))
-        lock=dict(python=str(python),python_sha256=file_ref(python)['sha256'],sdk_lock=sdk)
+        lock=dict(python=str(python),python_sha256=file_ref(python)['sha256'],sdk_lock=sdk,catalog=seal(self.root,{}),source_roots=[str(self.base)])
         runtime=seal(self.root,dict(proof_native_compile_runtime=seal(self.root,dict(test_only=True))))
         build=seal(self.root,dict(runtime_lock=runtime))
         from types import SimpleNamespace
@@ -79,3 +79,35 @@ class ExternalEvidenceTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+class CatalogDependencyTests(unittest.TestCase):
+    setUp=ExternalEvidenceTests.setUp
+    def lock(self,value):
+        return dict(catalog=seal(self.root,value),source_roots=[str(self.base/'sources')])
+
+    def test_pinned_nested_catalog_dependencies_only(self):
+        from task_generator.qualification import catalog_external_refs
+        sources=self.base/'sources';sources.mkdir()
+        data=sources/'model.xml';data.write_text('<model/>');ref=file_ref(data)
+        nested=seal(sources,dict(source=ref));lock=self.lock(dict(assets=[nested]))
+        refs=catalog_external_refs(lock,self.root)
+        self.assertEqual({r['path'] for r in refs},{ref['path'],nested['path']})
+        verify_tree(lock['catalog'],self.root,allowed_external_refs=refs)
+        other=sources/'unlisted.xml';other.write_text('<model/>')
+        with self.assertRaisesRegex(ValueError,'escapes'):verify_tree(file_ref(other),self.root,allowed_external_refs=refs)
+        data.write_text('<changed/>')
+        with self.assertRaisesRegex(ValueError,'hash'):catalog_external_refs(lock,self.root)
+
+    def test_nested_ref_outside_locked_roots_is_not_authorized(self):
+        from task_generator.qualification import catalog_external_refs
+        sources=self.base/'sources';sources.mkdir()
+        nested=seal(sources,dict(source=self.ref))
+        with self.assertRaisesRegex(ValueError,'source roots'):catalog_external_refs(self.lock(dict(assets=[nested])),self.root)
+
+    def test_symlink_escape_and_filesystem_root_are_rejected(self):
+        from task_generator.qualification import catalog_external_refs
+        sources=self.base/'sources';sources.mkdir();link=sources/'link.py';link.symlink_to(self.foreign)
+        lock=self.lock(dict(asset=dict(path=str(link),sha256=self.ref['sha256'])))
+        with self.assertRaisesRegex(ValueError,'source roots'):catalog_external_refs(lock,self.root)
+        lock['source_roots']=['/']
+        with self.assertRaisesRegex(ValueError,'source roots'):catalog_external_refs(lock,self.root)

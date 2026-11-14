@@ -115,6 +115,11 @@ def project_catalog(native_catalog,annotations):
             source=_bound(native,row['native_kind'],row['native_ref'],row['native_sha256'])
             if p['kind']=='workspace' and source.get('native_workspace') is not None:
                 p.setdefault('parameters',{})['native_workspace']=copy.deepcopy(source['native_workspace'])
+            recipe=row.get('domain_recipe',{})
+            if p['kind']=='workspace' and recipe.get('kind') in ('source_supported_tabletop_v1','source_supported_workspace_v1'):
+                p.setdefault('parameters',{})['source_support']={'workspace_anchor':recipe['certificate'].get('workspace_anchor','workspace.table')}
+            if row['native_kind']=='asset':
+                p.setdefault('parameters',{})['source_support']={'native_kind':source.get('native_kind'),'preassembled_evidence':bool(source.get('preassembled_evidence'))}
             require(set(p['source_refs'])<=set(source['source_refs']),'profile source differs from native binding')
             require((row['native_kind']=='asset')==(p['kind']=='physical'),'physical profile must bind actual native asset')
             for d in row['parameter_domains']:

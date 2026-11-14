@@ -50,25 +50,8 @@ def layout_domains(task,assets,certificate,source_ref):
             radius=math.sqrt(sum(max(abs(a),abs(b))**2 for a,b in zip(lo,hi)))
             require(radius>0,'nonzero finite source components required');finite_recommendations.add(name)
         radii[name]=radius
-    parent={}
-    for relation in task['scene']['relations']:
-        if relation['kind'] in ('on','inside','fixed_to'):
-            if relation['target'].startswith('workspace.'):
-                require(relation['target']==anchor,'scene relation differs from source workspace anchor')
-                if anchor=='workspace.world':
-                    require(relation['kind']=='fixed_to' and assets[entities[relation['subject']]['asset_ref']].get('native_kind')=='fixture','world workspace needs an actual fixed fixture; it is not a support surface')
-            parent[relation['subject']]=relation['target'].split('.')[0] if not relation['target'].startswith('workspace.') else relation['target']
-    for entity,definition in entities.items():
-        asset=assets[definition['asset_ref']]
-        if anchor=='workspace.table' and entity not in parent and asset.get('native_kind')=='fixture' and asset.get('preassembled_evidence'):
-            # A source-certified preassembled fixture already has a fixed world root.
-            # This supplies a workspace anchor, not a fabricated surface contact.
-            parent[entity]='workspace.table'
-    for entity in entities:
-        seen=set();current=entity
-        while current!=anchor:
-            require(current not in seen and current in parent,'source support-scene domain needs an explicit path to its workspace')
-            seen.add(current);current=parent[current]
+    from task_proposer.source_support import support_paths
+    parent=support_paths(task,assets,anchor)
     if anchor=='workspace.table':
         size=certificate['table_full_size_m'];center=certificate['table_offset_m'];top=center[2]
     else:
