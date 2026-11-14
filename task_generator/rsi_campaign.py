@@ -120,7 +120,7 @@ class CampaignDriver:
         from .scene_budget import budget_scope,budget_from_spec
         row=next(r for r in self.spec['workers'] if r['worker_id']==worker_id)
         native=BusinessNativeCallbacks(self.runtime.store,self.runtime.root,row['compile_runtime_ref'],self.spec['protocol_ref'],self.spec.get('calibrated_policy_refs',[]),catalog_ref=self.spec['catalog_ref'],task_verification=self.runtime.task_verification_options())
-        worker=GeneratorWorker(self.runtime.store,self.runtime.root,WorkerCallbacks(native.compile,native.prepare_verification,native.verify_seed,native.freeze,native.sampling_options,native.seed_initial_state),coordinator=self.runtime.coordinator)
+        worker=GeneratorWorker(self.runtime.store,self.runtime.root,WorkerCallbacks(native.compile,native.prepare_verification,native.verify_seed,native.freeze,native.sampling_options,native.seed_initial_state,initialization_status=native.initialization_status),coordinator=self.runtime.coordinator)
         # Only already-resolved immutable tasks are attached; GPU assignment is
         # derived from persistent proposal order, never from racing free slots.
         for batch in self.batches():

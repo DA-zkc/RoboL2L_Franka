@@ -157,8 +157,43 @@ class ComputeControlVersionTests(unittest.TestCase):
             self.assertEqual(Path(module.__file__),root/'task_generator/player_compute.py')
             self.assertIsNot(module.PlayerComputeBroker,native_control.PlayerComputeBroker)
 
+    def test_default_backend_dependency_comes_from_same_frozen_host_version(self):
+        import importlib
+        from unittest.mock import patch
+        from task_generator import training_host_child as host
+        from runtime_plugins.freeze_code import freeze_code
+        with tempfile.TemporaryDirectory() as folder:
+            frozen=freeze_code(Path(host.__file__).parents[1],Path(folder)/'cache');root=Path(frozen['root'])
+            with patch.object(host,'__file__',str(root/'task_generator/training_host_child.py')):
+                module=host.host_compute_module()
+                sandbox=host.host_compute_module('player_gpu_sandbox')
+            actual=importlib.import_module('.player_gpu_sandbox',module.__package__)
+            self.assertEqual(Path(actual.__file__),root/'task_generator/player_gpu_sandbox.py')
+            self.assertIs(actual,sandbox)
+
     def test_native_temporary_log_directory_is_writable_without_source_grants(self):
         from task_generator.training_host_child import player_command
         command=player_command(['codex','exec','prompt'],'/work')
         self.assertIn('permissions.robol2l_player.filesystem={":root"="read","/work"="write","/tmp"="write"}',command)
         self.assertNotIn('--add-dir',command)
+
+class ImmutableDeliveryStartTests(unittest.TestCase):
+    def test_repaired_host_reuses_first_delivery_start_receipt(self):
+        from types import SimpleNamespace
+        from task_generator import training_runner as runner
+        from task_proposer.store import OuterStore
+        from task_proposer.artifacts import seal
+        fn=getattr(runner,'existing_delivery_start',None)
+        self.assertTrue(callable(fn),'delivery start recovery is missing')
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);store=OuterStore(root/'outer.sqlite')
+            host=seal(root,{'host':'fixed'});handoff=seal(root,{'handoff':'original'})
+            model=dict(id='gpt-6-astra',reasoning_effort='high')
+            dispatch=seal(root,dict(host_lock=host,model_contract=model,thread_id='first-thread'))
+            ack=seal(root,dict(schema_version='runner_started_v1',status='started',delivery_id='d',branch_id='b',runner_id='existing-codex-'+host['sha256'][:24],started_at='first-observation',handoff_receipt=handoff,model_dispatch=dispatch))
+            with store.transaction(write=True) as db:db.execute('INSERT INTO deliveries(id,payload) VALUES(?,?)',('d',json.dumps({'runner_ack':ack})))
+            result=fn(SimpleNamespace(store=store),root,'d','b',handoff,host,model)
+            self.assertEqual(result,ack)
+            with store.transaction() as db:self.assertEqual(json.loads(db.execute('SELECT payload FROM deliveries WHERE id=?',('d',)).fetchone()[0])['runner_ack'],ack)
+            with self.assertRaisesRegex(ValueError,'model'):
+                fn(SimpleNamespace(store=store),root,'d','b',handoff,host,dict(model,reasoning_effort='low'))

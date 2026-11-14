@@ -185,9 +185,16 @@ class PlayerComputeBroker:
             _require(isinstance(sandbox,dict) and type(sandbox.get('egl_device_id')) is int and sandbox['egl_device_id'] >= 0,
                      'verified sandbox EGL device index required')
             if self._backend_command is None or 'cuda_visible_devices' in sandbox:
-                _require(isinstance(sandbox.get('cuda_visible_devices'),str) and
-                         re.fullmatch(r'GPU-[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',sandbox['cuda_visible_devices']),
+                cuda=sandbox.get('cuda_visible_devices')
+                uuid=sandbox.get('gpu_uuid') if cuda is None else cuda
+                _require(isinstance(uuid,str) and
+                         re.fullmatch(r'GPU-[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',uuid),
                          'verified sandbox GPU UUID required')
+                if cuda is None:
+                    _require(sandbox.get('device_scope')=='single_assigned_gpu' and
+                             sandbox.get('physical_gpu')==str(req['gpu']) and
+                             sandbox.get('visible_gpu_uuids')==[uuid],
+                             'verified single assigned GPU namespace required')
         contract = req.get('compute_contract')
         _require(isinstance(contract, dict), 'frozen compute contract required')
         _require(set(contract) == {'benchmark','suite','task_id','dev_seeds','unseen_seeds','seed_workers'},
@@ -245,7 +252,9 @@ class PlayerComputeBroker:
             env.pop(key,None)
         egl = req['compute_sandbox']['egl_device_id'] if req.get('compute_sandbox') is not None else req['gpu']
         cuda = (req.get('compute_sandbox') or {}).get('cuda_visible_devices',str(req['gpu']))
-        env.update(CUDA_VISIBLE_DEVICES=cuda,MUJOCO_EGL_DEVICE_ID=str(egl),
+        if cuda is None:env.pop('CUDA_VISIBLE_DEVICES',None)
+        else:env['CUDA_VISIBLE_DEVICES']=cuda
+        env.update(MUJOCO_EGL_DEVICE_ID=str(egl),
             LIBERO_CONFIG_PATH=str(self.runtime/'.libero'),TG_BUNDLE_REGISTRY=req['registry']['path'],
             MUJOCO_GL='egl',PYOPENGL_PLATFORM='egl',EGL_PLATFORM='device',TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD='1',
             PYTHONDONTWRITEBYTECODE='1',PYTHONNOUSERSITE='1',

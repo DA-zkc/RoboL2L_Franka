@@ -20,6 +20,8 @@ def validate_initial_relations(relations,assets,*,workspace_anchor='workspace.ta
     for relation in relations:
         kind=relation['kind'];subject=relation['subject'];target=relation['target']
         require(subject in entities,'initial relation subject must be a bound entity')
+        if kind=='preassembled':
+            raise UnsupportedInitialRelation('initial relation adapter unavailable: preassembled',relation)
         require(kind in ('on','inside','fixed_to'),'initial relation adapter unavailable: '+kind)
         require(target!=subject,'self initial relation')
         if target.startswith('workspace.'):

@@ -6,6 +6,7 @@ This file is executable by absolute path and uses only the standard library.
 """
 import builtins
 import hashlib
+import importlib
 import json
 import os
 from pathlib import Path
@@ -37,22 +38,27 @@ def player_transport_manifest(runtime):
     return dict(protocol='player-compute-v1',launcher=launcher)
 
 
-def host_compute_module():
-    from task_generator import player_compute as module
+def host_compute_module(name='player_compute'):
+    if name not in ('player_compute','player_gpu_sandbox'):
+        raise ValueError('unsupported host compute module')
     root=Path(__file__).resolve().parents[1]
-    if (root/'runtime-code-manifest.json').is_file():
-        from runtime_plugins.freeze_code import verify_code
-        manifest=verify_code(root)
-        path=root/'task_generator/player_compute.py'
-        ref=dict(path=str(path),sha256=manifest['files']['task_generator/player_compute.py'])
-        raw=read_locked(ref)
-        if Path(module.__file__).resolve()!=path:
-            # Control-plane repairs belong to this host version. The native
-            # runtime's original .pth/import binding remains untouched.
-            module=types.ModuleType('task_generator._host_compute_'+ref['sha256'])
-            module.__file__=str(path);module.__package__='task_generator'
-            exec(compile(raw,str(path),'exec'),module.__dict__)
-    return module
+    if not (root/'runtime-code-manifest.json').is_file():
+        return importlib.import_module('task_generator.'+name)
+    from runtime_plugins.freeze_code import verify_code
+    manifest=verify_code(root);path=root/'task_generator'/(name+'.py')
+    ref=dict(path=str(path),sha256=manifest['files']['task_generator/'+name+'.py'])
+    raw=read_locked(ref)
+    namespace='_robol2l_host_control_'+manifest['code_sha256']+'_'+hashlib.sha256(str(root).encode()).hexdigest()
+    if namespace not in sys.modules:
+        package=types.ModuleType(namespace);package.__path__=[str(root/'task_generator')]
+        package.__package__=namespace;sys.modules[namespace]=package
+    fullname=namespace+'.'+name
+    if fullname not in sys.modules:
+        module=types.ModuleType(fullname);module.__file__=str(path);module.__package__=namespace
+        sys.modules[fullname]=module
+        try:exec(compile(raw,str(path),'exec'),module.__dict__)
+        except BaseException:sys.modules.pop(fullname,None);raise
+    return sys.modules[fullname]
 
 
 def execute_host(request,environment,execution,command,options,runner):
@@ -61,12 +67,14 @@ def execute_host(request,environment,execution,command,options,runner):
     try:
         if 'compute_contract' in request:
             control=host_compute_module()
-            from task_generator.player_gpu_sandbox import prepare
+            sandbox_control=host_compute_module('player_gpu_sandbox')
             player_transport_manifest(request['runtime_root'])
-            request=dict(request,compute_sandbox=prepare(request))
+            request=dict(request,compute_sandbox=sandbox_control.prepare(request))
             broker=control.PlayerComputeBroker(request,environment,request['audit'])
             control_path=Path(control.__file__)
             execution['player_compute_control']=dict(path=str(control_path),sha256=hashlib.sha256(control_path.read_bytes()).hexdigest())
+            sandbox_path=Path(sandbox_control.__file__)
+            execution['player_compute_sandbox']=dict(path=str(sandbox_path),sha256=hashlib.sha256(sandbox_path.read_bytes()).hexdigest())
             environment.update(broker.start())
             execution['player_compute']=broker.receipt
         options['env']=environment

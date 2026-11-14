@@ -57,7 +57,7 @@ for i in range(count.value):
  value=string(devices[i],0x3233)
  rows.append(dict(egl_index=i,drm_device=value.decode() if value else None))
 print(json.dumps(dict(devices=rows,gpu0_node_visible=os.path.exists('/dev/nvidia0'),
- gpu=subprocess.check_output(['nvidia-smi','-i',os.environ['CUDA_VISIBLE_DEVICES'],'--query-gpu=uuid,pci.bus_id','--format=csv,noheader'],text=True).strip())))
+ gpu=subprocess.check_output(['nvidia-smi','-i',os.environ['TG_ASSIGNED_GPU_UUID'],'--query-gpu=uuid,pci.bus_id','--format=csv,noheader'],text=True).strip(),visible_gpu_uuids=subprocess.check_output(['nvidia-smi','--query-gpu=uuid','--format=csv,noheader'],text=True).strip().splitlines())))
 '''
 
 
@@ -119,14 +119,17 @@ def prepare(request):
     for path in ordered:
         validate_read_path(path)
         if not any(Path(path).is_relative_to(Path(p)) for p in reads):reads.append(path)
-    sandbox=dict(executor=executor,read_paths=reads,devices=devices,cuda_visible_devices=uuid,physical_gpu=gpu,pci_bus_id=pci)
+    sandbox=dict(executor=executor,read_paths=reads,devices=devices,cuda_visible_devices=None,gpu_uuid=uuid,physical_gpu=gpu,pci_bus_id=pci,device_scope='single_assigned_gpu')
+    probe_env=dict(os.environ,TG_ASSIGNED_GPU_UUID=uuid);probe_env.pop('CUDA_VISIBLE_DEVICES',None)
     result=subprocess.run([*_base(sandbox),'--','/usr/bin/python3','-S','-c',_EGL_PROBE],
                           stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=30,
-                          env=dict(os.environ,CUDA_VISIBLE_DEVICES=uuid))
+                          env=probe_env)
     if result.returncode:raise ValueError('GPU namespace probe failed: '+result.stderr[-1500:])
     observed=json.loads(result.stdout)
     matches=[d['egl_index'] for d in observed['devices'] if d['drm_device']==cards[0]]
-    if len(matches)!=1 or observed['gpu0_node_visible'] or not observed['gpu'].startswith(uuid+','):
+    if (len(matches)!=1 or observed['gpu0_node_visible'] or not observed['gpu'].startswith(uuid+',') or
+            observed['visible_gpu_uuids']!=[uuid]):
         raise ValueError('GPU namespace identity mismatch')
+    sandbox['visible_gpu_uuids']=observed['visible_gpu_uuids']
     sandbox['egl_device_id']=matches[0]
     return sandbox

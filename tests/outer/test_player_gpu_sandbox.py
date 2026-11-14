@@ -42,7 +42,7 @@ class PlayerGpuSandboxTests(unittest.TestCase):
         fake.CDLL=lambda name:lib
         fake.CFUNCTYPE=lambda *args:lambda fn:fn
         output=io.StringIO()
-        with patch.dict('os.environ',CUDA_VISIBLE_DEVICES='GPU-test'),patch.dict('sys.modules',ctypes=fake),patch('subprocess.check_output',return_value='GPU-test, bus'),patch('os.path.exists',return_value=False),patch('sys.stdout',output):
+        with patch.dict('os.environ',CUDA_VISIBLE_DEVICES='GPU-test',TG_ASSIGNED_GPU_UUID='GPU-test'),patch.dict('sys.modules',ctypes=fake),patch('subprocess.check_output',return_value='GPU-test, bus'),patch('os.path.exists',return_value=False),patch('sys.stdout',output):
             exec(_EGL_PROBE,{})
         self.assertEqual(json.loads(output.getvalue())['devices'],[dict(egl_index=0,drm_device='/dev/dri/card2')])
 

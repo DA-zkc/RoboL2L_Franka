@@ -21,6 +21,12 @@ class InitialRelationsTests(unittest.TestCase):
         with self.assertRaises(ValueError) as invalid:validate_initial_relations([dict(kind='inside',subject='a',target='missing')],assets)
         self.assertNotIsInstance(invalid.exception,error_type)
 
+    def test_known_preassembled_relation_needs_a_generator_revision(self):
+        from runtime_plugins.tg_generated_env.initialization import UnsupportedInitialRelation
+        relation=dict(kind='preassembled',subject='a',target='b')
+        assets=[dict(entity=e,native_parts={},native_kind='fixture') for e in ('a','b')]
+        with self.assertRaises(UnsupportedInitialRelation):validate_initial_relations([relation],assets)
+
     def test_unknown_target_and_unsupported_physical_attachment_are_explicit(self):
         assets=[dict(entity='a',native_parts={})]
         for relation in (dict(kind='inside',subject='a',target='missing'),dict(kind='fixed_to',subject='a',target='workspace.table')):

@@ -432,6 +432,26 @@ def player_compute_contract(state, runtime):
                 dev_seeds=dev,unseen_seeds=unseen,seed_workers=workers)
 
 
+def existing_delivery_start(queue,root,delivery_id,branch,handoff_receipt,host_lock,model_contract):
+    store=vars(queue).get('store') if queue is not None else None
+    if store is None:return None
+    with store.transaction() as db:
+        row=db.execute('SELECT payload FROM deliveries WHERE id=?',(delivery_id,)).fetchone()
+    if row is None:return None
+    ref=json.loads(row['payload']).get('runner_ack')
+    if ref is None:return None
+    ack=read_ref(ref,root)
+    require(ack.get('schema_version')=='runner_started_v1' and ack.get('status')=='started' and
+            ack.get('delivery_id')==delivery_id and ack.get('branch_id')==branch and
+            ack.get('handoff_receipt')==handoff_receipt and
+            ack.get('runner_id')=='existing-codex-'+host_lock['sha256'][:24],
+            'existing delivery start identity changed')
+    dispatch=read_ref(ack['model_dispatch'],root)
+    require(dispatch['host_lock']==host_lock and dispatch['model_contract']==model_contract,
+            'existing delivery start host/model changed')
+    return ref
+
+
 def host_audit_root(store_root,host):
     root=Path(store_root)/'original-host-sessions'
     ref=vars(host).get('child_ref')
@@ -460,6 +480,11 @@ class OriginalMainRunner:
         branch = self.delivery.document['branch_id']
         audit_root = host_audit_root(self.store.root,self.host)
         def started(dispatch_ref):
+            # Delivery has one immutable first-start acknowledgement. A repair
+            # records its own dispatch but never replaces that original receipt.
+            if existing_delivery_start(self.queue,root,handoff['delivery_id'],branch,
+                    handoff['receipt'],self.host.host_lock,runtime['model_contract']) is not None:
+                return
             actual = read_ref(dispatch_ref, root)
             ack = seal(root, dict(schema_version='runner_started_v1', status='started',
                 delivery_id=handoff['delivery_id'], branch_id=branch,
@@ -468,7 +493,7 @@ class OriginalMainRunner:
                 model_dispatch=dispatch_ref))
             # The one delivery is acknowledged at its first actual model event.
             # Later AC/guided events remain in their own session receipts.
-            ack_path = audit_root / branch / 'delivery-started.json'
+            ack_path = self.store.root / 'original-host-sessions' / branch / 'delivery-started.json'
             if ack_path.exists():
                 previous = read_ref(file_ref(ack_path)); read_ref(previous, root)
                 ack = previous

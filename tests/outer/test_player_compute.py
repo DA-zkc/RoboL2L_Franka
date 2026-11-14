@@ -196,6 +196,19 @@ class PlayerComputeTests(unittest.TestCase):
                 with self.subTest(value=value),self.assertRaisesRegex(ValueError,'step limit'):
                     broker.submit('b'*32,argv)
 
+    def test_device_scoped_egl_backend_removes_inherited_cuda_filter(self):
+        uuid='GPU-911c8766-af3a-a2bd-1c0a-cfb078e61661'
+        self.request['compute_sandbox']=dict(cuda_visible_devices=None,egl_device_id=0,
+            gpu_uuid=uuid,physical_gpu='2',device_scope='single_assigned_gpu',visible_gpu_uuids=[uuid])
+        self.env['CUDA_VISIBLE_DEVICES']='wrong-inherited-filter'
+        broker=self.broker()
+        broker._bindings()
+        env=broker._backend_environment('test')
+        self.assertNotIn('CUDA_VISIBLE_DEVICES',env)
+        self.assertEqual(env['MUJOCO_EGL_DEVICE_ID'],'0')
+        self.request['compute_sandbox']['visible_gpu_uuids'].append('another-gpu')
+        with self.assertRaisesRegex(ValueError,'single assigned'):self.broker()._bindings()
+
     def test_admission_registry_and_live_reservation_are_mandatory(self):
         for key,value in [('gpu','0'),('resource_admission',None),('compute_contract',None)]:
             prior=self.request[key];self.request[key]=value
