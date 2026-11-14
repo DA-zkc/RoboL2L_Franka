@@ -127,7 +127,11 @@ def parse_pre_b(text: str, program_source: str) -> dict:
         label = risk["checkpoint"]
         if label is not None:
             if not isinstance(label, str) or not _LABEL.match(label):
-                problems.append(f"{where} ({rid}): checkpoint must be null or a label matching {_LABEL.pattern}")
+                slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", label).strip("_")[:40] if isinstance(label, str) else ""
+                example = f", for example '{slug}'" if slug else ""
+                problems.append(f"{where} ({rid}): checkpoint must be null or one label of letters, digits, '_', '.' or '-' "
+                                f"(no spaces, at most 40 characters){example}; the program prints "
+                                f"'CHECKPOINT <that label> ...' with the same label")
             elif "CHECKPOINT" not in program_source or label not in program_source:
                 problems.append(f"{where} ({rid}): checkpoint '{label}' does not appear in the program "
                                 f"(print a line 'CHECKPOINT {label} ...')")

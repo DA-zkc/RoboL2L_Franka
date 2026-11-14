@@ -29,7 +29,7 @@
   "player/batch_contract.py": "545d0d637731fb8841559c33d9622d990fbde4f9f5bef9c29a749b4c4a770211",
   "player/journal.py": "5fe56f5baa60343ffe4b468ee02f3d8904a0c0e399ae4d9465c6550c0e2a5bc1",
   "player/check.py": "f73dab94aaf0eca83eac7ca607bb2b76a0b6ff22cf2ca2dd335bcd7b83b92462",
-  "player/records.py": "9729c8a8fe18322d9cbab0447d709c23d77098a976f898edda9ea4a4c8779ce2",
+  "player/records.py": "22bc828ea83518a5d38506a209f87b136ab863782d8a1ccf0520a3e27da0c3fd",
   "player/skill_library.py": "2d970da1990cf749d5774d99b3a348f9b69691da5b5c96a59a9506607e2353d4",
   "player/__init__.py": "f3866082c7826cd09b098e24eed17d6d74d14958cd20ee31b9af509ba116b487",
   "player/context.py": "3cd92a81e7dfda595b588920b2ba8611b98c598002bb95aae3a7f7b79da7d99f",

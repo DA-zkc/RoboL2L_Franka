@@ -106,6 +106,17 @@ class RecordParsing(unittest.TestCase):
                 records.parse_pre_b(pre_b_text(risks), source)
             self.assertIn(message, " | ".join(ctx.exception.problems))
 
+    def test_a_checkpoint_label_with_a_space_is_refused_with_a_usable_example(self):
+        with self.assertRaises(records.RecordError) as ctx:
+            records.parse_pre_b(pre_b_text(risks_json(checkpoint="execution statuses")),
+                                "print('CHECKPOINT execution statuses ok')")
+        message = " | ".join(ctx.exception.problems)
+        self.assertIn("no spaces", message)
+        self.assertIn("for example 'execution_statuses'", message)
+        # the suggested label is accepted once the program prints it too
+        records.parse_pre_b(pre_b_text(risks_json(checkpoint="execution_statuses")),
+                            "print('CHECKPOINT execution_statuses ok')")
+
     def test_pre_b_accepts_motion_cost_with_ticks_and_fallback(self):
         risk = risks_json(cost="motion", ticks=60, fallback="skip the re-detect and use the first estimate")
         parsed = records.parse_pre_b(pre_b_text(risk), "print('CHECKPOINT gap 1')")
