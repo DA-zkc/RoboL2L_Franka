@@ -138,9 +138,14 @@ class BusinessNativeCallbacks:
         self.request_calibration=request_calibration;self.task_binding=task_binding;self.task_verification=task_verification or {}
         self.bootstrap=seal(self.root/'business-policies',{})
 
+    def initialization_status(self,job):
+        from .initial_state_diversity import sampling_variation
+        return sampling_variation(job['config'])
+
     def compile(self,config,workdir,heartbeat):
         from .config import resolve_bindings
-        from .worker import AwaitingNative
+        from .worker import NativeSkip
+        from runtime_plugins.tg_generated_env.initialization import UnsupportedInitialRelation
         binding=self.task_binding(config['definition']['task_id']) if getattr(self,'task_binding',None) else None
         runtime_ref=self.compile_runtime
         if binding:
@@ -148,7 +153,13 @@ class BusinessNativeCallbacks:
             require(base['code_manifest']==promoted['code_manifest'] and base['runtime_root']==promoted['runtime_root'],'calibration changed native runtime implementation')
             runtime_ref=seal(self.root/'business-worker-runtimes',dict(promoted,gpu=base['gpu'],egl_device_id=base['egl_device_id']))
         catalog=read_ref(read_ref(runtime_ref,self.root)['catalog'],self.root)
-        resolve_bindings(config,catalog,mode='production')
+        try:resolve_bindings(config,catalog,mode='production')
+        except UnsupportedInitialRelation as error:
+            evidence=seal(self.root/'worker-errors',dict(schema_version='generator_initial_relation_rejection_v1',
+                status='needs_generator_revision',task_id=config['definition']['task_id'],
+                config_ref=seal(self.root/'worker-inputs',config),runtime_ref=runtime_ref,
+                reason='unsupported_initial_relation',relation=error.relation,detail=str(error)))
+            return NativeSkip('unsupported_initial_relation_requires_generator_revision',evidence)
         if runtime_ref==self.compile_runtime:return self.native_compile(config,workdir,heartbeat)
         from .native_worker import NativeCompileCallback
         return NativeCompileCallback(runtime_ref,self.root)(config,workdir,heartbeat)
@@ -288,7 +299,7 @@ class BusinessRuntime:
         from .worker import GeneratorWorker,WorkerCallbacks
         rows={row['worker_id']:row for row in self.spec['workers']};require(1<=len(rows)<=3 and worker_id in rows,'one of at most three declared business workers required')
         row=rows[worker_id];native=BusinessNativeCallbacks(self.store,self.root,row['compile_runtime_ref'],self.spec['protocol_ref'],self.calibrated_policy_refs,catalog_ref=self.catalog_ref,task_verification=self.task_verification_options())
-        worker=GeneratorWorker(self.store,self.root,WorkerCallbacks(native.compile,native.prepare_verification,native.verify_seed,native.freeze,native.sampling_options,native.seed_initial_state),coordinator=self.coordinator)
+        worker=GeneratorWorker(self.store,self.root,WorkerCallbacks(native.compile,native.prepare_verification,native.verify_seed,native.freeze,native.sampling_options,native.seed_initial_state,initialization_status=native.initialization_status),coordinator=self.coordinator)
         runner=read_ref(self.spec['runner_config_ref'],self.root)
         from .native_worker import verify_runtime
         runtime=verify_runtime(row['compile_runtime_ref'],self.root)

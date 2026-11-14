@@ -54,6 +54,7 @@ class WorkerCallbacks:
     freeze: object
     sampling_options: object = None
     seed_initial_state: object = None
+    initialization_status: object = None
 
 
 class GeneratorWorker:
@@ -208,7 +209,10 @@ class GeneratorWorker:
         with self.store.transaction() as db:
             eligible=[r[0] for r in db.execute("SELECT task_id FROM worker_jobs WHERE json_extract(payload,'$.status') NOT IN ('ready','skipped','pending_delivery','awaiting_calibration') ORDER BY task_id")]
         eligible=[tid for tid in eligible if tid not in set(excluded_task_ids)]
-        lease=self.store.take_worker(worker_id,lease_seconds=self.lease_seconds,eligible_task_ids=eligible)
+        try:lease=self.store.take_worker(worker_id,lease_seconds=self.lease_seconds,eligible_task_ids=eligible)
+        except ValueError as error:
+            if str(error)!='worker already holds an active lease':raise
+            return dict(status='awaiting_worker_lease',task_ids=blocked,reason=str(error))
         if lease is None:return dict(status='awaiting_worker_lease',task_ids=blocked) if blocked else dict(status='idle')
         renewal_lock=threading.RLock();renewal_errors=[];stop_renewal=threading.Event()
         def heartbeat():
@@ -228,6 +232,14 @@ class GeneratorWorker:
         tid=lease['task_id']
         try:
             job=self._job(tid);heartbeat()
+            check=self.callbacks.initialization_status
+            if callable(check):
+                variation=check(job)
+                require(isinstance(variation,dict) and variation.get('status') in ('variable','needs_generator_revision'),
+                        'explicit initialization sampling status required')
+                if variation['status']=='needs_generator_revision':
+                    evidence=seal(self.root/'worker-errors',dict(variation,task_id=tid,config_ref=job['config_ref']))
+                    return self._defer(NativeSkip('degenerate_initialization_requires_generator_revision',evidence),lease,'generating')
             if job['build_manifest'] is None:
                 workdir=self.root/'native-work'/hashlib.sha256(str(self.store.path.resolve()).encode()).hexdigest()/hashlib.sha256(tid.encode()).hexdigest()
                 if job.get('calibration_binding'):workdir=workdir/job['calibration_binding']['sha256']

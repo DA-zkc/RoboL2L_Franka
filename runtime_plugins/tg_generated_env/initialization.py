@@ -7,6 +7,13 @@ import copy
 from task_proposer.contracts import require, _dag
 
 
+class UnsupportedInitialRelation(ValueError):
+    """A known physical relation needs a generator revision, not a native retry."""
+    def __init__(self,message,relation):
+        super().__init__(message)
+        self.relation=copy.deepcopy(relation)
+
+
 def validate_initial_relations(relations,assets,*,workspace_anchor='workspace.table'):
     from .parts import target_state_name
     entities={a['entity']:a for a in assets};edges=[]
@@ -21,8 +28,8 @@ def validate_initial_relations(relations,assets,*,workspace_anchor='workspace.ta
             require(target.split('.')[0] in entities,'initial relation target missing')
             target_state_name(target,assets)
             edges.append((subject,target.split('.')[0]))
-        if kind=='fixed_to':
-            require(target==workspace_anchor and entities[subject].get('native_kind')=='fixture','fixed_to requires an actual fixed source fixture; dynamic attachment adapter unavailable')
+        if kind=='fixed_to' and not (target==workspace_anchor and entities[subject].get('native_kind')=='fixture'):
+            raise UnsupportedInitialRelation('fixed_to requires an actual fixed source fixture; dynamic attachment adapter unavailable',relation)
     _dag(list(entities),edges)
     return copy.deepcopy(relations)
 

@@ -55,6 +55,102 @@ class GeneratorWorkerTests(unittest.TestCase):
         callbacks=WorkerCallbacks(compile,prepare,verify,freeze)
         return GeneratorWorker(self.store,self.root,callbacks)
 
+    def test_production_constant_initialization_skips_before_compile_with_bound_config_evidence(self):
+        from dataclasses import replace
+        from task_proposer.artifacts import seal,read_ref
+        from task_generator.business_runtime import BusinessNativeCallbacks
+        for row in self.config['initialization_parameters']:
+            row.update(position_radius_m=0,rotation_radius_rad=0)
+            for joint in row['joints']:
+                joint['range_rad_or_m']=[joint['range_rad_or_m'][0]]*2
+                joint['distribution']='constant'
+        result=seal(self.root,dict(schema_version='generator_result_v1',example_only=False,task_id=self.tid,status='resolved',config=self.config,diagnostics=[]))
+        native=BusinessNativeCallbacks.__new__(BusinessNativeCallbacks)
+        worker=self.service();worker.attach_result(result,self.runner)
+        original=worker._job(self.tid)['config_ref'];before=Path(original['path']).read_bytes()
+        worker.callbacks=replace(worker.callbacks,initialization_status=native.initialization_status,
+            compile=lambda *args:self.fail('constant distribution must be rejected before native compile'))
+        outcome=worker.run_once('worker')
+        self.assertEqual(outcome,dict(status='skipped',task_id=self.tid,reason='degenerate_initialization_requires_generator_revision'))
+        evidence=read_ref(worker._job(self.tid)['failure_evidence'],self.root)
+        self.assertEqual(evidence['config_ref'],original)
+        self.assertEqual(evidence['reason'],'all_task_entity_initialization_distributions_constant')
+        self.assertEqual(Path(original['path']).read_bytes(),before)
+        self.assertEqual(self.store.snapshot()['active_worker_count'],0)
+
+    def test_production_initialization_gate_precedes_cached_build_revalidation(self):
+        import json
+        from dataclasses import replace
+        from unittest.mock import patch
+        from task_proposer.artifacts import seal
+        from task_generator.business_runtime import BusinessNativeCallbacks
+        for row in self.config['initialization_parameters']:
+            row.update(position_radius_m=0,rotation_radius_rad=0)
+        result=seal(self.root,dict(schema_version='generator_result_v1',example_only=False,task_id=self.tid,status='resolved',config=self.config,diagnostics=[]))
+        worker=self.service();worker.attach_result(result,self.runner)
+        # A previously checkpointed build must not force degenerate input into
+        # runtime revalidation or the global verifier before the pure gate.
+        with self.store.transaction(write=True) as db:
+            payload=json.loads(db.execute('SELECT payload FROM worker_jobs WHERE task_id=?',(self.tid,)).fetchone()[0])
+            payload.update(status='awaiting_verification',build_manifest=self.k['build_manifest'])
+            db.execute('UPDATE worker_jobs SET payload=? WHERE task_id=?',(json.dumps(payload),self.tid))
+        native=BusinessNativeCallbacks.__new__(BusinessNativeCallbacks)
+        worker.callbacks=replace(worker.callbacks,initialization_status=native.initialization_status)
+        with patch('task_generator.worker.verify_build_tree',side_effect=AssertionError('cached native revalidation must not run')):
+            self.assertEqual(worker.run_once('worker')['status'],'skipped')
+
+    def test_business_worker_once_wires_the_production_initialization_gate(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from task_proposer.artifacts import seal
+        from task_generator.business_runtime import BusinessRuntime,BusinessNativeCallbacks
+        for row in self.config['initialization_parameters']:
+            row.update(position_radius_m=0,rotation_radius_rad=0)
+        result=seal(self.root,dict(schema_version='generator_result_v1',example_only=False,task_id=self.tid,status='resolved',config=self.config,diagnostics=[]))
+        runtime=BusinessRuntime.__new__(BusinessRuntime)
+        runtime.root=self.root;runtime.store=self.store;runtime.calibrated_policy_refs=[]
+        runtime.catalog_ref=seal(self.root,{})
+        runtime.spec=dict(workers=[dict(worker_id='worker',compile_runtime_ref=seal(self.root,{}))],
+            protocol_ref=seal(self.root,{}),runner_config_ref=seal(self.root,self.runner))
+        runtime.coordinator=SimpleNamespace(status=lambda batch:dict(resolved_tasks=[dict(status='awaiting_compile',result=result)]))
+        native=BusinessNativeCallbacks.__new__(BusinessNativeCallbacks)
+        with patch('task_generator.business_runtime.BusinessNativeCallbacks',return_value=native),patch('task_generator.native_worker.verify_runtime',return_value=dict(runtime_root=self.runner['aspire_root'])):
+            self.assertEqual(runtime.worker_once('batch','worker')['status'],'skipped')
+        self.assertEqual(self.store.snapshot()['active_worker_count'],0)
+
+    def test_production_variable_initialization_reaches_existing_compile(self):
+        from dataclasses import replace
+        from task_generator.business_runtime import BusinessNativeCallbacks
+        native=BusinessNativeCallbacks.__new__(BusinessNativeCallbacks)
+        worker=self.service();worker.attach_result(self.result,self.runner)
+        worker.callbacks=replace(worker.callbacks,initialization_status=native.initialization_status)
+        self.assertEqual(worker.run_once('worker')['status'],'awaiting_verification')
+        self.assertEqual(self.calls,['compile'])
+
+    def test_same_worker_active_lease_is_temporary_and_never_released(self):
+        worker=self.service();worker.attach_result(self.result,self.runner)
+        lease=self.store.take_worker('worker',eligible_task_ids=[self.tid])
+        self.assertEqual(worker.run_once('worker')['status'],'awaiting_worker_lease')
+        row=next(t for t in self.store.snapshot()['tasks'] if t['task_id']==self.tid)
+        self.assertEqual(row['lease_token'],lease['token']);self.assertEqual(row['lease_until'],lease['expires_at'])
+        self.assertEqual(self.calls,[])
+
+    def test_other_lease_acquisition_errors_still_propagate(self):
+        from unittest.mock import patch
+        worker=self.service();worker.attach_result(self.result,self.runner)
+        for message in ('worker already holds an active lease: different failure','store provenance changed'):
+            with patch.object(self.store,'take_worker',side_effect=ValueError(message)):
+                with self.assertRaisesRegex(ValueError,message):worker.run_once('worker')
+
+    def test_lease_conflict_text_from_a_native_callback_is_not_swallowed(self):
+        from dataclasses import replace
+        worker=self.service();worker.attach_result(self.result,self.runner)
+        def compile(*args):raise ValueError('worker already holds an active lease')
+        worker.callbacks=replace(worker.callbacks,compile=compile)
+        with self.assertRaisesRegex(ValueError,'worker already holds an active lease'):worker.run_once('worker')
+        self.assertEqual(self.store.snapshot()['active_worker_count'],0)
+        self.assertEqual(worker._job(self.tid)['status'],'awaiting_compile')
+
     def test_independent_stores_isolate_same_task_work_and_resume_stably(self):
         import sqlite3
         from dataclasses import replace

@@ -112,6 +112,31 @@ class BusinessCalibrationDispatchTests(unittest.TestCase):
             result=native.compile(config,root/'out',lambda:None)
             self.assertEqual(result['compiled_task'],config['definition']['task_id'])
 
+    def test_unsupported_fixed_source_attachment_skips_only_that_task(self):
+        from task_generator.business_runtime import BusinessNativeCallbacks
+        from task_generator.worker import NativeSkip
+        from tests.generator.test_config import fixture
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve();native=BusinessNativeCallbacks.__new__(BusinessNativeCallbacks)
+            config,catalog=fixture('F01')
+            config['definition']['scene']['relations'][0]['kind']='fixed_to'
+            config_ref=seal(root/'worker-inputs',config)
+            native.root=root;native.compile_runtime=seal(root,dict(catalog=seal(root,catalog)))
+            native.native_compile=lambda *args:self.fail('unsupported attachment must not reach native compile')
+            result=native.compile(config,root/'out',lambda:None)
+            self.assertIsInstance(result,NativeSkip)
+            self.assertEqual(result.reason,'unsupported_initial_relation_requires_generator_revision')
+            evidence=read_ref(result.evidence,root)
+            self.assertEqual(evidence['config_ref'],config_ref)
+            self.assertEqual(evidence['relation']['kind'],'fixed_to')
+            # A malformed binding remains an error, even after a legitimate skip.
+            bad=copy.deepcopy(catalog);next(iter(bad['assets'].values()))['asset_ref']='different-source'
+            native.compile_runtime=seal(root,dict(catalog=seal(root,bad)))
+            with self.assertRaisesRegex(ValueError,'provenance'):native.compile(config,root/'other',lambda:None)
+            catalog_ref=read_ref(native.compile_runtime)['catalog']
+            Path(catalog_ref['path']).write_text('{}')
+            with self.assertRaisesRegex(ValueError,'hash'):native.compile(config,root/'tampered',lambda:None)
+
     def test_semantically_invalid_candidate_is_not_sent_to_calibration(self):
         from unittest.mock import Mock
         from task_generator.business_runtime import BusinessNativeCallbacks
