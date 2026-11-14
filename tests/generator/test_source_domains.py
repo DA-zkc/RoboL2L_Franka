@@ -71,6 +71,10 @@ class SourceDomainTests(unittest.TestCase):
             if row['native_kind']=='asset':row['native_sha256']=record_sha256(native['assets'][row['native_ref']])
         result=project_generator_inputs(task,native,annotations)
         self.assertEqual(result['status'],'projected',result['diagnostics'])
+        from task_generator.catalog_projection import project_catalog
+        catalog=project_catalog(native,annotations)['catalog']
+        for wrapper in result['generator_inputs']['profiles']:
+            self.assertIn(wrapper['profile'],catalog['profiles'])
 
     def test_domains_follow_geometry_and_scene_count_not_reference_pose(self):
         from task_generator.source_domains import layout_domains

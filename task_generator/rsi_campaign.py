@@ -174,7 +174,11 @@ class CampaignDriver:
             if state['requests']:
                 request=state['requests'][0]
                 path=self.runtime.pipeline.root/(request['request_id']+'.response.json')
-                if not path.is_file():continue
+                if not path.is_file() and not path.with_name(request['request_id']+'.failure.json').is_file():
+                    from task_proposer.api_driver import execute_request
+                    try:
+                        execute_request(path.with_name(request['request_id']+'.request.json'),cached_only=True)
+                    except (OSError,ValueError):continue
             try:
                 # No API callback: reconcile only already-persisted validated
                 # responses or a state transition which committed before error.

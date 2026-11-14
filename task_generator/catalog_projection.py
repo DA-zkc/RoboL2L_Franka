@@ -237,7 +237,8 @@ def _approved(task,structure,assets,*,structures=None,profiles=None):
     require(Counter(expected)==Counter(actual.values()),'changed complete source goal graph')
     require(Counter((actual[a],actual[b]) for a,b in task['goal']['order_edges'])==Counter((a,b) for u,v in goal['order_edges'] for a,b in itertools.product(expanded[u],expanded[v])),'changed source goal order')
     require(task['goal']['mode']==goal['mode'] and task['goal']['checker_profile']==goal['checker_profile'] and set(task['goal']['process_constraints'])==set(goal['process_constraints']),'changed source goal completion/process')
-    require(set(task['initialization']['required_initial_conditions'])==set(structure['initial_conditions']),'changed source initial conditions')
+    from task_proposer.source_conditions import require_source_conditions
+    require_source_conditions(task,structure)
     for c in task['goal']['conditions']:
         for ep in (c['subject'],c['target']):
             if ep is None or ep.startswith('workspace.'):continue
@@ -278,6 +279,7 @@ def project_generator_inputs(approved_task,native_catalog,annotations,*,mode='pr
             require(asset['status']=='buildable','native asset or physical profiles unavailable')
         for reference in task['references']:
             require(_available(native_catalog['structures'][reference['structure_id']]),'source structure disabled')
+        public_profiles={row['id']:row for row in p['catalog']['profiles']}
         wrappers={}
         for ref in sorted(required):
             row=annotations['profiles'][ref];source=_bound(native_catalog,row['native_kind'],row['native_ref'],row['native_sha256'])
@@ -291,7 +293,7 @@ def project_generator_inputs(approved_task,native_catalog,annotations,*,mode='pr
                     concrete={k:copy.deepcopy(v) for k,v in d.items() if k not in ('role','asset_ref')};concrete['entity']=entity
                     if 'joint_ref' in concrete:concrete['joint_ref']=_concrete(concrete['joint_ref'],entity)
                     domains.append(concrete)
-            wrappers[ref]=dict(profile=copy.deepcopy(row['profile']),parameter_domains=domains,locked_constraints=copy.deepcopy(row['locked_constraints']))
+            wrappers[ref]=dict(profile=copy.deepcopy(public_profiles[ref]),parameter_domains=domains,locked_constraints=copy.deepcopy(row['locked_constraints']))
             if row['profile']['kind']=='workspace' and source.get('native_workspace') is not None:
                 wrappers[ref]['profile'].setdefault('parameters',{})['native_workspace']=copy.deepcopy(source['native_workspace'])
         for ref,wrapper in wrappers.items():

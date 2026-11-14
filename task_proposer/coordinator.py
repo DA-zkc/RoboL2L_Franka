@@ -139,6 +139,32 @@ class OuterCoordinator:
                     db.execute('UPDATE coordinator_slots SET task_id=? WHERE batch_id=? AND slot_id=?',(task['task_id'],batch_id,row['slot_id']))
                 else:db.execute("UPDATE tasks SET state='skipped',reason='review_rejected_or_unsupported',updated_seq=? WHERE task_id=?",(seq,slot['provisional_id']))
 
+    def _request_completed(self,request_id):
+        return any((self.pipeline.root/(request_id+suffix)).exists() for suffix in ('.response.json','.failure.json'))
+
+    def _consume_model_failure(self,batch_id,state,request):
+        path=self.pipeline.root/(request['request_id']+'.failure.json')
+        failed=parse_json(path.read_bytes())
+        require(failed['request_id']==request['request_id'] and failed['status']=='model_corrections_exhausted','invalid model failure')
+        for ref in failed['attempts']:read_ref(ref,self.pipeline.root)
+        _,payload=self.pipeline._request(request['request_id'])
+        target=payload['generator_inputs']['approved_task']['task_id'] if request['stage']=='resolve' else None
+        with self.store.transaction(write=True) as db:
+            rows=list(db.execute("SELECT task_id,state,lease_token FROM tasks WHERE batch_id=? AND state='awaiting_model'",(batch_id,)))
+            for row in rows:
+                if target is not None and row['task_id']!=target:continue
+                require(row['lease_token'] is None,'model failure cannot release a leased task')
+                seq=self.store._event(db,'coordinator.model_corrections_exhausted',dict(task_id=row['task_id'],request_id=request['request_id']))
+                db.execute("UPDATE tasks SET state='skipped',reason='model_corrections_exhausted',updated_seq=? WHERE task_id=?",(seq,row['task_id']))
+        if target is not None and target not in {r['task_id'] for r in state['resolved_tasks']}:
+            state['resolved_tasks'].append(dict(task_id=target,status='skipped',reason_codes=['model_corrections_exhausted']))
+        remaining=[t for t in state['approved_tasks'] if t['task_id'] not in {r['task_id'] for r in state['resolved_tasks']}]
+        state.update(status='awaiting_generator_inputs' if target is not None and remaining else 'skipped',requests=[])
+        state.setdefault('model_failures',[])
+        if request['request_id'] not in state['model_failures']:state['model_failures'].append(request['request_id'])
+        self._save(batch_id,state)
+        return state
+
     def advance(self,batch_id,*,execute_request=None,generator_inputs=None,operation_lease_seconds=300):
         """Claim briefly; execute external API/input callbacks without any flock.
 
@@ -151,7 +177,7 @@ class OuterCoordinator:
             request=state['requests'][0] if state['requests'] else None
             remaining=[t for t in state['approved_tasks'] if t['task_id'] not in {r['task_id'] for r in state['resolved_tasks']}]
             response_path=self.pipeline.root/(request['request_id']+'.response.json') if request else None
-            needs_api=request is not None and not response_path.exists()
+            needs_api=request is not None and not self._request_completed(request['request_id'])
             needs_inputs=request is None and bool(remaining) and generator_inputs is not None
             if request is None and not remaining:return state
             context_key='request:'+request['request_id'] if request else 'inputs:'+state['review_request_id']+':'+remaining[0]['task_id']
@@ -159,14 +185,18 @@ class OuterCoordinator:
                 old=db.execute('SELECT * FROM coordinator_operations WHERE batch_id=?',(batch_id,)).fetchone()
                 if old and old['context_key']!=context_key:
                     prior=old['context_key'] or ''
-                    completed=prior.startswith('inputs:') or prior.startswith('request:') and (self.pipeline.root/(prior.removeprefix('request:')+'.response.json')).exists()
+                    completed=prior.startswith('inputs:') or prior.startswith('request:') and self._request_completed(prior.removeprefix('request:'))
                     if not completed:return dict(state,status='awaiting_provider_reconciliation')
                     db.execute('DELETE FROM coordinator_operations WHERE batch_id=?',(batch_id,));old=None
                 if old:
                     if old['outcome']=='running' and old['expires_at']>self.store.clock():
                         return dict(state,status='awaiting_external')
-                    if request is not None and not response_path.exists():
-                        return dict(state,status='awaiting_provider_reconciliation')
+                    if request is not None and not self._request_completed(request['request_id']):
+                        cached=self.pipeline.root/'provider-audit'/hashlib.sha256(request['request_id'].encode()).hexdigest()/'result.json'
+                        # Only an explicit execution callback may resume known replies.
+                        # The driver's audit guard still blocks unknown corrections.
+                        if execute_request is None or not cached.is_file():
+                            return dict(state,status='awaiting_provider_reconciliation')
                 if needs_api and execute_request is None:return state
                 if request is None and not needs_inputs:return state
                 token=uuid.uuid4().hex
@@ -183,7 +213,7 @@ class OuterCoordinator:
                 return result
         except BaseException:
             with self.store.transaction(write=True) as db:
-                if request is not None and not response_path.exists():
+                if request is not None and not self._request_completed(request['request_id']):
                     db.execute("UPDATE coordinator_operations SET outcome='unknown' WHERE batch_id=? AND token=?",(batch_id,token))
                 else:db.execute('DELETE FROM coordinator_operations WHERE batch_id=? AND token=?',(batch_id,token))
             raise
@@ -198,9 +228,15 @@ class OuterCoordinator:
         if state['status']=='preparing_request':
             with self.store.transaction() as db:snapshot=json.loads(db.execute('SELECT snapshot FROM coordinator_batches WHERE id=?',(batch_id,)).fetchone()[0])
             state.update(status='awaiting_model',requests=[self.pipeline.start(snapshot,batch_id)]);self._save(batch_id,state)
+        if state['requests']:
+            request=state['requests'][0]
+            if (self.pipeline.root/(request['request_id']+'.failure.json')).exists():
+                return self._consume_model_failure(batch_id,state,request)
         if state['requests'] and execute_request is None:return state
         if state['requests']:
             request=state['requests'][0];execute_request(request)
+            if (self.pipeline.root/(request['request_id']+'.failure.json')).exists():
+                return self._consume_model_failure(batch_id,state,request)
             # Trust only a response accepted/persisted by the existing pipeline.
             response=parse_json((self.pipeline.root/(request['request_id']+'.response.json')).read_bytes())
             raw=read_ref(response['raw_response_ref'],self.pipeline.root,json_value=False)

@@ -38,12 +38,35 @@ class ProposalPipeline:
     def _prepare(self,stage,payload):
         if self.binding_mode=='calibration':payload=dict(payload,binding_mode=self.binding_mode)
         data=payload.get('snapshot');inputs=payload.get('generator_inputs')
-        fields={'OUTPUT_SCHEMA':output_schema(KINDS[stage]),'EXAMPLE_ONLY':(data or inputs)['example_only']}
+        schema=copy.deepcopy(output_schema(KINDS[stage]))
+        evidence_ids=sorted(e['id'] for e in data['feedback_summaries']['evidence_registry']) if data else []
+        if data:
+            for definition in schema['$defs'].values():
+                refs=definition.get('properties',{}).get('evidence_refs')
+                if refs is not None:
+                    refs['items']={'type':'string','enum':evidence_ids} if evidence_ids else False
+        if data:
+            for definition in schema['$defs'].values():
+                props=definition.get('properties',{})
+                if 'snapshot_id' in props:props['snapshot_id']={'const':data['snapshot_id']}
+                if stage=='coverage' and 'gap_id' in props:
+                    ids=[g['gap_id'] for g in data['feedback_summaries']['gap_candidates']]
+                    props['gap_id']={'type':'string','enum':ids} if ids else False
+                if stage in ('propose','review') and 'batch_id' in props:
+                    props['batch_id']={'const':payload['batch_id'] if stage=='propose' else payload['batch']['batch_id']}
+                if stage in ('propose','review') and 'slot_id' in props:
+                    slots=data['task_space']['slots'] if stage=='propose' else payload['batch']['proposals']
+                    props['slot_id']={'enum':[r['slot_id'] for r in slots]}
+        if stage=='propose':
+            from .source_conditions import bind_condition_schema
+            bind_condition_schema(schema,data['task_space']['structures'])
+        fields={'OUTPUT_SCHEMA':schema,'EXAMPLE_ONLY':(data or inputs)['example_only']}
+        fields['ALLOWED_EVIDENCE_IDS']=evidence_ids
         if data:
             fields.update({k.upper():data[k] for k in ('research_contract','task_space','ac_experiences','feedback_summaries','task_history')})
             fields['SNAPSHOT_ID']=data['snapshot_id']
         if stage=='propose':fields.update(BATCH_ID=payload['batch_id'],GAP_ANALYSIS=payload['coverage'])
-        if stage=='review':fields.update(PROPOSED_BATCH=payload['batch'],VALIDATION_FINDINGS=payload['findings'])
+        if stage=='review':fields.update(PROPOSED_BATCH=payload['batch'],VALIDATION_FINDINGS=payload['findings'],PROPOSAL_CORRECTIONS=payload.get('proposal_corrections',[]))
         if stage=='resolve':
             fields.update({k.upper():v for k,v in inputs.items() if k not in ('schema_version','example_only')})
             fields['LAYOUT_HISTORY']=payload.get('layout_history',[])
@@ -51,7 +74,7 @@ class ProposalPipeline:
         if self.binding_mode=='calibration':
             prompt_text='Trusted orchestrator binding mode: calibration. Define and review source-backed candidates, including candidate_only sources. Missing measured calibration is a downstream calibration dependency, not a semantic rejection. Preserve every source, semantic and hard-domain check; do not claim production admission or invent calibration evidence.\n\n'+prompt_text
         prompt=seal(self.objects,prompt_text,suffix='.txt')
-        schema_ref=seal(self.objects,output_schema(KINDS[stage]));input_ref=seal(self.objects,payload)
+        schema_ref=seal(self.objects,schema);input_ref=seal(self.objects,payload)
         key=hashlib.sha256(canonical([stage,input_ref['sha256'],prompt['sha256'],self.model_config['sha256']]).encode()).hexdigest()
         request=dict(schema_version='llm_request_v1',request_id=key,stage=stage,
             snapshot_ref=seal(self.objects,data or inputs),input_ref=input_ref,prompt=prompt,
@@ -86,7 +109,7 @@ class ProposalPipeline:
         self._validate('proposer_inputs_v1',snapshot)
         with self._lock():return self._prepare('coverage',dict(snapshot=snapshot,batch_id=batch_id))
 
-    def accept(self,request_id,raw_response,provider_receipt=None):
+    def accept(self,request_id,raw_response,provider_receipt=None,*,correction_audit_ref=None):
         with self._lock():
             request,payload=self._request(request_id)
             value=parse_json(raw_response);self._validate(KINDS[request['stage']],value)
@@ -95,12 +118,26 @@ class ProposalPipeline:
             if response_path.exists():
                 previous=parse_json(response_path.read_bytes())
                 require(previous['raw_response_ref']==raw_ref,'request already consumed with different response')
+                if correction_audit_ref is not None:
+                    require(previous.get('correction_audit_ref')==correction_audit_ref,'changed correction audit')
+                correction_audit_ref=previous.get('correction_audit_ref')
+            if correction_audit_ref is not None:
+                audit=read_ref(correction_audit_ref,self.root)
+                require(audit['request_id']==request_id and 1<=len(audit['attempts'])<=3,'invalid correction audit')
+                attempts=[read_ref(ref,self.root) for ref in audit['attempts']]
+                require(all(a['request_id']==request_id for a in attempts),'correction audit request mismatch')
+                require(attempts[-1]['raw_response']==raw_ref,'correction audit final response mismatch')
+                corrections=[]
+                for attempt in attempts[:-1]:
+                    corrections.append(dict(attempt=attempt['attempt'],issues=attempt['issues'],
+                        original_response=read_ref(attempt['raw_response'],self.root,json_value=False).decode()))
+                payload=dict(payload,proposal_corrections=corrections)
             # Validate before sealing a response as consumed; a malformed model
             # reply can be corrected, while valid consumed replies are immutable.
             result=self._advance(request,payload,value)
             if not response_path.exists():
                 if provider_receipt is not None:read_ref(provider_receipt,json_value=False)
-                self._named(response_path,dict(request_id=request_id,raw_response_ref=raw_ref,provider_receipt_ref=provider_receipt))
+                self._named(response_path,dict(request_id=request_id,raw_response_ref=raw_ref,provider_receipt_ref=provider_receipt,**(dict(correction_audit_ref=correction_audit_ref) if correction_audit_ref else {})))
             return result
 
     def _advance(self,request,p,value):
@@ -133,7 +170,7 @@ class ProposalPipeline:
                     require(row['task']['task_id'] not in {t['task_id'] for t in s['task_history']['tasks']},'task ID already exists')
                     validate_task_bindings(row['task'],s,slots[row['slot_id']],mode=self.binding_mode)
                 except ValueError as exc:findings[row['slot_id']]=[str(exc)]
-            r=self._prepare('review',dict(snapshot=s,batch=value,findings=findings))
+            r=self._prepare('review',dict(snapshot=s,batch=value,findings=findings,**(dict(proposal_corrections=p['proposal_corrections']) if p.get('proposal_corrections') else {})))
             return dict(status='awaiting_model',requests=[r],deterministic_rejections=sorted(findings))
         if stage=='review':
             require(value['batch_id']==p['batch']['batch_id'],'review changed batch')

@@ -1,4 +1,5 @@
 """Existing user-provided Responses endpoint; no new AC/Player model protocol."""
+import fcntl
 import hashlib
 import json
 from pathlib import Path
@@ -15,7 +16,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class ResponsesDriver:
-    def __init__(self,config,audit_root,*,transport=None):
+    def __init__(self,config,audit_root,*,transport=None,cached_only=False):
+        self.cached_only=cached_only
         self.config=config;self.root=Path(audit_root).resolve();self.root.mkdir(parents=True,exist_ok=True,mode=0o700)
         self.transport=transport or urllib.request.build_opener(NoRedirect).open
 
@@ -36,6 +38,7 @@ class ResponsesDriver:
         if cached.exists():
             result=parse_json(cached.read_bytes());require(result['binding']==marker,'changed API request replay')
             return dict(text=read_ref(result['text'],self.root,json_value=False).decode(),receipt=result['receipt'])
+        require(not self.cached_only,'cached_response_unavailable')
         pending=folder/'attempt.json'
         require(not pending.exists(),'provider_request_outcome_unknown; inspect prior attempt before explicit retry')
         publish(pending,canonical(marker).encode())
@@ -64,12 +67,16 @@ class ResponsesDriver:
         return dict(text='\n'.join(texts),receipt=receipt)
 
 
-def execute_request(request_path,*,allow_examples=False):
+def execute_request(request_path,*,allow_examples=False,transport=None,cached_only=False):
     from .pipeline import ProposalPipeline
     path=Path(request_path);request=parse_json(path.read_bytes())
     config=read_ref(request['model_config_ref'])
     pipeline=ProposalPipeline.from_request(path,allow_examples=allow_examples)
-    validated,_=pipeline._request(request['request_id'])
-    prompt=read_ref(validated['prompt'],path.parent,json_value=False).decode()
-    result=ResponsesDriver(config,path.parent/'provider-audit').call(prompt,validated['request_id'])
-    return pipeline.accept(validated['request_id'],result['text'],result['receipt'])
+    validated,payload=pipeline._request(request['request_id'])
+    from .corrections import execute_corrected
+    driver=ResponsesDriver(config,path.parent/'provider-audit',transport=transport,cached_only=cached_only)
+    # Serialize this request across recovery callers without holding the global
+    # pipeline/coordinator locks during network calls.
+    with (path.parent/(validated['request_id']+'.execution.lock')).open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        return execute_corrected(pipeline,validated,payload,driver)

@@ -25,3 +25,7 @@ Use only the five supplied input blocks. Do not request or read Global Meta-libr
 
 OUTPUT
 Return only one JSON object matching coverage_v1. Select gap_id values only from feedback_summaries.gap_candidates; do not invent or rename gap IDs. Preserve each candidate's family, purpose and condition scope, choose an allowed L1–L7 question code, and cite only supplied evidence IDs. Mark unquantified evidence with unscored=true. confidence describes evidential support, not a predicted task success rate. Empty gaps are legal when no defensible question exists. The scheduler, not you, determines slot priorities, gap identity and lifecycle.
+
+FEEDBACK EVIDENCE REFERENCES
+Allowed evidence_refs IDs for this snapshot: <<ALLOWED_EVIDENCE_IDS>>
+Every evidence_refs field may contain only IDs from this list. If it is empty, return []. Asset, structure, gap, initialization and profile IDs are not feedback evidence IDs. You may discuss supplied catalog facts and truthful cold-start coverage in explanations without putting those IDs in evidence_refs.

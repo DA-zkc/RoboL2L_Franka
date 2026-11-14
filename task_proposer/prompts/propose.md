@@ -28,7 +28,7 @@ Only registered runtime, asset, initialization, goal-checker and verification pr
 
 Source-observed or recommended counts are not hard maxima. Preserve all approved background entities as distractors with actual asset bindings and initialization. Unbounded maxima remain subject to actual scene geometry, source semantics and runtime verification; they do not claim all counts are feasible. Repeated lift goals should use an appropriate completion-set mode rather than require one gripper to hold all objects simultaneously.
 
-One task fixes its assets, scene/goal structure and initialization distribution. Its base layout is chosen once by the generator, independently from the later per-seed perturbations. Larger perturbation radii or different seed IDs do not demonstrate cross-task layout diversity; retain the approved small-pose contract. The generator later samples exactly 15 usable development seeds within that distribution. Do not propose 15 different tasks or select seeds using Player outcomes. Existing loop interfaces and the supplied small-pose compatibility profile are binding; do not silently change them.
+One task fixes its assets, scene/goal structure and initialization distribution. Its base layout is chosen once by the generator, independently from the later per-seed perturbations. Larger perturbation radii or different seed IDs do not demonstrate cross-task layout diversity; retain the approved small-pose contract. The downstream verifier later selects 15 usable development seeds within that distribution. Do not propose 15 different tasks or select seeds using Player outcomes. Existing loop interfaces and the supplied small-pose compatibility profile are binding; do not silently change them.
 
 Use the supplied summaries only. Skill declarations and generation priors are not measured competence. Keep unavailable results unknown. Do not retrieve raw traces, read training-time Global Meta-library documents, or modify Player/AC/V behavior.
 
@@ -36,3 +36,17 @@ OUTPUT
 Return only batch_v1 JSON with exactly three proposal entries. Use status=proposed and a complete task_definition_v1 when supported. If a binding slot cannot be supported by its actual catalog, return status=unsupported, task=null and specific reason codes for that slot; do not substitute another family or fabricate assets. A proposed task is only a proposal, never a verified or executable claim. IDs and profile references must match the supplied namespaces. All required fields must be present; empty optional lists are explicit.
 
 A null position-domain endpoint explicitly means no source-backed scalar hard bound, not a missing value. Always choose finite positions using source layout recommendations and declared support/attachment relations; do not invent arbitrary placements. recommended_lower/recommended_upper guide layout but are not hard limits. Joint, units and relative seed-dispersion bounds remain strict. Native geometry, visibility and task-specific reach checks still decide each seed.
+
+FEEDBACK EVIDENCE REFERENCES
+Allowed evidence_refs IDs for this snapshot: <<ALLOWED_EVIDENCE_IDS>>
+Every evidence_refs field may contain only IDs from this list. If it is empty, return []. Asset, structure, gap, initialization and profile IDs are not feedback evidence IDs. You may discuss supplied catalog facts and truthful cold-start coverage in explanations without putting those IDs in evidence_refs.
+
+ASSET FIELD TYPES
+For each entity, affordance_refs must be a subset of the selected asset's top-level affordances. Part names are different: grasp_surface is a part, while graspable is a capability; contain_region is a part, while open_interior is a capability. Copy only actual catalog values for that asset. Use entity.part paths only in fields that accept part endpoints. The learning question's meaning, not just question_code, must stay within the bound gap's allowed_question_codes.
+
+SEED VERIFICATION STAGE
+The downstream verifier evaluates up to 20 candidate seeds and stops after selecting 15 passing distinct initial states. This is a requirement to verify later, not existing evidence of feasibility. Do not claim seed counts, distribution approval or physics success as measured before verification.
+
+SOURCE CONDITION FIELD CONTRACT
+For a task without composition, initialization.required_initial_conditions must contain exactly the identifiers in references[0]'s source structure.initial_conditions, with no omissions or added strings. This field is not a place for explanatory sentences, robot settings, seed counts or verification instructions. Copy the selected structure's list exactly. Explain existing source semantics in scene.layout_intent. A genuinely additional physical requirement must have source support and a supported executable scene relation; prose alone does not create a verified constraint. Unsupported requirements require status=unsupported. Do not add composition merely to bypass this rule.
+For status=proposed, reason_codes must be []; only status=unsupported carries diagnostic reason codes.

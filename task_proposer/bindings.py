@@ -62,7 +62,8 @@ def validate_task_bindings(task,snapshot,slot,*,mode='production'):
     require(s['family']==task['family'],'source family mismatch')
     if task['family']!='Mix':require(set(s['components'])=={task['family']},'cross-family prerequisite')
     require(task['goal']['mode'] in s['goal_modes'] and task['goal']['mode']==s['goal_template']['mode'],'changed source completion mode')
-    require(set(task['initialization']['required_initial_conditions'])==set(s['initial_conditions']),'changed source initial conditions')
+    from task_proposer.source_conditions import require_source_conditions
+    require_source_conditions(task,s)
     bindings={r['role']:r['entities'] for r in task['references'][0]['role_bindings']}
     require(set(bindings)=={r['role'] for r in s['roles']},'incomplete source role bindings')
     for role in s['roles']:
