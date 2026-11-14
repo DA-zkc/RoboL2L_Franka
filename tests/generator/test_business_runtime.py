@@ -273,3 +273,27 @@ class IndependentBusinessWorkerCliTests(unittest.TestCase):
                 self.assertEqual(result,0)
                 runtime.return_value.worker_once.assert_called_once_with('batch','worker-a')
                 self.assertEqual(json.loads(output.getvalue()),{'status':'idle'})
+
+class DeferredCapacityTests(unittest.TestCase):
+    def test_capacity_is_sampled_after_slow_feedback_verification(self):
+        from task_generator.business_runtime import BusinessRuntime
+        from task_proposer.store import OuterStore
+        from task_proposer.pipeline import ProposalPipeline
+        from task_proposer.coordinator import OuterCoordinator
+        from acv.loop import BranchStore
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve();original=BranchStore(root/'original')
+            with original.transaction(create=True):pass
+            model=seal(root,{'model':'offline-test-no-api'});outer=OuterStore(root/'outer.sqlite')
+            clock=[1000.];outer.clock=lambda:clock[0]
+            runtime=BusinessRuntime.__new__(BusinessRuntime);runtime.root=root;runtime.store=outer;runtime.original=original
+            runtime.coordinator=OuterCoordinator(outer,ProposalPipeline(root/'pipeline',model['path']),root)
+            runtime.catalog=json.loads((ROOT/'catalogs/unified/native-catalog-v1.json').read_text());runtime.annotations=json.loads((ROOT/'catalogs/unified/annotations-v1.json').read_text())
+            research=dict(robot='fixed_base_franka_panda',gripper='panda_parallel_jaw',simulator='mujoco',batch_size=3,family_ids=sorted(__import__('task_proposer.contracts',fromlist=['FAMILIES']).FAMILIES),learning_question_codes=['L'+str(i) for i in range(1,8)],constraints=['Original AC-Player-V; no invented evidence.'])
+            empty=seal(root,{})
+            runtime.spec=dict(branch_bindings_ref=empty,task_conditions_ref=empty,research_contract_ref=seal(root,research))
+            def feedback(*args):clock[0]+=120;return {},{},{}
+            def capacity():return dict(snapshot_id='fresh-after-io',available_slots=2,expires_at=clock[0]+60)
+            with patch('task_generator.business_runtime.business_feedback_bindings',side_effect=feedback):
+                result=read_ref(runtime.snapshot(capacity))
+            self.assertEqual(result['task_history']['runner_available_slots'],2)

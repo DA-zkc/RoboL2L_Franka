@@ -146,7 +146,9 @@ def review_command(command, work):
     # An explicit absolute write root also avoids implicit /tmp or inherited
     # workspace grants. Requires a host CLI supporting named permissions.
     filesystem = '{":root"="read",' + json.dumps(str(work)) + '="write"}'
-    result += ['--ignore-user-config', '-C', str(work)]
+    # The hash-locked host creates a private CODEX_HOME with the actual model
+    # provider. Keep that config; explicit profile overrides below restrict writes.
+    result += ['-C', str(work)]
     for value in ('approval_policy="never"', 'default_permissions="robol2l_review"',
                   'permissions.robol2l_review.filesystem=' + filesystem,
                   'permissions.robol2l_review.network.enabled=false', 'mcp_servers={}'):
@@ -221,7 +223,7 @@ def run(request):
         else:
             for package in ('player', 'acv', 'tools'):
                 command[-1:-1] = ['--add-dir', str(Path(request['main_root']) / package)]
-        # CLI overrides survive review's --ignore-user-config and match the
+        # Explicit CLI overrides preserve the host provider and match the
         # frozen contract for every Player, AC and V session.
         command[-1:-1] = ['-c', 'model_reasoning_effort="high"']
         environment = dict(options['env'])

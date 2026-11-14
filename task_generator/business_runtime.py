@@ -246,6 +246,9 @@ class BusinessRuntime:
         branches,conditions,summaries=business_feedback_bindings(self.store,self.original,self.root,read_ref(self.spec['branch_bindings_ref'],self.root),read_ref(self.spec['task_conditions_ref'],self.root))
         research=read_ref(self.spec['research_contract_ref'],self.root)
         if self.spec.get('include_latest_meta',False):research=dict(research,latest_meta=latest_meta_context(self.original))
+        # Frozen feedback may take longer than a capacity lease to verify.
+        # Sample the live capacity only after that I/O; never extend a stale lease.
+        capacity=capacity() if callable(capacity) else capacity
         result=build_business_snapshot(self.coordinator,self.original,self.catalog,self.annotations,research_contract=research,branches=branches,task_conditions=conditions,capacity=capacity,task_summaries=summaries)
         return seal(self.root/'business-snapshots',result)
 

@@ -101,7 +101,7 @@ class CampaignDriver:
         if not existing:
             for attempt in range(5):
                 try:
-                    snapshot=self.runtime.snapshot(self.capacity())
+                    snapshot=self.runtime.snapshot(self.capacity)
                     state=self.runtime.begin(snapshot,batch_id)
                 except ValueError as error:
                     if str(error) not in ('stale outer snapshot','accepted branch has no final library entry; retry snapshot','accepted branch admission is missing; retry snapshot'):raise

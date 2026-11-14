@@ -111,3 +111,32 @@ class PlayerWriteScopeTests(unittest.TestCase):
         self.assertNotIn('--add-dir',command)
         self.assertIn('permissions.robol2l_player.filesystem={":root"="read","/work"="write"}',command)
         self.assertIn('permissions.robol2l_player.network.enabled=true',command)
+
+class ProviderConfigurationTests(unittest.TestCase):
+    def test_private_host_provider_configuration_is_loaded_for_player_and_review(self):
+        from task_generator.training_host_child import player_command,review_command
+        # Host-generated CODEX_HOME carries provider/base URL/header settings.
+        # Ignoring it silently switches endpoint even if model effort survives.
+        for build in (player_command,review_command):
+            with self.subTest(role=build.__name__):
+                command=build(['codex','exec','--json','prompt'],'/work')
+                self.assertNotIn('--ignore-user-config',command)
+                self.assertTrue(any(v.startswith('default_permissions=') for v in command))
+                self.assertIn('approval_policy="never"',command)
+
+class HostAdapterAuditTests(unittest.TestCase):
+    def test_new_adapter_uses_separate_audit_root_without_overwriting_old_attempt(self):
+        from types import SimpleNamespace
+        from task_generator import training_runner as runner
+        fn=getattr(runner,'host_audit_root',None)
+        self.assertTrue(callable(fn),'adapter audit namespace is missing')
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);legacy=root/'original-host-sessions';legacy.mkdir();(legacy/'intent.json').write_text('old evidence')
+            child=root/'child.py';child.write_text('version1')
+            ref=dict(path=str(child),sha256=hashlib.sha256(child.read_bytes()).hexdigest())
+            first=fn(root,SimpleNamespace(child_ref=ref))
+            child.write_text('version2');ref=dict(path=str(child),sha256=hashlib.sha256(child.read_bytes()).hexdigest())
+            second=fn(root,SimpleNamespace(child_ref=ref))
+            self.assertNotEqual(first,second);self.assertNotEqual(first,legacy)
+            self.assertEqual((legacy/'intent.json').read_text(),'old evidence')
+            self.assertEqual(fn(root,SimpleNamespace()),legacy)

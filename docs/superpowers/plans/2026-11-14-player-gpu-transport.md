@@ -32,3 +32,9 @@ The native backend uses a pinned bwrap binary, an explicit system-library/SDK/bu
 Player tools get only their assigned work directory writable. Runtime and main source files remain read-only. Before the default official lint check, copied harness hashes, launcher and frozen outer source are revalidated. The broker is closed before the host releases the phase reservation. AC/V do not receive the transport.
 
 Infrastructure smoke:15 distinct seeds on4 workers, all15 program_ok=true, real reset/camera artifacts and gripper actions, no missing seeds/program errors. This diagnostic has no learning status and is never promoted to a branch.
+
+## Live-run follow-up and recovery
+
+The first real host attempt exposed two additional infrastructure defects before any Player item, program or episode: ignoring the host-generated private configuration lost the actual model provider; and sampling a60-second capacity snapshot before expensive handed-off-task evidence verification let it expire. Preserve the private provider config while retaining explicit permission overrides. Sample live capacity after feedback/Meta I/O. Each host adapter's immutable child hash now selects a separate audit namespace, preserving previous failed intents in place.
+
+Resume the same campaign with a new frozen outer version. The native runtime/proofs, compiled tasks, selected seeds, proposal records, settings and model contract stay fixed. Back up journals and launch files, record the exact four-file outer diff, the failed host exit and absence of any Player work, and publish a truthful resume check with current store counts. Keep uncertainty about any upstream timed-out request explicit; the new attempt does not reuse its request or erase its evidence. Launch only the outer parent without site bootstrap so it can select the new orchestration version while native children retain their verified runtime startup.

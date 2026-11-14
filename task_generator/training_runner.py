@@ -99,6 +99,7 @@ def ownership(path):
 class ExistingCodexHost:
     def __init__(self, host_lock, artifact_root, *, popen=subprocess.Popen, sleep=time.sleep):
         self.host_lock = host_lock
+        self.child_ref = file_ref(Path(__file__).with_name('training_host_child.py').resolve())
         self.root = Path(artifact_root).resolve()
         self.popen = popen; self.sleep = sleep
 
@@ -197,7 +198,8 @@ class ExistingCodexHost:
         require(str(gpu).isdigit(), 'explicit existing Player GPU required')
         audit = Path(audit).resolve(); work = Path(work).resolve(strict=True)
         require(not audit.is_relative_to(work), 'private host audit must be outside Player workspace')
-        child = Path(__file__).with_name('training_host_child.py').resolve()
+        read_ref(self.child_ref,json_value=False)
+        child = Path(self.child_ref['path'])
         request = dict(schema_version='existing_host_request_v1', host_lock=self.host_lock,
                        prompt=prompt, model_contract=model_contract, child=file_ref(child),
                        work=str(work), audit=str(audit), runtime_root=str(runtime), registry=registry,
@@ -430,6 +432,16 @@ def player_compute_contract(state, runtime):
                 dev_seeds=dev,unseen_seeds=unseen,seed_workers=workers)
 
 
+def host_audit_root(store_root,host):
+    root=Path(store_root)/'original-host-sessions'
+    ref=vars(host).get('child_ref')
+    if ref is None:return root
+    read_ref(ref,json_value=False)
+    # A repaired adapter creates a distinct attempt; old intents and failures
+    # remain at their original paths and can never be overwritten on retry.
+    return root/('adapter-'+ref['sha256'])
+
+
 class OriginalMainRunner:
     """Run one exact original branch; original audits control every transition."""
     def __init__(self, delivery, original_store, host, *, queue=None, budget_spec=None):
@@ -446,7 +458,7 @@ class OriginalMainRunner:
             self.queue.record_handoff(handoff['delivery_id'], handoff)
         root = self.delivery.frozen.artifact_root
         branch = self.delivery.document['branch_id']
-        audit_root = self.store.root / 'original-host-sessions'
+        audit_root = host_audit_root(self.store.root,self.host)
         def started(dispatch_ref):
             actual = read_ref(dispatch_ref, root)
             ack = seal(root, dict(schema_version='runner_started_v1', status='started',
