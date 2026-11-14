@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+import threading
 from task_proposer.artifacts import read_ref,seal,file_ref
 from task_proposer.contracts import require,validate_document
 from task_proposer.identity import canonical
@@ -194,7 +195,7 @@ class GeneratorWorker:
             db.execute("UPDATE tasks SET state='generating',reason=NULL,updated_seq=?,lease_token=NULL,lease_worker=NULL,lease_until=NULL WHERE task_id=?",(seq,task_id))
         return True
 
-    def run_once(self,worker_id):
+    def run_once(self,worker_id,*,excluded_task_ids=()):
         # Crash between releasing compute and marking ready needs no second native
         # run: the frozen capability is already persisted and revalidated here.
         pending,blocked=self._reconcile_terminal()
@@ -206,17 +207,29 @@ class GeneratorWorker:
                 else:raise
         with self.store.transaction() as db:
             eligible=[r[0] for r in db.execute("SELECT task_id FROM worker_jobs WHERE json_extract(payload,'$.status') NOT IN ('ready','skipped','pending_delivery','awaiting_calibration') ORDER BY task_id")]
+        eligible=[tid for tid in eligible if tid not in set(excluded_task_ids)]
         lease=self.store.take_worker(worker_id,lease_seconds=self.lease_seconds,eligible_task_ids=eligible)
         if lease is None:return dict(status='awaiting_worker_lease',task_ids=blocked) if blocked else dict(status='idle')
+        renewal_lock=threading.RLock();renewal_errors=[];stop_renewal=threading.Event()
         def heartbeat():
             nonlocal lease
-            lease=self.store.renew_worker(lease,lease_seconds=self.lease_seconds)
-            return lease['expires_at']
+            with renewal_lock:
+                if renewal_errors:raise renewal_errors[0]
+                lease=self.store.renew_worker(lease,lease_seconds=self.lease_seconds)
+                return lease['expires_at']
+        def keep_lease():
+            while not stop_renewal.wait(min(20,self.lease_seconds/3)):
+                try:heartbeat()
+                except Exception as error:
+                    with renewal_lock:renewal_errors.append(error)
+                    return
+        keeper=threading.Thread(target=keep_lease,name='native-lease-heartbeat',daemon=True)
+        keeper.start()
         tid=lease['task_id']
         try:
             job=self._job(tid);heartbeat()
             if job['build_manifest'] is None:
-                workdir=self.root/'native-work'/hashlib.sha256(tid.encode()).hexdigest()
+                workdir=self.root/'native-work'/hashlib.sha256(str(self.store.path.resolve()).encode()).hexdigest()/hashlib.sha256(tid.encode()).hexdigest()
                 if job.get('calibration_binding'):workdir=workdir/job['calibration_binding']['sha256']
                 recovered=workdir/'build-manifest.json'
                 cached=file_ref(recovered) if recovered.is_file() else None
@@ -262,6 +275,7 @@ class GeneratorWorker:
             if selected is None:
                 seeds=sampler.next_block(lease=lease)
                 for seed in seeds:
+                    if sampler.remaining_seed_demand()==0:break
                     if seed in recorded:continue
                     heartbeat();ref=self.callbacks.verify_seed(job,seed,heartbeat);heartbeat()
                     waiting=self._defer(ref,lease,'verifying')
@@ -286,3 +300,5 @@ class GeneratorWorker:
             try:self._release(lease,'interrupted',reason='native_worker_interrupted')
             except ValueError:pass  # A stale worker never releases its successor.
             raise
+        finally:
+            stop_renewal.set();keeper.join()

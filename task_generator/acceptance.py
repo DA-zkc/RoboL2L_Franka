@@ -70,6 +70,10 @@ def _run_job_graph(jobs, execute, *, slots, checkpoint=None, resume=False, valid
     if owner is not None and hasattr(owner,'validate_cached'):
         custom_validator=validate_cached
         validate_cached=owner.validate_cached if custom_validator is None else lambda job,result:custom_validator(job,result) and owner.validate_cached(job,result)
+    seed_demand_callback=getattr(owner,"remaining_seed_demand",None)
+    def seed_demand(job):
+        callback=seed_demand_callback
+        return callback(job) if callback is not None else None
     ids = [job['case_id'] for job in jobs]
     require(len(ids) == len(set(ids)), 'duplicate acceptance job')
     remaining = dict(zip(ids, jobs))
@@ -144,17 +148,27 @@ def _run_job_graph(jobs, execute, *, slots, checkpoint=None, resume=False, valid
             temp.write_text(canonical(dict(schema_version='acceptance_checkpoint_v2',jobs=original,fingerprints=fingerprints,results=results)))
             temp.replace(checkpoint)
     running = {}
+    stopped_for_target=set()
     dispatches = {}
     pool=ThreadPoolExecutor(max_workers=slots)
     try:
         while remaining or running:
+            for future,(key,_,_,_,_,cancel) in list(running.items()):
+                if not future.done() and seed_demand(original[key])==0:
+                    stopped_for_target.add(key)
+                    cancel.set()
+                    future.cancel()
             if heartbeat is not None:heartbeat()
             while True:
                 eligible=[]
                 for key, job in list(remaining.items()):
+                    if seed_demand(job)==0:
+                        results[key]=dict(case_id=key,task_case=job.get("task_case"),status="skip",reason="fifteen_distinct_seeds_available",cancelled_after_seed_target=True)
+                        del remaining[key]
+                        continue
                     deps=job.get('dependencies', [])
                     if not all(dep in results for dep in deps):continue
-                    if any(results[dep]['status']!='pass' for dep in deps):
+                    if any(results[dep]['status']!='pass' and not (job.get("stage")=="finish_block" and results[dep].get("cancelled_after_seed_target") and original[dep].get("stage")=="seed" and original[dep].get("task_case")==job.get("task_case")) for dep in deps):
                         results[key]=dict(case_id=key,task_case=job.get('task_case',job.get('task_id',key)),status='pending',reason='dependency_not_passed')
                         del remaining[key]
                     elif available_resource(job) is not None:
@@ -201,6 +215,8 @@ def _run_job_graph(jobs, execute, *, slots, checkpoint=None, resume=False, valid
                     result = dict(result)
                 except Exception as exc:
                     result = dict(status='fail', reason=type(exc).__name__ + ': ' + str(exc))
+                if key in stopped_for_target and result.get("status")!="pass":
+                    result=dict(status="skip",reason="fifteen_distinct_seeds_available",cancelled_after_seed_target=True,cancellation_detail=result.get("reason"))
                 results[key] = dict(result, case_id=key, task_case=original[key].get('task_case',original[key].get('task_id',key)), resource=resource, started_at=started, ended_at=time.time())
                 if execution_devices is not None:
                     results[key]['declared_resource']=original[key].get('resource','default')

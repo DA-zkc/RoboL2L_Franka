@@ -1775,6 +1775,44 @@
                 "minLength": 1
               },
               "minItems": 0
+            },
+            "latest_meta": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "revision_ref": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "documents": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "source_entry_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "unresolved_conflicts": {
+                  "type": "array"
+                }
+              },
+              "required": [
+                "version",
+                "revision_ref",
+                "documents",
+                "source_entry_ids",
+                "unresolved_conflicts"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -1944,13 +1982,16 @@
             "unhanded_count": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 6
+              "maximum": 12
             },
             "external_worker_limit": {
               "const": 3
             },
             "unhanded_limit": {
-              "const": 6
+              "enum": [
+                6,
+                12
+              ]
             }
           },
           "required": [

@@ -1,0 +1,123 @@
+{
+  "schema_version": "rsi_campaign_settings_v1",
+  "model": {
+    "provider": "urtoken",
+    "model": "gpt-6-astra",
+    "reasoning_effort": "high",
+    "roles": {
+      "tg": "high",
+      "player": "high",
+      "ac": "high",
+      "verifier": "high"
+    },
+    "provider_env_file": "/mnt/data/agentic-rsi/yingjixuan/rats-libero/private/model.env"
+  },
+  "schedule": {
+    "total_batches": 12,
+    "proposals_per_batch": 3,
+    "total_proposal_slots": 36,
+    "warmup_proposal_count": 12,
+    "warmup_batches": 4,
+    "warmup_wait_for_training": false,
+    "native_verification_and_training_overlap": true,
+    "after_warmup": "wait_for_previous_batch_terminal_outcomes_then_snapshot_latest_meta",
+    "count_basis": "proposals_not_successful_training_tasks",
+    "replace_failed_proposals": false,
+    "prefer_unproposed_families": true,
+    "resume_requires_same_frozen_settings": true
+  },
+  "seeds": {
+    "candidate_block_size": 20,
+    "required_distinct_passes": 15,
+    "early_stop": true
+  },
+  "resources": {
+    "native_parallel": {
+      "cpu_only_workers": true,
+      "max_cpu_tokens": 72,
+      "max_scenes": 72,
+      "max_memory_mib": 131072,
+      "scene_memory_mib": 1536,
+      "max_gpu_scenes": 28,
+      "workers": 4,
+      "reserve_worker_groups": true,
+      "gpu_limits": {
+        "1": 4,
+        "2": 4,
+        "3": 4,
+        "4": 4,
+        "5": 4,
+        "6": 4,
+        "7": 4
+      }
+    },
+    "resource_policy": "dynamic",
+    "resources": {
+      "gpu1": {
+        "gpu": "1",
+        "egl_device_id": "1",
+        "slots": 4
+      },
+      "gpu2": {
+        "gpu": "2",
+        "egl_device_id": "2",
+        "slots": 4
+      },
+      "gpu3": {
+        "gpu": "3",
+        "egl_device_id": "3",
+        "slots": 4
+      },
+      "gpu4": {
+        "gpu": "4",
+        "egl_device_id": "4",
+        "slots": 4
+      },
+      "gpu5": {
+        "gpu": "5",
+        "egl_device_id": "5",
+        "slots": 4
+      },
+      "gpu6": {
+        "gpu": "6",
+        "egl_device_id": "6",
+        "slots": 4
+      },
+      "gpu7": {
+        "gpu": "7",
+        "egl_device_id": "7",
+        "slots": 4
+      }
+    },
+    "gpu_memory_policy": {
+      "per_scene_mib": 2048,
+      "reserve_mib": 2048,
+      "poll_seconds": 0.5
+    }
+  },
+  "training": {
+    "fixed_ac_rounds": null,
+    "max_ac_rounds": 5,
+    "first_accept_ends_branch": true,
+    "prior_skill_library": null
+  },
+  "initialization": {
+    "new_independent_stores": true,
+    "require_all_family_acceptance_before_start": false,
+    "family_ids": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F09",
+      "F10",
+      "F11a",
+      "F11b",
+      "Mix"
+    ]
+  }
+}

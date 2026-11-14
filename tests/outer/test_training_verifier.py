@@ -123,6 +123,7 @@ class ReviewHostTests(unittest.TestCase):
         execution = read_ref(result['execution'])
         self.assertEqual(execution['evidence_access'], access)
         command = execution['command']
+        self.assertEqual(command[-3:], ['-c', 'model_reasoning_effort="high"', '-'])
         self.assertNotIn('--add-dir', command)
         self.assertNotIn(str(case.runtime), command)
         self.assertIn('default_permissions="robol2l_review"', command)

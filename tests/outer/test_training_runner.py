@@ -62,6 +62,7 @@ print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':
         self.assertEqual(result['status'],'agent_returned')
         execution=read_ref(result['execution'])
         self.assertEqual(execution['command'][0],str(self.codex))
+        self.assertEqual(execution['command'][-3:], ['-c', 'model_reasoning_effort="high"', '-'])
         self.assertEqual(execution['environment']['TG_BUNDLE_REGISTRY'],self.registry['path'])
         self.assertEqual(execution['runtime_root'],str(self.runtime))
         self.assertIn(str(self.runtime),execution['command'])
@@ -75,6 +76,19 @@ print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':
         self.assertEqual(observed['CUDA_VISIBLE_DEVICES'],'3')
         for p in (self.root/'session').glob('*.json'):
             self.assertNotIn('never-log-this-test-secret',p.read_text())
+
+    def test_native_jit_cache_uses_writable_player_workspace(self):
+        from unittest.mock import patch
+        import os
+        self.codex.write_text(self.codex.read_text().replace("'MUJOCO_EGL_DEVICE_ID']", "'MUJOCO_EGL_DEVICE_ID','NUMBA_CACHE_DIR']"))
+        with patch.dict(os.environ,{'NUMBA_CACHE_DIR':'/unwritable/shared-cache'}):
+            result=self.run_host(self.host())
+        observed=json.loads((self.root/'session/observed-environment.json').read_text())
+        cache=Path(observed['NUMBA_CACHE_DIR'])
+        self.assertTrue(cache.is_relative_to(self.work))
+        self.assertTrue(cache.is_dir())
+        (cache/'write-probe').write_text('writable')
+        self.assertEqual(read_ref(result['execution'])['environment']['NUMBA_CACHE_DIR'],str(cache))
 
     def test_thread_id_without_model_output_never_counts_as_started(self):
         self.codex.write_text('#!/usr/bin/env python3\nprint(\'{"type":"thread.started","thread_id":"only-process"}\')\n')
@@ -140,6 +154,16 @@ class OriginalLoopDriverTests(unittest.TestCase):
 if __name__=='__main__':unittest.main()
 
 class RunnerPhaseTests(unittest.TestCase):
+    def test_baseline_job_creates_missing_player_workspace(self):
+        from task_generator.training_runner import phase_job
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder).resolve();package=root/'worker.md';package.write_text('original handoff')
+            task=root/'run/libero-pro/generated/task_0'
+            handoff=dict(package=str(package),package_sha256=file_ref(package)['sha256'],model_contract={'id':'gpt-6-astra','reasoning_effort':'high'},fresh_agent_session_required=True,baseline_task=str(task))
+            state=dict(branch='b',phase='baseline',round=1,model='gpt-6-astra',effort='high',template={'run_root':str(root/'run')},rounds=[{'baseline_handoff':handoff}])
+            job=phase_job(state,root/'store',root/'audit')
+            self.assertTrue(job['work'].is_dir());self.assertEqual(job['prompt'],file_ref(package))
+
     def test_baseline_job_uses_exact_original_package_and_each_guided_is_fresh(self):
         from task_generator.training_runner import phase_job
         with tempfile.TemporaryDirectory() as folder:

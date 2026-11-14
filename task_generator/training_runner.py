@@ -142,6 +142,12 @@ class ExistingCodexHost:
         require(all(execution.get(key) == request[key] for key in
                     ('host_lock', 'child', 'model_contract', 'prompt', 'work', 'runtime_root', 'registry')),
                 'actual host execution differs from frozen request')
+        require(execution.get('resource_admission') == request.get('resource_admission'),
+                'actual training resource admission differs from frozen request')
+        if request.get('resource_admission') is not None:
+            from .scene_budget import ENV
+            require(parse_json(execution['environment'][ENV]) == request['resource_admission']['budget'],
+                    'actual training shared budget environment changed')
         require(execution.get('evidence_access') == request.get('evidence_access'),
                 'actual host evidence access differs from frozen request')
         require(execution['environment']['TG_BUNDLE_REGISTRY'] == request['registry']['path'] and
@@ -178,7 +184,10 @@ class ExistingCodexHost:
 
     def run(self, *, prompt, model_contract, work, audit, runtime_root, registry,
             gpu, data_root, main_root, import_binding=None, evidence_access=None,
+            resource_admission=None, resource_lease=None,
             on_started=None, heartbeat=lambda: None):
+        from .scene_budget import cancellable_heartbeat
+        heartbeat = cancellable_heartbeat(heartbeat)
         self._locked(model_contract)
         read_ref(prompt, json_value=False); read_ref(registry)
         runtime = Path(runtime_root).resolve(strict=True)
@@ -193,6 +202,12 @@ class ExistingCodexHost:
                        work=str(work), audit=str(audit), runtime_root=str(runtime), registry=registry,
                        gpu=str(gpu), data_root=str(Path(data_root).resolve()),
                        main_root=str(Path(main_root).resolve()), import_binding=import_binding)
+        if resource_admission is not None:
+            require(resource_lease is not None and resource_lease.resources == resource_admission['resources'],
+                    'live training resource lease differs from phase admission')
+            request['resource_admission'] = resource_admission
+        else:
+            require(resource_lease is None, 'training resource lease requires an admission contract')
         if evidence_access is not None:
             require(evidence_access.get('mode') == 'read-only', 'read-only evidence contract required')
             inputs = evidence_access.get('read_roots', []) + evidence_access.get('read_files', [])
@@ -212,6 +227,10 @@ class ExistingCodexHost:
                 return result
             publish(intent, canonical(request).encode())
             private = dict(request, owner_fd=fd)
+            descriptors = (fd,)
+            if resource_lease is not None:
+                private['resource_reservation'] = dict(path=str(resource_lease.path), fd=resource_lease.fileno())
+                descriptors += resource_lease.inherited_fds()
             request_path = audit / 'process-request.json'
             publish(request_path, canonical(private).encode())
             events_path = audit / 'events.jsonl'
@@ -233,23 +252,22 @@ class ExistingCodexHost:
                             on_started(dispatch)
             with events_path.open('x', encoding='utf-8') as output:
                 os.chmod(events_path, 0o600)
+                from .training_budget import OWNERSHIP_ENV, stop_training_process
+                marker = str(resource_lease.path if resource_lease is not None else audit / 'owner.lock')
                 process = self.popen([sys.executable, '-I', str(child), str(request_path)],
                     cwd=str(runtime), stdin=subprocess.DEVNULL, stdout=output,
-                    stderr=subprocess.STDOUT, pass_fds=(fd,))
+                    stderr=subprocess.STDOUT, pass_fds=descriptors, start_new_session=True,
+                    env=dict(os.environ, **{OWNERSHIP_ENV: marker}))
                 try:
                     with events_path.open(encoding='utf-8') as source:
                         while process.poll() is None:
                             heartbeat(); capture(source); self.sleep(.25)
                         capture(source)
                     heartbeat()
-                except BaseException:
-                    if process.poll() is None:
-                        process.terminate()
-                        try:
-                            process.wait(timeout=10)
-                        except subprocess.TimeoutExpired:
-                            process.kill(); process.wait(timeout=10)
-                    raise
+                finally:
+                    # A successful host may still have background tools. Reap its
+                    # entire isolated group before the phase reservation releases.
+                    stop_training_process(process, marker)
             require(dispatch is not None, 'existing host returned without an actual model event')
             require(process.returncode == 0, 'existing host failed; preserve diagnostics and do not relaunch')
             return self._finish(audit, request)
@@ -348,6 +366,7 @@ def phase_job(state, store_root, audit_root):
         read_ref(prompt, json_value=False)
         if phase == 'baseline':
             work = Path(handoff['baseline_task'])
+            work.mkdir(parents=True, exist_ok=True, mode=0o700)
             data_root = Path(state['template']['run_root'])
         else:
             from player.context import build
@@ -382,13 +401,15 @@ def training_runtime(delivery):
     main = original_main_binding()
     return dict(runtime_root=Path(lock['runtime_root']), registry=registry,
                 main_root=Path(main['root']), import_binding=training_import_binding(lock, main),
-                gpu=runner['context']['gpu'], model_contract=dict(id=runner['settings']['model'],
+                gpu=runner['context']['gpu'], seed_workers=runner['campaign'].get('seed_workers', 4),
+                model_contract=dict(id=runner['settings']['model'],
                 reasoning_effort=runner['settings']['effort']))
 
 
 class OriginalMainRunner:
     """Run one exact original branch; original audits control every transition."""
-    def __init__(self, delivery, original_store, host, *, queue=None):
+    def __init__(self, delivery, original_store, host, *, queue=None, budget_spec=None):
+        self.budget_spec = budget_spec
         self.delivery = delivery; self.store = original_store; self.host = host; self.queue = queue
 
     def run(self, *, through='branch', heartbeat=lambda: None):
@@ -434,10 +455,20 @@ class OriginalMainRunner:
             cycle = self.store.root / 'branches' / branch / f"round-{state['round']:02d}" / 'cycle'
             campaign.contract(cycle)
             job = phase_job(state, self.store.root, audit_root)
-            result = self.host.run(**job, runtime_root=runtime['runtime_root'],
+            arguments = dict(job, runtime_root=runtime['runtime_root'],
                 registry=runtime['registry'], gpu=runtime['gpu'],
                 main_root=runtime['main_root'], import_binding=runtime['import_binding'],
                 on_started=started, heartbeat=heartbeat)
+            if 'seed_workers' in runtime:
+                from .training_budget import training_admission
+                self.delivery.revalidate()
+                with training_admission(self.budget_spec, phase=state['phase'],
+                        gpu=runtime['gpu'], seed_workers=runtime['seed_workers'],
+                        heartbeat=heartbeat) as (admission, lease):
+                    result = self.host.run(**arguments, resource_admission=admission, resource_lease=lease)
+            else:
+                # Compatibility for synthetic/offline custom runtime adapters.
+                result = self.host.run(**arguments)
             guided = Path(state['template']['run_root']).parent / (branch + f"-guided-{state['round']:02d}")
             require(original_main_binding() == runtime['import_binding']['main'], 'original main sources changed during model work')
             advanced = advance_original(self.store, branch, state, result, guided_run_root=guided)
@@ -458,6 +489,7 @@ def main(argv=None):
     run.add_argument('--store', type=Path, required=True, help='Original BranchStore root')
     run.add_argument('--host-lock', type=Path, required=True)
     run.add_argument('--outer-store', type=Path, help='Existing OuterStore DB for real started acknowledgement')
+    run.add_argument('--scene-budget', type=Path, help='Shared native scene budget spec JSON; otherwise inherited from environment')
     run.add_argument('--through', choices=('baseline', 'branch'), default='branch')
     args = parser.parse_args(argv)
     try:
@@ -476,7 +508,8 @@ def main(argv=None):
                 require(args.outer_store.is_file(), 'existing outer queue required')
                 queue = DeliveryQueue(OuterStore(args.outer_store))
             host = ExistingCodexHost(file_ref(args.host_lock), delivery.frozen.artifact_root)
-            result = OriginalMainRunner(delivery, BranchStore(args.store), host, queue=queue).run(through=args.through)
+            budget_spec = None if args.scene_budget is None else read_ref(file_ref(args.scene_budget))
+            result = OriginalMainRunner(delivery, BranchStore(args.store), host, queue=queue, budget_spec=budget_spec).run(through=args.through)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (ValueError, OSError, KeyError) as error:

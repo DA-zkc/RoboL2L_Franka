@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from task_proposer.artifacts import seal
+from task_proposer.artifacts import seal,read_ref
 
 class NativeVerifierCallbackTests(unittest.TestCase):
     def test_disabled_profile_waits_for_calibration_without_resampling(self):
@@ -226,7 +226,7 @@ class DynamicNativeVerifierTests(unittest.TestCase):
             root=Path(tmp);callback=NativeVerifierCallbacks(None,root,seal(root,{}))
             config=seal(root,{'unchanged':'configuration'});snapshot=seal(root,{'actual':'initial state'})
             report=seal(root,dict(seed=1002,task_id='task',config_hash=config['sha256']))
-            job=dict(task_id='task',config_ref=config);heartbeat=lambda:None
+            job=dict(task_id='task',config_ref=config,config=read_ref(config),build_manifest=seal(root,dict(config=config)));heartbeat=lambda:None
             with patch.object(callback,'_dispatch',return_value=dict(report=report,entry_snapshot=snapshot)) as dispatch:
                 self.assertEqual(callback.seed_initial_state(job,1002,heartbeat),snapshot)
                 dispatch.assert_called_once_with(job,'seed',heartbeat,cache_only=True,seed=1002)

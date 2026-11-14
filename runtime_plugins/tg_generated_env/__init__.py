@@ -100,4 +100,11 @@ def bootstrap():
     """Called by an isolated runtime's .pth; disabled in every ordinary process."""
     path = os.environ.get('TG_BUNDLE_REGISTRY')
     if path:
-        register_suites(path)
+        # SDK imports probe native libraries in Python subprocesses. Suppress
+        # generated registration only while those import-time probes inherit
+        # our environment; later real workers must receive the original path.
+        os.environ.pop('TG_BUNDLE_REGISTRY', None)
+        try:
+            register_suites(path)
+        finally:
+            os.environ['TG_BUNDLE_REGISTRY'] = path

@@ -26,7 +26,7 @@ class DeliveryQueue:
             if old:
                 require(json.loads(old[0])['bundle']==record,'delivery identity changed');return delivery
             require(task['state']=='verifying','only verified tasks can become ready')
-            require(db.execute("SELECT count(*) FROM tasks WHERE state NOT IN ('skipped','delivered')").fetchone()[0]<=6,'outer queue capacity exceeded')
+            require(db.execute("SELECT count(*) FROM tasks WHERE state NOT IN ('skipped','delivered')").fetchone()[0]<=self.store.unhanded_limit,'outer queue capacity exceeded')
             try:db.execute('UPDATE tasks SET resolved_fingerprint=? WHERE task_id=?',(facts['build']['task_fingerprint'],facts['task_id']))
             except sqlite3.IntegrityError:raise ValueError('exact duplicate resolved task') from None
             payload=dict(bundle=record,handoff=None,runner_ack=None)
@@ -46,47 +46,65 @@ class DeliveryQueue:
         require(type(expiry) in (int,float) and math.isfinite(expiry),'capacity expiry required')
         require(isinstance(capacity_snapshot.get('snapshot_id'),str) and capacity_snapshot['snapshot_id'],'capacity snapshot identity required')
         if expiry<=self.store.clock():return []
+        raw=canonical(capacity_snapshot)
         with self.store.transaction(write=True) as db:
             db.execute('CREATE TABLE IF NOT EXISTS runner_capacity_snapshots(id TEXT PRIMARY KEY,payload TEXT NOT NULL,used INTEGER NOT NULL)')
             previous=db.execute('SELECT payload,used FROM runner_capacity_snapshots WHERE id=?',(capacity_snapshot['snapshot_id'],)).fetchone()
-            raw=canonical(capacity_snapshot)
             if previous:require(previous['payload']==raw,'capacity snapshot contents changed')
             else:db.execute('INSERT INTO runner_capacity_snapshots VALUES(?,?,0)',(capacity_snapshot['snapshot_id'],raw))
             used=previous['used'] if previous else 0
             outstanding=db.execute("SELECT count(*) FROM tasks WHERE state='delivering'").fetchone()[0]
             slots=max(0,capacity_snapshot['available_slots']-max(outstanding,used))
             rows=db.execute("SELECT d.id,d.payload,t.task_id FROM deliveries d JOIN tasks t ON json_extract(d.payload,'$.bundle.document.task_id')=t.task_id WHERE t.state='ready' ORDER BY t.priority,t.layout_priority,t.updated_seq,t.task_id LIMIT ?",(slots,)).fetchall()
-            envelopes=[]
-            for row in rows:
-                payload=json.loads(row['payload']);envelope=self._envelope(payload['bundle'])
-                # Evidence verification may have taken time; expire before any lease.
-                if capacity_snapshot['expires_at']<=self.store.clock():break
+        # Hash walks and native provenance checks must never hold the global writer.
+        envelopes=[]
+        for row in rows:
+            envelope=self._envelope(json.loads(row['payload'])['bundle'])
+            with self.store.transaction(write=True) as db:
+                current=db.execute('SELECT payload,used FROM runner_capacity_snapshots WHERE id=?',(capacity_snapshot['snapshot_id'],)).fetchone()
+                require(current and current['payload']==raw,'capacity snapshot contents changed')
+                outstanding=db.execute("SELECT count(*) FROM tasks WHERE state='delivering'").fetchone()[0]
+                slots=max(0,capacity_snapshot['available_slots']-max(outstanding,current['used']))
+                if not slots or capacity_snapshot['expires_at']<=self.store.clock():break
+                latest=db.execute('SELECT payload FROM deliveries WHERE id=?',(row['id'],)).fetchone()
+                require(latest and json.loads(latest['payload'])['bundle']==json.loads(row['payload'])['bundle'],'delivery identity changed during verification')
+                task=db.execute('SELECT state FROM tasks WHERE task_id=?',(row['task_id'],)).fetchone()
+                if not task or task['state']!='ready':continue
                 seq=self.store._event(db,'delivery.taken',dict(delivery_id=row['id'],capacity_snapshot=capacity_snapshot))
                 db.execute("UPDATE tasks SET state='delivering',updated_seq=? WHERE task_id=?",(seq,row['task_id']))
                 envelopes.append(envelope)
                 db.execute('UPDATE runner_capacity_snapshots SET used=used+1 WHERE id=?',(capacity_snapshot['snapshot_id'],))
-            return envelopes
+        return envelopes
 
     def pending(self):
         with self.store.transaction() as db:
             records=[json.loads(r[0]) for r in db.execute("SELECT d.payload FROM deliveries d JOIN tasks t ON json_extract(d.payload,'$.bundle.document.task_id')=t.task_id WHERE t.state='delivering' ORDER BY t.priority,t.layout_priority,t.updated_seq,t.task_id")]
         return [self._envelope(r['bundle']) for r in records]
 
+    def _verified_delivery(self,delivery_id):
+        with self.store.transaction() as db:
+            row=db.execute('SELECT payload FROM deliveries WHERE id=?',(delivery_id,)).fetchone()
+            require(row,'unknown delivery');payload=json.loads(row[0])
+        return payload,self._envelope(payload['bundle'])
+
     def record_handoff(self,delivery_id,result):
         require(result.get('status')=='awaiting_runner' and result.get('delivery_id')==delivery_id,'original handoff required')
+        verified,envelope=self._verified_delivery(delivery_id)
+        receipt=read_ref(result['receipt'],envelope.frozen.artifact_root)
+        require(receipt['delivery_id']==delivery_id and receipt['branch_id']==envelope.document['branch_id'] and receipt['frozen_task']==envelope.frozen.index_ref,'handoff receipt identity mismatch')
         with self.store.transaction(write=True) as db:
             row=db.execute('SELECT payload FROM deliveries WHERE id=?',(delivery_id,)).fetchone();require(row,'unknown delivery')
-            payload=json.loads(row[0]);envelope=self._envelope(payload['bundle'])
-            receipt=read_ref(result['receipt'],envelope.frozen.artifact_root)
-            require(receipt['delivery_id']==delivery_id and receipt['branch_id']==envelope.document['branch_id'] and receipt['frozen_task']==envelope.frozen.index_ref,'handoff receipt identity mismatch')
+            payload=json.loads(row[0]);require(payload['bundle']==verified['bundle'],'delivery identity changed during verification')
             require(payload['handoff'] in (None,result),'handoff receipt changed')
             payload['handoff']=result;db.execute('UPDATE deliveries SET payload=? WHERE id=?',(canonical(payload),delivery_id))
             self.store._event(db,'delivery.awaiting_runner',result)
 
     def ack_started(self,delivery_id,branch_id,receipt):
+        verified,envelope=self._verified_delivery(delivery_id)
+        ack=read_ref(receipt,envelope.frozen.artifact_root)
         with self.store.transaction(write=True) as db:
             row=db.execute('SELECT payload FROM deliveries WHERE id=?',(delivery_id,)).fetchone();require(row,'unknown delivery')
-            payload=json.loads(row[0]);envelope=self._envelope(payload['bundle']);ack=read_ref(receipt,envelope.frozen.artifact_root)
+            payload=json.loads(row[0]);require(payload['bundle']==verified['bundle'],'delivery identity changed during verification')
             require(branch_id==envelope.document['branch_id'] and payload['handoff'],'original handoff not recorded')
             require(ack.get('schema_version')=='runner_started_v1' and ack.get('status')=='started' and ack.get('delivery_id')==delivery_id and ack.get('branch_id')==branch_id and ack.get('runner_id') and ack.get('started_at') and ack.get('handoff_receipt')==payload['handoff']['receipt'],'actual runner acknowledgement required')
             if payload['runner_ack']:

@@ -178,8 +178,18 @@ def run(request):
         else:
             for package in ('player', 'acv', 'tools'):
                 command[-1:-1] = ['--add-dir', str(Path(request['main_root']) / package)]
+        # CLI overrides survive review's --ignore-user-config and match the
+        # frozen contract for every Player, AC and V session.
+        command[-1:-1] = ['-c', 'model_reasoning_effort="high"']
         environment = dict(options['env'])
+        if os.environ.get('TG_TRAINING_PROCESS_OWNER'):
+            environment['TG_TRAINING_PROCESS_OWNER'] = os.environ['TG_TRAINING_PROCESS_OWNER']
         runtime = Path(request['runtime_root'])
+        # SDK source trees are read-only inside Player tools. Numba must compile
+        # into the session workspace rather than shared source/user caches.
+        cache = Path(request['work']).resolve() / '.cache' / 'numba'
+        cache.mkdir(parents=True, exist_ok=True, mode=0o700)
+        environment['NUMBA_CACHE_DIR'] = str(cache)
         environment.update(LIBERO_CONFIG_PATH=str(runtime / '.libero'),
                            TG_BUNDLE_REGISTRY=request['registry']['path'],
                            CUDA_VISIBLE_DEVICES=request['gpu'],
@@ -199,8 +209,28 @@ def run(request):
             imports = native_import_probe(binding, environment, Path(request['audit']))
         else:
             environment.pop('PYTHONPATH', None)
+        admission = request.get('resource_admission')
+        reservation = request.get('resource_reservation')
+        descriptors = (request['owner_fd'],)
+        if admission is not None:
+            if reservation is None:
+                raise ValueError('training admission has no inherited live reservation')
+            path = Path(reservation['path']).resolve()
+            if path.parent != Path(admission['budget']['directory']).resolve():
+                raise ValueError('training reservation escaped shared budget')
+            actual = os.fstat(reservation['fd']); expected = path.stat()
+            if (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino):
+                raise ValueError('training reservation descriptor changed')
+            if json.loads(path.read_text())['resources'] != admission['resources']:
+                raise ValueError('training reservation resources changed')
+            environment['TG_NATIVE_SCENE_BUDGET'] = json.dumps(admission['budget'],sort_keys=True,separators=(',',':'))
+            environment['TG_TRAINING_RESOURCE_ADMISSION'] = json.dumps(admission,sort_keys=True,separators=(',',':'))
+            environment.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1')
+            descriptors += (reservation['fd'],)
+        elif reservation is not None:
+            raise ValueError('training reservation requires an admission contract')
         options['env'] = environment
-        options['pass_fds'] = (request['owner_fd'],)
+        options['pass_fds'] = descriptors
         # Original launch.json remains untouched. Record the actual adapter argv
         # and a strict non-secret environment projection before executing it.
         execution = dict(schema_version='existing_host_execution_v1', command=command,
@@ -209,8 +239,14 @@ def run(request):
             work=request['work'], runtime_root=request['runtime_root'], registry=request['registry'],
             environment={key: environment[key] for key in
                 ('LIBERO_CONFIG_PATH', 'TG_BUNDLE_REGISTRY', 'CUDA_VISIBLE_DEVICES',
-                 'MUJOCO_EGL_DEVICE_ID', 'PATH', 'PYTHONDONTWRITEBYTECODE', 'PYTHONNOUSERSITE')},
+                 'MUJOCO_EGL_DEVICE_ID', 'PATH', 'PYTHONDONTWRITEBYTECODE', 'PYTHONNOUSERSITE', 'NUMBA_CACHE_DIR')},
             controlled_pythonpath=environment.get('PYTHONPATH'))
+        if admission is not None:
+            execution['resource_admission'] = admission
+            execution['resource_reservation'] = reservation
+            for key in ('TG_NATIVE_SCENE_BUDGET', 'TG_TRAINING_RESOURCE_ADMISSION',
+                        'OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS'):
+                execution['environment'][key] = environment[key]
         if access is not None:
             execution['evidence_access'] = access
         path = Path(request['audit']) / 'actual-host-execution.json'

@@ -59,7 +59,7 @@ class OuterCoordinator:
                     layout=dict(initialization_parameters=config['initialization_parameters'],workspace_parameters=config.get('workspace_parameters',{})),
                     scope='Public resolved configuration choices; not physics, reachability or admission evidence'))
             history['tasks']=[dict({k:t[k] for k in fields},condition_summary=condition_summary(t['task_id']),evidence_refs=[]) for t in tasks]
-            history.update(snapshot_seq=seq,queued_task_ids=[t['task_id'] for t in tasks if t['state'] not in ('skipped','delivered')],unhanded_count=sum(t['state'] not in ('skipped','delivered') for t in tasks),external_worker_limit=3,unhanded_limit=6)
+            history.update(snapshot_seq=seq,queued_task_ids=[t['task_id'] for t in tasks if t['state'] not in ('skipped','delivered')],unhanded_count=sum(t['state'] not in ('skipped','delivered') for t in tasks),external_worker_limit=3,unhanded_limit=self.store.unhanded_limit)
             result['feedback_summaries']['evidence_registry']=evidence
             active=set(result['task_history']['active_branch_ids'])
             for family in result['task_space']['families']:
@@ -93,7 +93,7 @@ class OuterCoordinator:
                 allocation=allocate_slots(snapshot,[],mode=getattr(self.pipeline,'binding_mode','production'))
                 if allocation['status']!='allocated':return dict(status=allocation['status'],requests=[])
                 count=db.execute("SELECT count(*) FROM tasks WHERE state NOT IN ('skipped','delivered')").fetchone()[0]
-                if count+3>6:return dict(status='waiting_for_capacity',requests=[])
+                if count+3>self.store.unhanded_limit:return dict(status='waiting_for_capacity',requests=[])
                 seq=self.store._event(db,'coordinator.slots_reserved',dict(batch_id=batch_id,slots=allocation['slots']))
                 for slot in allocation['slots']:
                     provisional='slot_'+hashlib.sha256(canonical([batch_id,slot['slot_id']]).encode()).hexdigest()

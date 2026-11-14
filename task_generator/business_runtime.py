@@ -182,6 +182,21 @@ class BusinessNativeCallbacks:
     def freeze(self,job,selected,heartbeat,*,registration_result=None):return self._verifier(job).freeze(job,selected,heartbeat,registration_result=registration_result)
 
 
+
+def latest_meta_context(original):
+    """Read the latest committed Meta and verify every referenced document."""
+    with original.transaction() as db:
+        row=db.execute('SELECT version,entry FROM meta_revisions ORDER BY version DESC LIMIT 1').fetchone()
+    if row is None:return dict(version=0,revision_ref=None,documents={},source_entry_ids=[],unresolved_conflicts=[])
+    ref=json.loads(row[1]);value=read_ref(ref)
+    require(value['version']==row[0],'latest Meta revision identity changed')
+    documents=value['documents'];files=value['document_files']
+    require(set(documents)==set(files),'Meta document inventory changed')
+    for name,body in documents.items():
+        require(read_ref(files[name],json_value=False)==body.encode(),'Meta document content changed')
+    for source in value['source_entries'].values():read_ref(source)
+    return dict(version=row[0],revision_ref=ref,documents=documents,source_entry_ids=value['source_entry_ids'],unresolved_conflicts=value['unresolved_conflicts'])
+
 class BusinessRuntime:
     """Explicit public steps; the caller controls paid/model/native dispatch."""
     def __init__(self,spec):
@@ -193,7 +208,7 @@ class BusinessRuntime:
         self.spec=spec;self.root=Path(spec['artifact_root']).resolve()
         outer=verify_code(spec['outer_code_root'])
         require(Path(__file__).resolve().parents[1]==Path(outer['root']),'business entry differs from independently frozen outer code')
-        self.store=OuterStore(spec['outer_store']);self.pipeline=ProposalPipeline(spec['pipeline_root'],spec['model_config'],binding_mode='production')
+        self.store=OuterStore(spec['outer_store'],unhanded_limit=spec.get('unhanded_limit'));self.pipeline=ProposalPipeline(spec['pipeline_root'],spec['model_config'],binding_mode='production')
         require(self.store.path.resolve().is_relative_to(self.root) and self.pipeline.root.is_relative_to(self.root),'business journal/pipeline must be inside artifact root')
         self.coordinator=OuterCoordinator(self.store,self.pipeline,self.root)
         self.original=BranchStore(spec['original_store'])
@@ -229,7 +244,9 @@ class BusinessRuntime:
 
     def snapshot(self,capacity):
         branches,conditions,summaries=business_feedback_bindings(self.store,self.original,self.root,read_ref(self.spec['branch_bindings_ref'],self.root),read_ref(self.spec['task_conditions_ref'],self.root))
-        result=build_business_snapshot(self.coordinator,self.original,self.catalog,self.annotations,research_contract=read_ref(self.spec['research_contract_ref'],self.root),branches=branches,task_conditions=conditions,capacity=capacity,task_summaries=summaries)
+        research=read_ref(self.spec['research_contract_ref'],self.root)
+        if self.spec.get('include_latest_meta',False):research=dict(research,latest_meta=latest_meta_context(self.original))
+        result=build_business_snapshot(self.coordinator,self.original,self.catalog,self.annotations,research_contract=research,branches=branches,task_conditions=conditions,capacity=capacity,task_summaries=summaries)
         return seal(self.root/'business-snapshots',result)
 
     def begin(self,snapshot_ref,batch_id):return self.coordinator.begin(read_ref(snapshot_ref,self.root),batch_id)

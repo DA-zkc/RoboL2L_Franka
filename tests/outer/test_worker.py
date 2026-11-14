@@ -55,6 +55,43 @@ class GeneratorWorkerTests(unittest.TestCase):
         callbacks=WorkerCallbacks(compile,prepare,verify,freeze)
         return GeneratorWorker(self.store,self.root,callbacks)
 
+    def test_independent_stores_isolate_same_task_work_and_resume_stably(self):
+        import sqlite3
+        from dataclasses import replace
+        from task_generator.worker import GeneratorWorker,AwaitingNative
+        worker=self.service();worker.attach_result(self.result,self.runner)
+        other_path=self.root/'other.sqlite'
+        with sqlite3.connect(self.store.path) as source,sqlite3.connect(other_path) as target:source.backup(target)
+        paths=[]
+        def compile(config,workdir,heartbeat):
+            heartbeat();paths.append(workdir)
+            return AwaitingNative('awaiting_compile','test wait')
+        callbacks=replace(worker.callbacks,compile=compile)
+        worker.callbacks=callbacks;worker.run_once('one')
+        other=GeneratorWorker(OuterStore(other_path),self.root,callbacks);other.run_once('two')
+        resumed=GeneratorWorker(self.store,self.root,callbacks);resumed.run_once('resumed')
+        self.assertNotEqual(paths[0],paths[1]);self.assertEqual(paths[0],paths[2])
+
+    def test_long_callback_without_internal_heartbeat_keeps_lease_and_stops_keeper(self):
+        import time,threading
+        from concurrent.futures import ThreadPoolExecutor
+        from dataclasses import replace
+        from task_generator.worker import AwaitingNative
+        worker=self.service();worker.attach_result(self.result,self.runner);worker.lease_seconds=.3
+        entered=threading.Event();finish=threading.Event()
+        def compile(config,workdir,heartbeat):
+            entered.set();finish.wait(3)
+            return AwaitingNative('awaiting_compile','test wait')
+        worker.callbacks=replace(worker.callbacks,compile=compile)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future=pool.submit(worker.run_once,'long-check')
+            try:
+                self.assertTrue(entered.wait(2));time.sleep(.7)
+                self.assertIsNone(self.store.take_worker('other',eligible_task_ids=[self.tid]))
+            finally:finish.set()
+            self.assertEqual(future.result()['status'],'awaiting_compile')
+        self.assertEqual(self.store.snapshot()['active_worker_count'],0)
+
     def test_seed_global_missing_calibration_releases_without_recording_seed(self):
         from dataclasses import replace
         from task_generator.worker import AwaitingNative

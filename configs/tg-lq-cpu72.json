@@ -1,0 +1,64 @@
+{
+  "native_parallel": {
+    "cpu_only_workers": true,
+    "max_cpu_tokens": 72,
+    "max_scenes": 72,
+    "max_memory_mib": 131072,
+    "scene_memory_mib": 1536,
+    "max_gpu_scenes": 28,
+    "workers": 4,
+    "reserve_worker_groups": true,
+    "gpu_limits": {
+      "1": 4,
+      "2": 4,
+      "3": 4,
+      "4": 4,
+      "5": 4,
+      "6": 4,
+      "7": 4
+    }
+  },
+  "resource_policy": "dynamic",
+  "resources": {
+    "gpu1": {
+      "gpu": "1",
+      "egl_device_id": "1",
+      "slots": 4
+    },
+    "gpu2": {
+      "gpu": "2",
+      "egl_device_id": "2",
+      "slots": 4
+    },
+    "gpu3": {
+      "gpu": "3",
+      "egl_device_id": "3",
+      "slots": 4
+    },
+    "gpu4": {
+      "gpu": "4",
+      "egl_device_id": "4",
+      "slots": 4
+    },
+    "gpu5": {
+      "gpu": "5",
+      "egl_device_id": "5",
+      "slots": 4
+    },
+    "gpu6": {
+      "gpu": "6",
+      "egl_device_id": "6",
+      "slots": 4
+    },
+    "gpu7": {
+      "gpu": "7",
+      "egl_device_id": "7",
+      "slots": 4
+    }
+  },
+  "gpu_memory_policy": {
+    "per_scene_mib": 2048,
+    "reserve_mib": 2048,
+    "poll_seconds": 0.5
+  }
+}

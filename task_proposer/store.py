@@ -22,7 +22,7 @@ ACTIVE="state NOT IN ('skipped','delivered')"
 
 
 class OuterStore:
-    def __init__(self,path,*,clock=time.time):
+    def __init__(self,path,*,clock=time.time,unhanded_limit=None):
         self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True);self.clock=clock
         with closing(self._connect()) as db:
             db.execute('PRAGMA journal_mode=WAL')
@@ -45,6 +45,16 @@ class OuterStore:
             if 'layout_priority' not in {row[1] for row in db.execute('PRAGMA table_info(tasks)')}:
                 db.execute('ALTER TABLE tasks ADD COLUMN layout_priority INTEGER NOT NULL DEFAULT 0')
             db.execute('CREATE TABLE IF NOT EXISTS resolved_layouts(task_id TEXT PRIMARY KEY, fingerprint TEXT UNIQUE NOT NULL, config TEXT NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS outer_settings(name TEXT PRIMARY KEY,value TEXT NOT NULL)')
+            saved=db.execute("SELECT value FROM outer_settings WHERE name='unhanded_limit'").fetchone()
+            limit=int(saved[0]) if saved else (6 if unhanded_limit is None else unhanded_limit)
+            require(type(limit) is int and limit in (6,12),'supported unhanded capacity must be 6 or 12')
+            require(unhanded_limit is None or type(unhanded_limit) is int and unhanded_limit==limit,'persisted outer capacity changed')
+            if not saved:
+                require(limit==6 or db.execute('SELECT count(*) FROM tasks').fetchone()[0]==0,'cannot change legacy active queue capacity')
+                db.execute("INSERT OR IGNORE INTO outer_settings VALUES('unhanded_limit',?)",(str(limit),))
+            self.unhanded_limit=int(db.execute("SELECT value FROM outer_settings WHERE name='unhanded_limit'").fetchone()[0])
+            require(self.unhanded_limit==limit,'concurrent outer capacity configuration changed')
 
     def _connect(self):
         db=sqlite3.connect(self.path,timeout=30,isolation_level=None)
@@ -74,7 +84,7 @@ class OuterStore:
             if old:
                 require(old['payload']==raw,'batch already has different payload');return json.loads(old['result'])
             count=db.execute(f'SELECT count(*) FROM tasks WHERE {ACTIVE}').fetchone()[0]
-            if count+3>6:return dict(status='waiting_for_capacity',task_ids=[])
+            if count+3>self.unhanded_limit:return dict(status='waiting_for_capacity',task_ids=[])
             seq=self._event(db,'batch.reserved',dict(batch_id=batch_id,task_ids=[e['task_id'] for e in entries]))
             for e in entries:
                 require(e['purpose'] in ('coverage','success','efficiency_transfer'),'unknown purpose')

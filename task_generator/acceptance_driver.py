@@ -47,6 +47,11 @@ class NativeStageDriver:
         self.root=Path(root).resolve();self.cases=cases;self.store=store
         self.contexts={};self.samplers={};self.captures={};self.registrations={}
 
+    def remaining_seed_demand(self,node):
+        if node.get("stage")!="seed":return None
+        sampler=self.samplers.get(node["task_case"])
+        return None if sampler is None else sampler.remaining_seed_demand()
+
     def input_versions(self,key):
         from task_proposer.identity import canonical
         import hashlib

@@ -11,7 +11,7 @@ from task_proposer.contracts import require
 
 def cpu_worker_environment(environment):
     env=dict(environment)
-    env.update(CUDA_VISIBLE_DEVICES='',MUJOCO_GL='disable')
+    env.update(TG_NATIVE_CPU_ONLY="1",CUDA_VISIBLE_DEVICES='',MUJOCO_GL='disable')
     env.pop('MUJOCO_EGL_DEVICE_ID',None)
     return env
 
@@ -30,11 +30,23 @@ def assert_no_renderer(env):
 
 
 def make_cpu_adapter(base,options):
-    require(os.environ.get('MUJOCO_GL')=='disable' and os.environ.get('CUDA_VISIBLE_DEVICES')=='',
-            'CPU-only adapter requires GPU-disabled process environment')
+    require(os.environ.get("TG_NATIVE_CPU_ONLY")=="1" and
+            os.environ.get("CUDA_VISIBLE_DEVICES")=="" and
+            "MUJOCO_EGL_DEVICE_ID" not in os.environ,
+            "CPU-only adapter requires an explicitly GPU-disabled worker")
     adapter_module=importlib.import_module(base.__module__)
     wrapper=importlib.import_module(adapter_module._load_offscreen_render_env().__module__)
-    def factory(**kwargs):return wrapper.ControlEnv(**headless_options(kwargs))
+    # Robosuite 1.4 rewrites MUJOCO_GL to egl during import even when no
+    # renderer is requested. Restore the explicit worker mode after imports;
+    # actual renderer absence is enforced on the constructed native scene.
+    os.environ["MUJOCO_GL"]="disable"
+    def factory(**kwargs):
+        env=wrapper.ControlEnv(**headless_options(kwargs))
+        try:assert_no_renderer(env.env)
+        except BaseException:
+            env.close()
+            raise
+        return env
     class PhysicsWorkerAdapter(base):
         def get_observation(self):
             # reset() calls this after the unchanged native settling loop.

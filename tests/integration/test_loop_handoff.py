@@ -83,6 +83,72 @@ class HandoffTests(unittest.TestCase):
         # The same snapshot with new contents must be rejected, not expand capacity.
         with self.assertRaises(ValueError):queue.take_ready(dict(snapshot,available_slots=3))
 
+    def assert_validation_does_not_hold_writer(self, phase):
+        import sqlite3
+        from unittest.mock import patch
+        from task_proposer.queue import DeliveryQueue
+        from task_generator.delivery import start_or_reconcile
+        from task_proposer.artifacts import seal
+        queue=DeliveryQueue(self.store);delivery=queue.mark_ready(self.frozen,self.runner)
+        snapshot=dict(snapshot_id='parallel',expires_at=self.store.clock()+30,available_slots=1)
+        if phase!='take':queue.take_ready(snapshot)
+        result=start_or_reconcile(delivery,BranchStore(self.root/'inner',player=CampaignPlayer()))
+        if phase=='ack':queue.record_handoff(delivery.document['delivery_id'],result)
+        original=queue._envelope
+        def validate(record):
+            # Model another worker renewing its lease while evidence is checked.
+            with sqlite3.connect(self.store.path,timeout=0) as other:
+                other.execute("INSERT INTO events(kind,payload) VALUES('concurrent.heartbeat','{}')")
+            return original(record)
+        with patch.object(queue,'_envelope',side_effect=validate):
+            if phase=='take':self.assertEqual(len(queue.take_ready(snapshot)),1)
+            elif phase=='handoff':queue.record_handoff(result['delivery_id'],result)
+            else:
+                ack=seal(self.root,dict(schema_version='runner_started_v1',status='started',delivery_id=result['delivery_id'],branch_id=result['branch_id'],runner_id='fixture',started_at='fixture',handoff_receipt=result['receipt']))
+                queue.ack_started(result['delivery_id'],result['branch_id'],ack)
+
+    def test_take_ready_does_not_block_other_writers_during_validation(self):
+        self.assert_validation_does_not_hold_writer('take')
+
+    def test_handoff_does_not_block_other_writers_during_validation(self):
+        self.assert_validation_does_not_hold_writer('handoff')
+
+    def test_ack_does_not_block_other_writers_during_validation(self):
+        self.assert_validation_does_not_hold_writer('ack')
+
+    def test_take_commits_first_verified_candidate_before_later_expiry(self):
+        from unittest.mock import patch
+        from task_proposer.queue import DeliveryQueue
+        queue=DeliveryQueue(self.store);delivery=queue.mark_ready(self.frozen,self.runner)
+        with self.store.transaction(write=True) as db:
+            row=dict(db.execute('SELECT * FROM tasks WHERE task_id=?',(delivery.document['task_id'],)).fetchone())
+            row.update(task_id='second',resolved_fingerprint=None,updated_seq=row['updated_seq']+1)
+            db.execute('INSERT INTO tasks('+','.join(row)+') VALUES('+','.join('?' for _ in row)+')',list(row.values()))
+            payload=json.loads(db.execute('SELECT payload FROM deliveries').fetchone()[0])
+            payload['bundle']['document']['task_id']='second'
+            db.execute('INSERT INTO deliveries VALUES(?,?)',('second',json.dumps(payload)))
+        now=[0];self.store.clock=lambda:now[0]
+        def validate(record):
+            now[0]+=40
+            return delivery
+        with patch.object(queue,'_envelope',side_effect=validate):
+            result=queue.take_ready(dict(snapshot_id='two-slow',expires_at=60,available_slots=2))
+        self.assertEqual(result,[delivery])
+        with self.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT state FROM tasks WHERE task_id='second'").fetchone()[0],'ready')
+
+    def test_concurrent_take_cannot_claim_same_delivery_twice(self):
+        from unittest.mock import patch
+        from task_proposer.queue import DeliveryQueue
+        queue=DeliveryQueue(self.store);delivery=queue.mark_ready(self.frozen,self.runner)
+        original=queue._envelope;other=[]
+        def validate(record):
+            other.extend(DeliveryQueue(self.store).take_ready(dict(snapshot_id='racing',expires_at=self.store.clock()+30,available_slots=1)))
+            return original(record)
+        with patch.object(queue,'_envelope',side_effect=validate):
+            self.assertEqual(queue.take_ready(dict(snapshot_id='first',expires_at=self.store.clock()+30,available_slots=1)),[])
+        self.assertEqual(len(other),1)
+
     def test_delivery_branch_identity_cannot_be_changed_on_retry(self):
         from task_generator.delivery import prepare_delivery
         delivery=prepare_delivery(self.frozen,self.runner)

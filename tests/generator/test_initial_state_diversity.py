@@ -71,15 +71,15 @@ class InitialStateDiversityTests(unittest.TestCase):
     def report(self,s,check,seed):
         return seal(s.artifact_root/'reports',combine_checks('task',s.config_hash,seed,'v',['physics'],[check('pass')]))
 
-    def test_twenty_passing_ids_for_one_layout_never_select_fifteen(self):
+    def test_passing_ids_for_one_layout_never_select_fifteen(self):
         with tempfile.TemporaryDirectory() as d:
             s,check=self.setup_sampler(d);block=s.next_block()
             for seed in block:s.record(self.report(s,check,seed),initial_state=seal(Path(d)/'states',snapshot(seed)))
             result=s.finish_block()
             self.assertEqual(result['status'],'continue_sampling')
             self.assertEqual(result['unique_state_count'],1)
-            self.assertEqual(result['duplicate_count'],19)
-            self.assertEqual(result['passed_count'],20)
+            self.assertEqual(result['duplicate_count'],len(block)-1)
+            self.assertEqual(result['passed_count'],len(block))
             self.assertNotIn('selected',result)
 
     def test_strict_missing_state_waits_and_can_attach_once_without_report_change(self):

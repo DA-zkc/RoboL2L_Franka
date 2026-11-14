@@ -199,19 +199,24 @@ class NativeVerifierCallbacks:
         """
         return self._dispatch(job,'prepare_inputs',heartbeat,collection_mode='production',protocol=protocol_ref)['result_ref']
 
+    def _compiled_config_ref(self,job):
+        build=read_ref(job['build_manifest'],self.root)
+        require(read_ref(build['config'],self.root)==job['config'],'sampling configuration differs from compiled task')
+        return build['config']
+
     def sampling_options(self,job):
         from .native_registration import load_registration
         from .initial_state_diversity import registration_state_resolution
         policy=read_ref(self.policy_ref,self.root)
         tool=load_registration(policy['registration_closure'])
-        return dict(config_ref=job['config_ref'],state_resolution=registration_state_resolution(tool.verify_reopen))
+        return dict(config_ref=self._compiled_config_ref(job),state_resolution=registration_state_resolution(tool.verify_reopen))
 
     def seed_initial_state(self,job,seed,heartbeat):
         # Reconcile the original immutable seed receipt; never invent a layout
         # from a different reset or count robot integration noise as diversity.
         result=self._dispatch(job,'seed',heartbeat,cache_only=True,seed=seed)
         report=read_ref(result['report'],self.root)
-        require(report['seed']==seed and report['task_id']==job['task_id'] and report['config_hash']==job['config_ref']['sha256'],'initial-state receipt identity mismatch')
+        require(report['seed']==seed and report['task_id']==job['task_id'] and report['config_hash']==self._compiled_config_ref(job)['sha256'],'initial-state receipt identity mismatch')
         return result['entry_snapshot']
 
     def capture_entry(self,job,seed,capture_role,heartbeat):
@@ -229,7 +234,7 @@ class NativeVerifierCallbacks:
             from .worker import AwaitingNative
             return AwaitingNative(result['status'],result['reason'])
         report=read_ref(result['report'],self.root);validate_document('verifier_report_v1',report)
-        require(report['task_id']==job['task_id'] and report['config_hash']==job['config_ref']['sha256'] and report['seed']==seed,'native seed report identity mismatch')
+        require(report['task_id']==job['task_id'] and report['config_hash']==self._compiled_config_ref(job)['sha256'] and report['seed']==seed,'native seed report identity mismatch')
         return result['report']
 
     def freeze(self,job,selected,heartbeat,*,registration_result=None):
