@@ -3,24 +3,17 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "robol2l-player"
-version = "0.2.0"
-description = "The ASPIRE Player analysis layer and Assistant Coach handoff."
-requires-python = ">=3.11"
-
-[project.optional-dependencies]
-outer = ["jsonschema>=4.18,<5"]
+name = "robol2l-franka-player"
+version = "0.1.0"
+description = "Single-arm real-robot experiment console with imported AC/C guidance"
+requires-python = ">=3.10"
+dependencies = []
 
 [project.scripts]
-robol2l-player = "player.cli:main"
-robol2l-acv = "acv.cli:main"
-rsi-tasks = "task_proposer.cli:main"
+franka-player = "franka_player.server:main"
 
 [tool.setuptools.packages.find]
-include = ["player*", "acv*", "task_proposer*", "task_generator*"]
+include = ["franka_player*"]
 
 [tool.setuptools.package-data]
-player = ["prompts/*.md"]
-acv = ["prompts/*.md", "revision.md", "revision-agent.md", "verifier-agent.md", "outer_prompts/*.md"]
-task_proposer = ["prompts/*.md", "schemas/*.json"]
-task_generator = ["prompts/*.md", "original_main_sources.json"]
+franka_player = ["web/*"]
