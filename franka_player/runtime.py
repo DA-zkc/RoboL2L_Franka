@@ -33,6 +33,15 @@ class Runtime(Protocol):
     def act(self, tool: str, arguments: dict) -> dict: ...
     def close(self) -> None: ...
 
+class CapRuntime(Protocol):
+    def validate(self, config: dict) -> None: ...
+    def describe(self) -> dict: ...
+    def observe(self) -> dict: ...
+    def execute_program(self, source: str, should_pause) -> dict: ...
+    def validation_evidence(self) -> dict: ...
+    def close(self) -> None: ...
+
+
 class UnconfiguredRuntime:
     def validate(self, config):
         raise ValueError("hardware_adapter_missing")
@@ -73,14 +82,16 @@ def model_messages(experiment, observation, history):
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content}]
 
 def decide(config, experiment, observation, history):
-    """OpenAI-compatible chat transport. The caller supplies a capable model/API.
-    No API key is accepted from the UI or persisted; only an environment name.
-    """
+    return request_decision(config, model_messages(experiment, observation, history))
+
+
+def request_decision(config, messages):
+    """Shared model transport; credentials exist only in the server environment."""
     secret = os.environ.get(config["api_key_env"], "")
     if not secret:
         raise ValueError("api_key_missing")
     payload = {"model": config["model"],
-               "messages": model_messages(experiment, observation, history),
+               "messages": messages,
                "response_format": {"type": "json_object"}}
     if config["reasoning"] != "none":
         payload["reasoning_effort"] = config["reasoning"]
@@ -91,11 +102,19 @@ def decide(config, experiment, observation, history):
     # Provider failures must not print response bodies or credential-bearing headers.
     try:
         with urllib.request.urlopen(request, timeout=90) as response:
-            value = json.load(response)
-        decision = json.loads(value["choices"][0]["message"]["content"])
+            raw = response.read(200001)
+            if len(raw) > 200000:
+                raise ValueError("response_too_large")
+            value = json.loads(raw)
+        content = value["choices"][0]["message"]["content"]
+    except urllib.error.HTTPError as error:
+        raise RuntimeError('model_request_failed_http_'+str(error.code)) from None
     except Exception:
         raise RuntimeError("model_request_failed") from None
-    return decision
+    try:
+        return json.loads(content)
+    except (ValueError, TypeError):
+        raise ValueError("invalid_model_json") from None
 
 def validate_decision(value):
     if not isinstance(value, dict) or value.get("kind") not in ("act", "complete", "assist"):

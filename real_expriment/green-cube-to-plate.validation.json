@@ -1,0 +1,197 @@
+{
+  "status": "passed",
+  "experiment_id": "315962c4838c",
+  "model": "gpt-6-astra",
+  "reasoning": "medium",
+  "model_source": "real_remote_api",
+  "model_turns": 2,
+  "program_rounds": 1,
+  "api_calls": 6,
+  "motion_sent": false,
+  "physical_task_success": false,
+  "validation": {
+    "checks": {
+      "robot_read": true,
+      "dual_rgbd": true,
+      "color_detection": true,
+      "surface_localization": true,
+      "offline_plan": true
+    },
+    "passed": true,
+    "observation_ids": [
+      "obs-38510b142090",
+      "obs-1bed274c340e"
+    ],
+    "surface_points": [
+      {
+        "pixel": [
+          518,
+          450
+        ],
+        "point_camera_m": [
+          -0.13433589953720848,
+          0.04967805198353564,
+          0.6850000619888306
+        ],
+        "point_base_m": [
+          0.5178994855307286,
+          -0.14858769179601064,
+          0.0519890948907748
+        ],
+        "depth_m": 0.6850000619888306,
+        "depth_valid_samples": 25,
+        "frame": "base",
+        "meaning": "visible surface estimate, not an object centre or grasp pose"
+      },
+      {
+        "pixel": [
+          711,
+          482
+        ],
+        "point_camera_m": [
+          0.08699693702375749,
+          0.09085907134754456,
+          0.7280000448226929
+        ],
+        "point_base_m": [
+          0.5003724703494388,
+          0.07455661641434566,
+          0.002668502114015092
+        ],
+        "depth_m": 0.7280000448226929,
+        "depth_valid_samples": 25,
+        "frame": "base",
+        "meaning": "visible surface estimate, not an object centre or grasp pose"
+      }
+    ],
+    "plan_ids": [
+      "plan-6030bf9da150"
+    ],
+    "motion_sent": false,
+    "physical_task_success": false,
+    "scope": "read_perceive_plan",
+    "limitations": [
+      "Color regions are not verified semantic identity or grasp poses.",
+      "A small local probe is not a complete pick/place plan.",
+      "No object was lifted or placed by this validation."
+    ]
+  },
+  "plan": {
+    "path": "/home/solution/RoboL2L-Franka-single-arm-player/runs/cap/20261115T125005Z-session-a7671500/plan-6030bf9da150.json",
+    "path_length_m": 0.004996975901532622,
+    "sampled_collision_checks": 201,
+    "status": "offline_path_checked",
+    "executed": false,
+    "motion_executable": false,
+    "environment_geometry_reviewed": false
+  },
+  "programs": [
+    {
+      "id": "program-b0ac38745408",
+      "source_sha256": "e6f82967c4f866fb5960541f8d630e93a3e6a6b6cb097b32700f365a3b026120",
+      "source_path": "/home/solution/RoboL2L-Franka-single-arm-player/runs/cap/20261115T125005Z-session-a7671500/program-b0ac38745408/source.py",
+      "result_path": "/home/solution/RoboL2L-Franka-single-arm-player/runs/cap/20261115T125005Z-session-a7671500/program-b0ac38745408/result.json",
+      "motion_sent": false,
+      "started_s": 1794747036.8475502,
+      "ok": true,
+      "status": "returned",
+      "value": {
+        "returned": {
+          "green_regions": [
+            {
+              "color": "green",
+              "area_px": 16881,
+              "bbox_xywh": [
+                31,
+                0,
+                162,
+                273
+              ],
+              "pixel": [
+                113,
+                133
+              ],
+              "semantic_identity": "unverified_color_region"
+            },
+            {
+              "color": "green",
+              "area_px": 3173,
+              "bbox_xywh": [
+                490,
+                435,
+                55,
+                76
+              ],
+              "pixel": [
+                517,
+                468
+              ],
+              "semantic_identity": "unverified_color_region"
+            }
+          ],
+          "cube_candidate_surface": {
+            "pixel": [
+              518,
+              450
+            ],
+            "point_camera_m": [
+              -0.13433589953720848,
+              0.04967805198353564,
+              0.6850000619888306
+            ],
+            "point_base_m": [
+              0.5178994855307286,
+              -0.14858769179601064,
+              0.0519890948907748
+            ],
+            "depth_m": 0.6850000619888306,
+            "depth_valid_samples": 25,
+            "frame": "base",
+            "meaning": "visible surface estimate, not an object centre or grasp pose"
+          },
+          "plate_visible_surface": {
+            "pixel": [
+              711,
+              482
+            ],
+            "point_camera_m": [
+              0.08699693702375749,
+              0.09085907134754456,
+              0.7280000448226929
+            ],
+            "point_base_m": [
+              0.5003724703494388,
+              0.07455661641434566,
+              0.002668502114015092
+            ],
+            "depth_m": 0.7280000448226929,
+            "depth_valid_samples": 25,
+            "frame": "base",
+            "meaning": "visible surface estimate, not an object centre or grasp pose"
+          },
+          "probe_offset_m": [
+            0,
+            0,
+            0.005
+          ],
+          "limitations": "查看宿主记录的规划结果以确认检查是否通过；颜色区域不证明物体身份，表面点不是抓取姿态，5 mm 局部规划不是完整抓放路径，未执行物理运动。"
+        },
+        "api_calls": 6,
+        "executed_motion": false,
+        "program_contract": "bounded_run_api_v1"
+      },
+      "api_calls": 6,
+      "finished_s": 1794747037.4886787
+    }
+  ],
+  "bundle": {
+    "path": "/home/solution/RoboL2L-Franka-single-arm-player/real_expriment/green-cube-to-plate.zip",
+    "sha256": "8ea59d11ff9b843078a2a8d7fe66200d956e4c7c61413e02868f094ee6d79129",
+    "browser_upload_verified": true,
+    "files": 20
+  },
+  "software_tests_passed": 45,
+  "pip_check": "passed",
+  "error_recovery_test": "software_fixture_only; real run succeeded on first generated program",
+  "summary": "本轮离线验证通过：宿主已记录 FR3/夹爪状态、腕部与全局对齐 RGB-D、非空绿色区域，以及绿色立方体候选和盘子可见表面的有效深度点（各25个样本）。向上5 mm局部离线规划 plan-6030bf9da150 已通过检查；生成代码与执行结果已记录，执行无错误。新观测 obs-1bed274c340e 中绿色候选仍在盘子旁。颜色区域不能独立证明身份，表面点不是抓取姿态，局部规划不代表完整抓放路径。未发送机器人或夹爪运动，未完成实际提起、放置或释放。"
+}

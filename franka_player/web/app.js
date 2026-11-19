@@ -11,7 +11,7 @@ pipeline:['实验流程','Experiment pipeline'],flowHint:['观察 → 推理 →
 start:['开始新尝试','Start new attempt'],pause:['请求暂停','Request pause'],resume:['继续实验','Resume'],stop:['结束本次尝试','End attempt'],next:['下一个实验 →','Next experiment →'],
 helpRequired:['等待操作者处理','Waiting for operator'],operatorNote:['处理情况与继续指令','Intervention and continuation instruction'],confirmHelp:['确认处理，重新观察','Confirm & re-observe'],
 runtimeSettings:['API 与模型配置','API & model configuration'],boundarySettings:['只在非运行状态修改','Editable only when idle'],
-api:['API 地址 · OpenAI-compatible','API base · OpenAI-compatible'],model:['模型 ID','Model ID'],reasoning:['推理深度','Reasoning effort'],keyEnv:['密钥环境变量名','API key environment variable'],budget:['每次尝试动作上限','Action limit per attempt'],station:['站点配置标识（待接入）','Station configuration ID'],
+api:['API 地址 · OpenAI-compatible','API base · OpenAI-compatible'],model:['模型 ID','Model ID'],reasoning:['推理深度','Reasoning effort'],keyEnv:['密钥环境变量名','API key environment variable'],budget:['每次尝试动作上限','Action limit per attempt'],station:['站点配置标识','Station configuration ID'],
 secretHint:['这里只保存环境变量名，不接收或保存密钥。模型须支持 JSON 输出；推理深度须与 API 兼容。','Only the environment variable name is stored, never the secret. Model must support JSON output and the selected reasoning effort.'],
 save:['保存运行配置','Save configuration'],guidance:['导入的 AC / C 经验','Imported AC / C guidance'],guidanceHint:['按实验冻结原文与 SHA-256；作为 Agent 上下文，不运行 AC/C 训练。','Text and SHA-256 frozen per experiment. Used as agent context; no AC/C training.'],
 criteria:['物理成功条件','Physical success criteria'],evidence:['当前尝试 · 执行证据','Current attempt · Evidence'],export:['导出记录','Export records'],timeline:['事件时间线','Event timeline'],persistent:['持久保存','Persisted'],
@@ -35,6 +35,23 @@ no_next_experiment:['队列中没有下一个实验','No next experiment in queu
 runtime_error:['运行接口发生错误；检查站点适配器','Runtime error; inspect the station adapter'],process_restarted:['进程已重启，需重新开始尝试','Process restarted; start a new attempt'],invalid_request:['请求格式无效','Invalid request'],
 guidanceFileTooLarge:['经验文件超过 100 KB','Guidance file exceeds 100 KB'],jsonInvalid:['实验 JSON 格式无效','Invalid experiment JSON']
 };
+Object.assign(pairs, {
+ confirmPhysicalStart:['开始真实抓放实验？Agent 将自主生成 CaP 并移动机械臂和夹爪。启动后不自动重试执行故障；请保持工作区无人、急停可用。','Start the physical experiment? The agent will generate CaP and move the robot and gripper. Execution faults stop without automatic retry; keep the workspace clear and E-stop available.'],
+ physicalFlowHint:['CaP：实时观察 → 自主生成代码 → 有界真实执行 → 实测反馈 → 物理结果验证。','CaP: live observation → autonomous code generation → guarded physical execution → measured feedback → physical verification.'],
+ physical_execution_fault_no_retry:['真实执行发生故障，已停止；不会自动重试','Physical execution fault; stopped without automatic retry'],
+ loadZIP:['选择实验 ZIP','Choose experiment ZIP'], uploadZIP:['上传并加载 ZIP','Upload & load ZIP'], chooseZIP:['请先选择 ZIP 文件','Choose a ZIP file first'],
+ zipHint:['ZIP 保留任务、AC/C 和参考资料；校验后加载，不执行附带代码、不替换本站标定。','ZIP preserves task, AC/C and references. Import validates files; it neither runs attached code nor installs calibration.'],
+ loadHint:['优先上传实验 ZIP；也可手动填写或载入 JSON。加载不会开始执行。','Upload an experiment ZIP, or use the form / JSON. Loading never starts execution.'],
+ validated:['离线验收通过','Offline validation passed'], code_generated:['模型生成代码','Model generated code'], program_returned:['程序执行反馈','Program feedback'],
+ invalid_model_response:['模型响应格式错误，返回修正','Invalid model response; feedback returned'], incomplete_evidence:['验收证据不足','Insufficient validation evidence'],
+ cap_round_budget_reached:['已达到 CaP 模型轮次上限','CaP model-round budget reached'],
+ confirmCapStart:['开始 CaP 读取、感知与离线规划验收？会调用配置的模型并提交当前相机图像，不发送机械臂或夹爪运动指令。','Start CaP observation, perception and offline planning validation? The configured model receives current camera images; no robot or gripper motion is sent.'],
+ budget:['每次尝试模型轮次上限','Model-round limit per attempt'], actions:['执行轮次','Execution rounds'],
+ flowHint:['CaP：观察 → 模型生成代码 → 受限执行 → 反馈／修正 → 离线验收。真实运动禁用。','CaP: observe → model generates code → bounded execution → feedback / correction → offline validation. Physical motion disabled.'],
+ bundle_size_limit:['ZIP 超过容量限制（压缩 20 MiB / 解压 50 MiB）','ZIP exceeds size limits (20 MiB compressed / 50 MiB expanded)'],
+ bundle_invalid:['ZIP 格式无效','Invalid ZIP bundle'],bundle_schema_invalid:['ZIP manifest 版本或入口不正确','Unsupported manifest version or entry point'],
+ bundle_hash_mismatch:['ZIP 文件校验失败','ZIP checksum mismatch'],bundle_manifest_mismatch:['ZIP 文件与 manifest 不一致','ZIP files do not match the manifest'],bundle_unsafe_path:['ZIP 含不允许的文件路径','ZIP contains unsafe file paths'],
+});
 function t(k){return pairs[k]?.[lang==='zh'?0:1]||k}
 function status(s){return t(s==='reasoning'?'reasoningState':s)}
 function el(tag,text,cls){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x}
@@ -45,14 +62,16 @@ function selected(){return state?.experiments.find(e=>e.id===state.selected)}
 function render(){
  const signature=JSON.stringify(state)+lang;if(signature===lastRender)return;lastRender=signature;
  const exp=selected(), busy=state.busy, active=exp?.status;
+ const physical=exp?.execution_policy==='guarded_motion';
+ document.querySelector('[data-i=flowHint]').textContent=t(physical?'physicalFlowHint':'flowHint');
  $('connection').textContent=t('connected');
  $('exp-name').textContent=exp?.name||t('emptyExp');$('exp-goal').textContent=exp?.goal||t('emptyGoal');
- $('mode').textContent=exp?(exp.mode==='demo'?'DEMO':'LIVE'):'—';$('attempt').textContent=exp?.attempt||'—';$('action-count').textContent=exp?.actions??'—';$('status').textContent=status(active||'ready');
- const list=$('experiments');list.replaceChildren();state.experiments.forEach(e=>{const b=el('button',e.name,e.id===state.selected?'selected':'');b.append(el('small',(e.mode==='demo'?'DEMO · ':'LIVE · ')+status(e.status)));b.disabled=busy||['paused','waiting_operator'].includes(active);b.onclick=()=>api('select',{id:e.id});list.append(b)});
- const flow=$('flow');flow.replaceChildren();['ready','observing','reasoning','acting','verifying','completed'].forEach((s,i)=>{const n=el('div',undefined,'node'+(active===s?' active':''));n.append(el('small','0'+(i+1)),el('b',status(s)));flow.append(n)});
+ $('mode').textContent=exp?(exp.mode==='demo'?'DEMO':exp.execution_policy==='guarded_motion'?'CaP · PHYSICAL':'CaP · READ/PLAN'):'—';$('attempt').textContent=exp?.attempt||'—';$('action-count').textContent=exp?.actions??'—';$('status').textContent=status(active||'ready');
+ const list=$('experiments');list.replaceChildren();state.experiments.forEach(e=>{const b=el('button',e.name,e.id===state.selected?'selected':'');b.append(el('small',(e.mode==='demo'?'DEMO · ':'CaP · ')+status(e.status)));b.disabled=busy||['paused','waiting_operator'].includes(active);b.onclick=()=>api('select',{id:e.id});list.append(b)});
+ const flow=$('flow');flow.replaceChildren();['ready','observing','reasoning','acting','verifying','completed'].forEach((s,i)=>{const n=el('div',undefined,'node'+((active===s||(s==='completed'&&active==='validated'))?' active':''));n.append(el('small','0'+(i+1)),el('b',status(s==='completed'&&exp?.mode==='live'&&exp?.execution_policy!=='guarded_motion'?'validated':s)));flow.append(n)});
  const branches=$('branches');branches.replaceChildren();[['recoverPath',['waiting_operator']],['pausePath',['paused','pausing']],['errorPath',['error','interrupted']]].forEach(([key,states])=>branches.append(el('div',t(key),'branch'+(states.includes(active)?' active':''))));
- $('start').disabled=!exp||busy||!['ready','completed','stopped','error','interrupted'].includes(active);
- $('pause').disabled=!busy||active==='pausing';$('resume').disabled=busy||active!=='paused';$('stop').disabled=!exp||busy||['stopped','completed'].includes(active);
+ $('start').disabled=!exp||busy||!['ready','completed','validated','stopped','error','interrupted'].includes(active);
+ $('pause').disabled=!busy||active==='pausing';$('resume').disabled=busy||active!=='paused';$('stop').disabled=!exp||busy||['stopped','completed','validated'].includes(active);
  $('next').disabled=busy||['paused','waiting_operator'].includes(active)||state.experiments.findIndex(e=>e.id===state.selected)>=state.experiments.length-1;
  $('new-exp').disabled=busy||['paused','waiting_operator'].includes(active);
  $('assistance').hidden=active!=='waiting_operator';$('help-reason').textContent=t(exp?.detail||'');$('confirm-help').disabled=busy;
@@ -60,19 +79,29 @@ function render(){
  if(!configLoaded){Object.entries(state.config).forEach(([k,v])=>{if($(k))$(k).value=v});configLoaded=true}
  $('criteria').textContent=exp?.success_criteria||'—';$('guidance-count').textContent=exp?.guidance.length||0;
  const guide=$('guidance');guide.replaceChildren();if(!exp?.guidance.length)guide.append(el('div',t('emptyGuidance'),'empty'));else exp.guidance.forEach(g=>{const d=el('details');d.append(el('summary',g.kind+' · '+g.name),el('p','SHA-256 '+g.sha256,'hint'),el('pre',g.text));guide.append(d)});
- const evidence=$('evidence');evidence.replaceChildren();if(!exp?.history.length)evidence.append(el('div',t('emptyEvidence'),'empty'));else exp.history.slice(-12).reverse().forEach(h=>{const d=el('details');d.append(el('summary',({observation:t('observed'),decision:t('decision'),tool_result:t('action_returned'),operator:t('operator_confirmed')})[h.kind]||h.kind),el('pre',JSON.stringify(h.value||h.text,null,2)));evidence.append(d)});
+ const evidence=$('evidence');evidence.replaceChildren();if(!exp?.history.length)evidence.append(el('div',t('emptyEvidence'),'empty'));else exp.history.slice(-12).reverse().forEach(h=>{const d=el('details');d.append(el('summary',({observation:t('observed'),decision:t('decision'),tool_result:t('action_returned'),program_decision:t(h.value?.kind==='program'?'code_generated':'decision'),program_result:t('program_returned'),operator:t('operator_confirmed')})[h.kind]||h.kind),el('pre',JSON.stringify(h.value||h.text,null,2)));evidence.append(d)});
  const events=$('events');events.replaceChildren();const items=state.events.filter(e=>!exp||e.experiment===exp.id||e.code==='config_saved').slice(-35).reverse();if(!items.length)events.append(el('div',t('emptyEvents'),'empty'));items.forEach(e=>{const div=el('div',undefined,'event');div.append(el('time',new Date(e.time*1000).toLocaleTimeString(lang==='zh'?'zh-CN':'en-GB')),el('b',status(e.code)));if(e.detail)div.append(el('p',t(e.detail)));events.append(div)});
 }
 $('language').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('franka-language',lang);translate()};
 $('new-exp').onclick=()=>$('new-dialog').showModal();$('close-dialog').onclick=()=>$('new-dialog').close();
-$('start').onclick=()=>{if(confirm(t('confirmStart')))api('start',{confirmed:true})};
+$('start').onclick=()=>{if(confirm(t(selected()?.execution_policy==='guarded_motion'?'confirmPhysicalStart':selected()?.mode==='live'?'confirmCapStart':'confirmStart')))api('start',{confirmed:true})};
 $('pause').onclick=()=>api('pause');$('resume').onclick=()=>api('resume');$('stop').onclick=()=>{if(confirm(t('confirmEnd')))api('stop')};$('next').onclick=()=>api('select',{next:true});
 $('confirm-help').onclick=async()=>{if(await api('resume',{message:$('operator-note').value}))$('operator-note').value=''};
 $('config-form').onsubmit=async event=>{event.preventDefault();const config={};['base_url','model','reasoning','api_key_env','station'].forEach(k=>config[k]=$(k).value.trim());config.max_actions=Number($('max_actions').value);if(await api('config',config))toast(t('saved'))};
-let importedGuidance=[];
-$('json-file').onchange=async()=>{try{const file=$('json-file').files[0];if(!file)return;const p=JSON.parse(await file.text());if(!p.name||!p.goal||!p.success_criteria)throw Error();$('new-name').value=p.name;$('new-goal').value=p.goal;$('new-criteria').value=p.success_criteria;$('new-mode').value=p.mode||'demo';$('demo-outcome').value=p.demo_outcome||'complete';importedGuidance=p.guidance||[];toast(t('saved'))}catch{toast(t('jsonInvalid'))}};
+let importedGuidance=[], importedExtras={};
+$('json-file').onchange=async()=>{try{const file=$('json-file').files[0];if(!file)return;const p=JSON.parse(await file.text());if(!p.name||!p.goal||!p.success_criteria)throw Error();$('new-name').value=p.name;$('new-goal').value=p.goal;$('new-criteria').value=p.success_criteria;$('new-mode').value=p.mode||'demo';$('demo-outcome').value=p.demo_outcome||'complete';importedGuidance=p.guidance||[];importedExtras={pipeline:p.pipeline,execution_policy:p.execution_policy,validation_criteria:p.validation_criteria};toast(t('saved'))}catch{toast(t('jsonInvalid'))}};
 $('new-form').onsubmit=async event=>{event.preventDefault();try{const guidance=[...importedGuidance];for(const [id,kind] of [['ac-file','AC'],['c-file','C']]){const file=$(id).files[0];if(file){if(file.size>100000)throw Error('guidanceFileTooLarge');guidance.push({kind,name:file.name,text:await file.text()})}}
- const ok=await api('experiments',{name:$('new-name').value,goal:$('new-goal').value,success_criteria:$('new-criteria').value,mode:$('new-mode').value,demo_outcome:$('demo-outcome').value,guidance});if(ok){$('new-dialog').close();$('new-form').reset();importedGuidance=[]}}catch(e){toast(t(e.message))}};
+ const ok=await api('experiments',{...importedExtras,name:$('new-name').value,goal:$('new-goal').value,success_criteria:$('new-criteria').value,mode:$('new-mode').value,demo_outcome:$('demo-outcome').value,guidance});if(ok){$('new-dialog').close();$('new-form').reset();importedGuidance=[];importedExtras={}}}catch(e){toast(t(e.message))}};
+$('load-zip').onclick=async()=>{
+ const file=$('zip-file').files[0];if(!file){toast(t('chooseZIP'));return}
+ if(file.size>20*1024*1024){toast(t('bundle_size_limit'));return}
+ $('load-zip').disabled=true;
+ try{
+  const r=await fetch('/api/experiments/import',{method:'POST',headers:{'Content-Type':'application/zip','X-Console-Request':'1'},body:file});
+  const value=await r.json();if(!r.ok)throw Error(value.error);
+  state=value;render();$('new-dialog').close();$('new-form').reset();importedGuidance=[];importedExtras={};toast(t('experiment_loaded'));
+ }catch(e){toast(t(e.message))}finally{$('load-zip').disabled=false}
+};
 $('export').onclick=async()=>{const response=await fetch('/api/export');if(!response.ok)return;const blob=new Blob([JSON.stringify(await response.json(),null,2)],{type:'application/json'});const a=el('a');a.href=URL.createObjectURL(blob);a.download='franka-experiments.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 async function poll(){try{const r=await fetch('/api/state');if(!r.ok)throw Error();state=await r.json();render()}catch{$('connection').textContent=t('disconnected')}finally{setTimeout(poll,700)}}
 translate();poll();

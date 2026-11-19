@@ -1,0 +1,13 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "experiment-ui-mock",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["-m", "franka_player.server", "--hardware-mock", "--port", "8876",
+                      "--data-dir", ".test-temp/experiment-ui"],
+      "port": 8876,
+      "url": "http://localhost:8876"
+    }
+  ]
+}

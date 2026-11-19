@@ -7,13 +7,22 @@ name = "robol2l-franka-player"
 version = "0.1.0"
 description = "Single-arm real-robot experiment console with imported AC/C guidance"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["numpy>=1.26,<3", "scipy>=1.12", "requests>=2.32", "PyYAML>=6"]
 
 [project.scripts]
 franka-player = "franka_player.server:main"
+franka-cap = "franka_cap.cli:main"
+robol2l-cap = "robol2l_deploy.cap.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["franka_player*"]
+include = ["franka_player*", "franka_cap*", "robol2l_deploy*", "cap_harness*"]
 
 [tool.setuptools.package-data]
 franka_player = ["web/*"]
+franka_cap = ["models/*.urdf", "models/*.srdf", "models/*.json", "models/LICENSE", "models/meshes/*.stl"]
+
+cap_harness = ["UPSTREAM.json", "LICENSE", "NOTICE"]
+robol2l_deploy = ["provenance.json", "UPSTREAM-LICENSE*", "web/*"]
+
+[project.optional-dependencies]
+cap = ["numpy==2.2.6", "scipy>=1.14,<2", "opencv-python==4.11.0.86", "pybullet==3.2.7", "matplotlib>=3.9,<4"]

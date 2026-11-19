@@ -1,79 +1,35 @@
-# RoboL2L · Franka Single Arm Player
+# RoboL2L · FR3 Deployment
 
-独立真机实验分支 `Franka-single-arm-player`。以 ASPIRE 的 **observe → reason → act → verify → recover** 为核心，只导入 AC / C 经验，不运行训练、AC/V、TG 或仿真 seeds 环路。原训练仓库保留在 main 与 Git 历史。
+部署 Player 使用与 RoboL2L 一致的 ASPIRE `CapApi`、公共类型和 `ProgramExecutor`。设备与执行记录由唯一 `StationRuntime` 管理；FR3 在实验启动时选择 `panda_py` 或 `franky`，现有驱动负责双相机。默认不连接硬件、不启用运动；真机任务使用单独授权的实验入口。
 
-## 立即查看面板
+CaP 每轮直接接收相机 RGB 图像、机器人状态和执行反馈，自行选择是否调用 **SAM3、RGB-D 点云/定位、Contact-GraspNet、IK/轨迹规划**。这些工具没有强制先后顺序；运动与夹爪入口不隐式建模、不做模型碰撞拦截、不要求抓取目标登记或软件持物一致性。任务输入只有语言、公开接口、观测、状态和执行反馈；人工 ROI、历史坐标、脚本 fixture 与评分真值不进入自主验收。
 
-Python 3.10+，仅标准库，无需安装依赖：
+## 入口
 
-```bash
-cd /root/codebases/pengbo/RoboL2L
-python3 -m franka_player --port 8765
-```
-
-服务仅绑定服务器的 `127.0.0.1`。在自己的电脑建立 SSH 隧道后打开 http://127.0.0.1:8765 ：
-
-```bash
-ssh -N -L 8765:127.0.0.1:8765 -p 2222 zizhuo_wang:litchi_data_015@114.67.229.27
-```
-
-这只是网页访问；本机不运行模型、仿真或机器人程序。
-
-1. 点击“加载实验”，输入任务与物理成功条件，或载入 `examples/*.json`。
-2. 导入 AC、C 的 Markdown/TXT 经验；原文与 SHA-256 冻结到实验。
-3. 首次选择 **演示**，点击开始，查看流程高亮、工具证据与事件。
-4. 演示结局选择“请求人工帮助”可检查：等待处理 → 输入回复 → 重新观察 → 继续。
-5. 暂停在当前调用结束后生效。此时可以改 API / 模型 / 推理深度，再继续。
-6. 先结束当前暂停/等待中的尝试，才能切换下一个或载入其他实验。
-7. 导出包含全部实验、各次尝试、经验与配置历史的 JSON。导出包是记录归档，不是实验定义；单任务定义格式见 examples。
-
-## 当前实际能力与留空部分
-
-- 已实现：中英切换、实验创建/载入/选择、经验导入、持久化、流程图、暂停/继续、人工消息、动作预算、记录导出。
-- 演示 fixture 只验证软件流程，不调用模型、不连接硬件、不运行仿真；演示 completed 不代表物理成功。
-- 已实现 OpenAI-compatible Chat Completions 模型传输；API/model/station 默认空。仅在真实运行且适配器通过校验后使用。不同服务的 reasoning_effort/JSON/image 支持需自行核实；未做真实 API 调用验收。
-- **Franka 硬件适配器尚未实现，真实模式默认阻止启动。** 本仓库没有控制真实机器人或完成真机验证。
-- 全局相机、腕部相机、标定、IK/规划、碰撞检查、限位与急停均由后续站点适配器负责。
-- 当前工具白名单只有单臂 `cap_move_to_pose` 与 `cap_set_gripper`。不自动 Home、不自动物理复位、不执行 Agent 生成的任意源码。
-- 会话内上下文随工具证据保留；人工回复后重新观察。进程重启将未完成尝试标为 interrupted，绝不自动续发运动。
-
-## 与 ASPIRE 的对应与区别
-
-ASPIRE 当前 System 2 使用持久 CAP/MCP 会话、模型选择工具、工具返回证据、模型诊断恢复。本仓库复刻这一控制结构，保留 Runtime 边界；**尚未直接连接 ASPIRE MCP**。
-本面板的暂停、人工帮助确认、实验队列和配置历史是本项目增加的操作层，不冒充 ASPIRE 的既有摆场状态机。
-当前采用 OpenAI-compatible JSON 决策循环，未复刻 Codex CLI 的全部工具、上下文压缩和技能自动写入能力。
-AC/C 仅作为显式导入的上下文，不启动 Coach 或任何训练。
-
-来源：
-- https://github.com/NVlabs/ASPIRE/blob/main/docs/system2.md
-- https://github.com/NVlabs/ASPIRE/blob/main/AGENTS.md
-- https://github.com/NVlabs/ASPIRE/blob/main/src/cap_harness/agent/mcp.py
-- https://github.com/NVlabs/ASPIRE/blob/main/src/cap_harness/agent/session.py
-
-## 后续接口
-
-见 [接口契约](docs/runtime-contract.md)。服务器安装自有适配器后，传入：
+- [基础 CaP、真实模型与版本记录](docs/basic-cap.md)
+- [感知环境、权重、只读回放和当前观测](docs/automatic-perception.md)
+- [硬件工作台与 Runtime 边界](docs/hardware-workbench.md)
+- [人工可视化面板与操作说明](docs/operator-panel.md) — `scripts/start-studio.sh`，打开 http://127.0.0.1:8770/
+- [实验前选择 panda_py / franky](docs/robot-backends.md)
+- [旧实验面板与兼容入口](docs/legacy-console.md)：保留既有数据和 `franka_cap` 调试工具。
 
 ```bash
-python3 -m franka_player --runtime-factory your_station.runtime:create_runtime
+.venv/bin/python -m robol2l_deploy.cap.cli mock
+.venv/bin/python -m franka_player.server --hardware-mock --hardware-motion --port 8767
+.venv/bin/python -m unittest discover -s tests
 ```
 
-模型密钥只读取服务器环境变量（默认 `ROBOT_MODEL_API_KEY`），不允许在面板上传密钥。
-设置支持视觉输入/JSON 输出的模型；observation.images 中的内联图像会传给模型。
-经验与证据可能含研究数据，导出前按自己的共享范围检查。
+首个命令默认使用明确标注的测试模型，不能作为真实模型或物理成功的证据。真实模型 mock 验证使用 `mock --codex-model MODEL --validate`；真实图像使用 `visual`，不接受 fixture。
 
-## 验证
+## 模块
 
-```bash
-python3 -m unittest discover -s tests -v
-```
+| 模块 | 职责 |
+|---|---|
+| `cap_harness` | 固定 ASPIRE 版本的公共 API、类型、执行器与模型 provider 客户端/服务 |
+| `robol2l_deploy/cap` | Runtime adapter、隔离执行网关、模型调用、程序版本和反馈 |
+| `robol2l_deploy/providers` | CaP 按需调用的感知工具、同帧绑定与证据；场景建模仅保留为离线工具 |
+| `robol2l_deploy/adapters` | FR3/panda_py、相机、mock 与只读回放 |
+| `robol2l_deploy/runtime.py` | 唯一派发、计划登记、暂停边界、结果收据和状态 |
+| `franka_player` | 工作台、实验组织和兼容入口 |
 
-仅软件测试：fixture、状态机、并发暂停、经验快照、HTTP 访问限制。不会连接机器人、模型或仿真。
-
-## 文件
-
-- `franka_player/core.py`：持久实验状态与顺序闭环。
-- `franka_player/runtime.py`：工具契约、模型传输、未配置/演示后端。
-- `franka_player/server.py`：仅 loopback 的 HTTP API。
-- `franka_player/web/`：无需构建的中英面板。
-- `.franka-player/`：运行时记录，默认忽略，不提交。
+AC/C 为显式导入的不可变快照；这里不运行 AC/V、C/TG 或仿真训练环路。软件通过、真实图像推理通过、物理任务成功分别记录。当前交付不声称完成真机抓放。

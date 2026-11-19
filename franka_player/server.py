@@ -2,10 +2,12 @@
 import argparse
 import importlib
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 from .core import Console
+from .bundle import MAX_ARCHIVE
 
 WEB = Path(__file__).with_name("web")
 class Server(ThreadingHTTPServer):
@@ -40,7 +42,7 @@ def handler(console):
             if path == "/api/export":
                 return self.send(200, console.snapshot())
             assets = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-                      "/style.css": ("style.css", "text/css")}
+                      "/style.css": ("style.css", "text/css"), "/cap.js": ("cap.js", "text/javascript")}
             if path not in assets:
                 return self.send(404, {"error": "not_found"})
             name, kind = assets[path]
@@ -49,7 +51,13 @@ def handler(console):
             if not self.trusted() or self.headers.get("X-Console-Request") != "1":
                 return self.send(403, {"error": "origin_rejected"})
             try:
+                route = urlparse(self.path).path
                 length = int(self.headers.get("Content-Length", "0"))
+                if route == "/api/experiments/import":
+                    if not 0 < length <= MAX_ARCHIVE:
+                        raise ValueError("bundle_size_limit")
+                    console.import_bundle(self.rfile.read(length))
+                    return self.send(200, console.snapshot())
                 if not 0 < length <= 512000:
                     raise ValueError("invalid_body_size")
                 body = json.loads(self.rfile.read(length))
@@ -87,14 +95,53 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data-dir", default=".franka-player")
     parser.add_argument("--runtime-factory", help="Optional installed module:function returning a real Runtime")
+    parser.add_argument("--cap-station", help="Project-owned CAP station configuration (observation/planning only)")
+    parser.add_argument("--motion-profile", help="Explicit local authorization and guarded scene for a single physical task")
+    parser.add_argument('--hardware-station', help='Opt-in FR3 station for the modular hardware workbench')
+    parser.add_argument('--robot-backend', choices=('panda_py','franky'), default='panda_py', help='Select one library before the physical experiment')
+    parser.add_argument('--hardware-mock', action='store_true', help='Synthetic hardware workbench; no device access')
+    parser.add_argument('--hardware-motion', action='store_true', help='Explicitly enable the installed hardware Runtime motion gate')
     args = parser.parse_args()
+    if (args.hardware_station or args.hardware_mock) and (args.cap_station or args.runtime_factory or args.motion_profile):
+        parser.error('Choose one installed station Runtime; legacy and hardware modes cannot coexist')
+    if args.hardware_station and args.hardware_mock: parser.error('Choose physical or mock hardware')
+    if args.hardware_motion and not (args.hardware_station or args.hardware_mock): parser.error('--hardware-motion requires a hardware station')
+    if args.motion_profile and not args.cap_station:parser.error("--motion-profile requires --cap-station")
     factory = None
     if args.runtime_factory:
         module, name = args.runtime_factory.split(":", 1)
         factory = getattr(importlib.import_module(module), name)
-    console = Console(args.data_dir, factory)
-    server = Server(("127.0.0.1", args.port), handler(console))
-    print(f"Franka Player: http://127.0.0.1:{args.port} | hardware={'configured' if factory else 'not connected'}", flush=True)
+    if args.cap_station:
+        from franka_cap.sdk import CapSDK
+        from franka_cap.runtime import FrankaRuntime
+        factory = lambda config: FrankaRuntime(CapSDK(args.cap_station, motion_profile=args.motion_profile))
+    model_settings=None
+    if os.environ.get('ROBOL2L_MANAGED_SESSION'):
+        model_settings=Path(args.data_dir).resolve().parent.parent/'model-settings.json'
+    console = Console(args.data_dir, factory,model_settings_path=model_settings)
+    sdk = None
+    selected_handler = handler(console)
+    if args.cap_station:
+        from franka_cap.sdk import CapSDK
+        from franka_cap.web import cap_handler
+        sdk = CapSDK(args.cap_station)
+        selected_handler = cap_handler(console, sdk)
+    hardware = None
+    if args.hardware_station or args.hardware_mock:
+        from robol2l_deploy.runtime import StationRuntime
+        from robol2l_deploy.web import hardware_handler
+        if args.hardware_mock:
+            from robol2l_deploy.adapters.mock import MockAdapter
+            adapter = MockAdapter()
+        else:
+            from franka_cap.sdk import CapSDK
+            from robol2l_deploy.adapters.fr3 import FR3Adapter
+            adapter = FR3Adapter(CapSDK(args.hardware_station), backend=args.robot_backend)
+        hardware = StationRuntime(adapter, Path(args.data_dir)/'hardware', allow_motion=args.hardware_motion)
+        selected_handler = hardware_handler(selected_handler, hardware, model_config=lambda: console.snapshot()["config"],
+            experiment_root=model_settings.parent if model_settings else Path(args.data_dir))
+    server = Server(("127.0.0.1", args.port), selected_handler)
+    print(f"Franka Player: http://127.0.0.1:{args.port} | hardware={'configured (motion disabled)' if args.hardware_station and not args.hardware_motion else 'mock' if args.hardware_mock else 'configured' if factory or hardware else 'not connected'}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -102,6 +149,10 @@ def main():
     finally:
         server.server_close()
         console.shutdown()
+        if hardware is not None:
+            hardware.close()
+        if sdk is not None:
+            sdk.close()
 
 if __name__ == "__main__":
     main()

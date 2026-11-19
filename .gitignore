@@ -14,3 +14,10 @@ runs/
 /.env.*
 *.key
 .franka-player/
+
+/vendor/
+/native/build/
+/build/
+
+/Log/
+experiment-model-settings.json
