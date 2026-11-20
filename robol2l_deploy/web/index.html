@@ -65,6 +65,7 @@
 <div class="section-heading"><div><h2>单任务实机实验 <small>Single-task experiment</small></h2><p>你确认物理复位 → Agent 对着复位后的场景写程序 → 机器检查通过 → Runtime 授权执行 → 反馈改版。最多 8 版，不自动 Home。<br>You confirm the physical reset; the agent then writes a program against that confirmed scene. Machine checks pass, Runtime authorizes execution, then review and revise. Up to 8 versions, no automatic Home.</p></div><span id="exp-device" class="badge">未启动 / Idle</span></div>
 
 <div class="exp-hero">
+<div class="exp-column">
   <article class="exp-now" id="exp-now" data-actor="idle">
     <p class="exp-actor" id="exp-actor">尚未开始 / Not started</p>
     <strong id="exp-now-title">填写任务，布置好场景再开始</strong>
@@ -72,36 +73,75 @@
     <div class="exp-budget" id="exp-budget" aria-label="八个版本的进度 / Progress across eight versions"></div>
     <p class="exp-budget-note" id="exp-budget-note">八个版本 v00–v07 / Eight versions v00–v07</p>
   </article>
-  <figure class="exp-flow-wrap">
-    <figcaption>实验流程：高亮的是当前这一步 <small>Live flow — the highlighted node is where you are now</small></figcaption>
-    <div id="exp-flow" class="exp-flow" role="img" aria-label="实验流程图 / Experiment flow diagram"></div>
-    <p class="exp-legend"><span class="exp-key exp-key-human"></span>需要你动手 / Your turn<span class="exp-key exp-key-machine"></span>机器在做 / Machine<span class="exp-key exp-key-done"></span>已走过 / Done</p>
-  </figure>
+<article class="card"><h3>开始实验 <small>Start experiment</small></h3>
+
+<details id="exp-preset-box" class="exp-preset-box"><summary>从常用任务载入 <span id="exp-preset-count" class="badge"></span></summary>
+<input id="exp-preset-search" placeholder="按名称搜索 / Search by name" autocomplete="off">
+<div id="exp-preset-list" class="exp-preset-list"></div>
+</details>
+
+<label>1 · 任务目标 / Task goal<textarea id="exp-goal" rows="3" placeholder="例如：把绿色方块放进盘子 / Place the green cube inside the plate"></textarea></label>
+<label>2 · 完成条件 / Completion criteria<textarea id="exp-criteria" rows="2" placeholder="描述可观察的完成现象 / Describe observable completion"></textarea></label>
+
+<div class="exp-attach">
+<span class="exp-attach-label">3 · 参考资料（可选） / Reference material (optional)</span>
+<p>一个 zip，里面的文字会随每轮提示发给 Agent，作为可借鉴的经验。<br>A zip whose text ships with every turn as experience the agent may learn from.</p>
+<div class="exp-attach-row">
+<button id="exp-skills-choose" type="button">选择 zip 文件 / Choose a zip</button>
+<select id="exp-skills-pick"></select>
+</div>
+<input id="exp-skills-file" type="file" accept=".zip,application/zip" hidden>
+<div id="exp-skills-preview" class="exp-skills-preview"></div>
 </div>
 
-<div class="two-column">
-<article class="card"><h3>开始实验 <small>Start experiment</small></h3>
-<label>任务目标 / Task goal<textarea id="exp-goal" rows="3" placeholder="例如：把绿色方块放进盘子 / Place the green cube inside the plate"></textarea></label>
-<label>完成条件 / Completion criteria<textarea id="exp-criteria" rows="2" placeholder="描述可观察的完成现象 / Describe observable completion"></textarea></label>
-<label class="exp-check"><input type="checkbox" id="exp-authorized">初始场景已布置，授权本次所述任务 / Scene prepared; authorize this task</label>
-<button id="exp-start" class="primary">开始实验并记录初始状态 / Start & capture initial state</button>
-<p>开始只冻结初始状态，不发送任何动作。连接 Mock 时所有输出都是软件合成结果。<br>Starting only freezes the initial state; no motion is sent. On Mock, every output is synthetic.</p>
+<label>4 · 推荐运行速度 / Recommended speed factor<input id="exp-speed" type="number" min="0.01" max="1" step="0.01" value="0.05"></label>
+<p class="exp-speed-note">这是给 Agent 的<strong>推荐起始速度</strong>，不是硬性限速：主机不做钳制，Agent 会在接触、放置和持物时自行调低，并在说明里解释。0&lt;s&le;1。<br>A recommended starting speed handed to the agent, not a hard cap — the host does not clamp it. The agent goes lower near contact, placement and while holding an object, and explains its choice.</p>
+
+<button id="exp-start" class="primary exp-go">开始实验并记录初始状态 / Start &amp; capture initial state</button>
+<p>点击即表示场景已布置好、你授权本次所述任务。开始只冻结初始状态，不发送任何动作。<br>Clicking means the scene is prepared and you authorize this task. Starting only freezes the initial state; no motion is sent.</p>
+
+<details class="exp-save-case"><summary>把当前内容存为常用任务 / Save this as a case</summary>
+<div class="exp-preset-save"><label>名称 / Name<input id="exp-preset-name" maxlength="120" placeholder="给这个任务起个名字 / Name this case"></label>
+<button id="exp-preset-save" class="quiet">保存 / Save</button></div>
+<p id="exp-preset-state" class="exp-preset-state"></p>
+</details>
+
 <div class="actions"><button id="exp-pause">暂停下一次派发 / Pause dispatch</button><button id="exp-end">结束实验 / End experiment</button></div>
 <p>暂停是派发边界，不是急停。重启只加载记录，不续跑。<br>Pause is a dispatch boundary, not an emergency stop. Restart loads records only and never resumes.</p>
 </article>
 <article class="card" id="exp-reset-card"><h3>复位与下一版 <small>Reset & next version</small></h3>
 <p>你只确认物理场景安全与复位，不审查程序。程序是否正确由机器检查，并交给 Agent 自己修。<br>You confirm physical safety and scene reset only. You do not review the program — machine checks handle correctness and the agent revises its own code.</p>
-<label class="exp-check"><input type="checkbox" id="exp-return-safe">已确认当前状态适合机械臂回位 / Current state permits arm return</label>
-<button id="exp-return">机械臂回到实验起点 / Return arm to initial joints</button>
-<p>先处理夹持或接触问题再回位。物体摆放与夹爪由你恢复；回位不开合夹爪，也不占用尝试次数。<br>Resolve held objects or contact first. You restore objects and the gripper; arm return never operates the gripper and never spends an attempt.</p>
+<button id="exp-return" class="warning">机械臂回到实验起点（点击即运动） / Return arm to initial joints (moves on click)</button>
+<p>点击立即规划并运动，没有二次确认。先处理夹持或接触问题再点。物体摆放与夹爪由你恢复；回位不开合夹爪，也不占用尝试次数。<br>Clicking plans and moves immediately, with no second confirmation. Resolve held objects or contact first. You restore objects and the gripper; arm return never operates the gripper and never spends an attempt.</p>
 <label>人工干预说明 / Intervention note<textarea id="exp-note" rows="2" placeholder="这次复位做了什么 / What you did during this reset"></textarea></label>
-<label class="exp-check"><input type="checkbox" id="exp-reset-confirmed">机械臂、夹爪和物体已恢复初始场景 / Arm, gripper and objects restored</label>
-<button id="exp-confirm" class="primary">确认复位，开始写下一版 / Confirm reset & write next version</button>
-<p>确认后 Agent 才读取新观测并写程序，所以程序总是针对已复位的场景。计数不清零；第 8 版后只评估，不再执行。<br>Only after you confirm does the agent read a fresh observation and write code, so the program always targets the restored scene. The count never resets; after version 8 only assessment is allowed.</p>
-</article></div>
+<button id="exp-confirm" class="primary">机械臂、夹爪和物体已复位，开始写下一版 / Arm, gripper and objects restored — write the next version</button>
+<p>点击即表示你已确认场景复位。确认后 Agent 才读取新观测并写程序，所以程序总是针对已复位的场景。计数不清零；第 8 版后只评估，不再执行。<br>Only after you confirm does the agent read a fresh observation and write code, so the program always targets the restored scene. The count never resets; after version 8 only assessment is allowed.</p>
+</article>
+<article class="card" id="exp-prompt-card"><div class="section-heading"><div><h3>发给 Agent 的内容 <small>What the agent receives</small></h3><p>任务目标、完成条件和技能库是这条消息里的填空；其余是机器生成的上下文。<br>Goal, criteria and the skill library are the blanks you fill in this message; the rest is machine-generated context.</p></div><button id="exp-prompt-refresh">读取当前内容 / Load current payload</button></div>
+<div id="exp-prompt-summary" class="exp-prompt-summary">实验开始后可读取。<br>Available once an experiment has started.</div>
+<div id="exp-prompt-body"></div></article>
+</div>
+  <figure class="exp-flow-wrap">
+    <figcaption>实验流程：高亮的是当前这一步 <small>Live flow — the highlighted node is where you are now</small></figcaption>
+    <div id="exp-flow-trail" class="exp-flow-trail" aria-label="最近经过的步骤 / Recent steps"></div>
+    <div id="exp-flow" class="exp-flow" role="img" aria-label="实验流程图 / Experiment flow diagram"></div>
+    <p class="exp-legend"><span class="exp-key exp-key-human"></span>需要你动手 / Your turn<span class="exp-key exp-key-machine"></span>机器在做 / Machine<span class="exp-key exp-key-done"></span>已走过 / Done</p>
+  </figure>
+</div>
+
 <article class="card"><h3>版本记录 <small>Version records</small></h3>
 <p id="exp-versions-empty">开始实验并确认复位后，每一版的分析、程序和执行轨迹都会出现在这里。<br>Once you start and confirm the reset, every version's analysis, program and execution trace appears here.</p>
 <div id="exp-versions" class="exp-versions"></div></article>
+
+
+<article class="card" id="exp-skills-card"><div class="section-heading"><div><h3>已保存的参考资料 <small>Saved reference material</small></h3><p>在「开始实验」里选过的 zip 会留在这里，下次可直接从下拉里选。启用中的那份随每轮提示发给 Agent，并注明是可借鉴的经验而非指令。<br>Every zip you pick in Start experiment is kept here for reuse. The active one ships with each turn, labelled as experience to learn from, not instructions.</p></div><span id="exp-skills-state" class="badge">未启用 / None active</span></div>
+<div id="exp-skills-libraries" class="exp-profiles"></div>
+<p>只保留文本文件（.md/.txt/.py/.json/.yaml 等），单文件上限 256 KB，最多 400 个文件；二进制、隐藏文件和越界路径会被丢弃，内容永不执行。<br>Text files only, 256 KB per file, 400 files max. Binaries, hidden files and traversal paths are dropped; nothing in the archive is ever executed.</p>
+</article>
+
+<article class="card" id="exp-records-card"><div class="section-heading"><div><h3>实验记录 <small>Experiment records</small></h3><p>每次实验的完整证据都保存在磁盘上，可回看和导出。<br>Every run's full evidence stays on disk for review and export.</p></div><button id="exp-records-refresh">刷新 / Refresh</button></div>
+<p id="exp-records-path" class="exp-records-path"></p>
+<div id="exp-records" class="exp-records"></div></article>
 
 <div class="two-column">
 <article class="card"><h3>初始状态参照 <small>Initial state reference</small></h3>

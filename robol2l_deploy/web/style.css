@@ -17,7 +17,13 @@
 .exp-check input{width:auto!important;flex:none;margin-top:4px}
 
 /* Hero: status readout beside the live flow. */
-.exp-hero{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(340px,1.18fr);gap:20px;align-items:start;margin-bottom:20px}
+/* Controls stack down the left; the flow stays pinned beside them so it is
+   visible while you operate, instead of a short card next to a tall diagram. */
+.exp-hero{display:grid;grid-template-columns:minmax(380px,1fr) minmax(360px,.95fr);gap:20px;align-items:start;margin-bottom:20px}
+.exp-column{min-width:0;display:flex;flex-direction:column}
+.exp-column>.card{margin-bottom:20px}
+.exp-column>.card:last-child{margin-bottom:0}
+.exp-flow-wrap{position:sticky;top:14px}
 .exp-now{background:#fff;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column}
 .exp-now[data-actor=human]{border-left-color:var(--exp-human);background:var(--exp-human-bg);border-color:var(--exp-human-line)}
 .exp-now[data-actor=machine]{border-left-color:var(--exp-machine);background:var(--exp-machine-bg);border-color:#cfe4de}
@@ -34,6 +40,9 @@
 .exp-slot{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:6px;background:#fff;display:grid;place-items:center;font:10px/1 ui-monospace,monospace;color:#8a99a6;padding:0;cursor:default}
 .exp-slot[data-fill=ok]{background:#dff0e6;border-color:#9ecdb2;color:#1c6440;font-weight:700}
 .exp-slot[data-fill=failed]{background:#fbe7e3;border-color:#dfaba2;color:#9d4038;font-weight:700}
+.exp-slot[data-fill=crashed]{background:#f7ddd8;border-color:#d59a90;color:#8c382f;font-weight:700}
+.exp-slot[data-fill=blocked]{background:var(--exp-human-bg);border-color:var(--exp-human-line);color:var(--exp-human);font-weight:700}
+.exp-slot[data-fill=pending]{background:#eef1f4;border-color:#c9d3da;color:#5b6b78;font-weight:700}
 .exp-slot[data-fill=running]{background:var(--exp-machine);border-color:var(--exp-machine);color:#fff;font-weight:700}
 .exp-slot[data-jump=yes]{cursor:pointer}.exp-slot[data-jump=yes]:hover{box-shadow:0 0 0 2px #cfe4de}
 .exp-budget-note{font-size:11px;margin:8px 0 0}
@@ -42,7 +51,7 @@
 .exp-flow-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px 14px;box-shadow:var(--shadow);margin:0;min-width:0;display:flex;flex-direction:column}
 .exp-flow-wrap figcaption{font-size:13px;font-weight:650;color:var(--ink);margin-bottom:10px}
 .exp-flow-wrap figcaption small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
-.exp-flow{flex:1;min-height:0;max-height:min(940px,82vh);overflow:auto;scrollbar-gutter:stable}
+.exp-flow{flex:1;min-height:0;max-height:min(940px,78vh);overflow:auto;scrollbar-gutter:stable}
 .exp-flow svg{display:block;width:100%;height:auto}
 .exp-shape{fill:#fff;stroke:#cfd8de;stroke-width:1.5}
 .exp-node .exp-label{font-size:11px;fill:#53657a;font-weight:500}
@@ -78,6 +87,9 @@
 .exp-version{border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden}
 .exp-version[data-outcome=ok]{border-left:4px solid #258258}
 .exp-version[data-outcome=failed]{border-left:4px solid #b95449}
+.exp-version[data-outcome=crashed]{border-left:4px solid #8c382f}
+.exp-version[data-outcome=blocked]{border-left:4px solid var(--exp-human)}
+.exp-version[data-outcome=pending]{border-left:4px solid #aebbc4}
 .exp-version[data-outcome=running]{border-left:4px solid var(--exp-machine)}
 .exp-version>summary{display:flex;align-items:baseline;gap:10px;padding:13px 15px;font-weight:400;flex-wrap:wrap}
 .exp-version>summary::-webkit-details-marker{display:none}
@@ -129,5 +141,93 @@
 #exp-key-status{font-size:11px;margin-bottom:0}
 
 @media(prefers-reduced-motion:reduce){.exp-node.is-active .exp-ring{animation:none;opacity:.34}}
-@media(max-width:1000px){.exp-hero{grid-template-columns:1fr}.exp-flow{max-height:none}}
-@media(max-width:620px){.exp-budget{flex-wrap:wrap}.exp-slot{flex:0 0 calc(25% - 4px)}.exp-profile{flex-wrap:wrap}}
+
+/* Wake behind the active node: automated steps often pass between two polls,
+   so the last few nodes stay visible instead of vanishing unseen. */
+.exp-node[data-trail]{opacity:1}
+.exp-node[data-trail] .exp-shape{fill:#d9ebe6;stroke:var(--exp-machine)}
+.exp-node[data-trail].k-human .exp-shape{fill:#f7e9cf;stroke:var(--exp-human-line)}
+.exp-node[data-trail="1"] .exp-shape{stroke-width:2}
+.exp-node[data-trail="2"] .exp-shape{opacity:.72}
+.exp-node[data-trail="2"] .exp-label,.exp-node[data-trail="2"] .exp-label-en{opacity:.8}
+.exp-node[data-trail="3"] .exp-shape{opacity:.48}
+.exp-node[data-trail="3"] .exp-label,.exp-node[data-trail="3"] .exp-label-en{opacity:.62}
+.exp-node[data-trail="4"] .exp-shape{opacity:.28}
+.exp-node[data-trail="4"] .exp-label,.exp-node[data-trail="4"] .exp-label-en{opacity:.45}
+.exp-edge[data-trail]{stroke:var(--exp-machine)}
+.exp-edge[data-trail="1"]{opacity:.85}.exp-edge[data-trail="2"]{opacity:.6}
+.exp-edge[data-trail="3"]{opacity:.4}.exp-edge[data-trail="4"]{opacity:.24}
+.exp-flow-trail{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;min-height:24px}
+.exp-trail-chip{font-size:10.5px;border-radius:12px;padding:3px 9px;background:var(--exp-machine-bg);color:#1c6a5f;border:1px solid #cfe4de;white-space:nowrap}
+.exp-trail-chip[data-kind=human]{background:var(--exp-human-bg);color:var(--exp-human);border-color:var(--exp-human-line)}
+.exp-trail-chip[data-depth="0"]{font-weight:700;box-shadow:0 0 0 2px #cfe4de}
+.exp-trail-chip[data-depth="0"][data-kind=human]{box-shadow:0 0 0 2px var(--exp-human-line)}
+.exp-trail-chip[data-depth="2"]{opacity:.74}.exp-trail-chip[data-depth="3"]{opacity:.54}
+.exp-trail-chip[data-depth="4"]{opacity:.36}
+.exp-trail-sep{color:#9aa7b2;font-size:11px}
+.exp-trail-hint{font-size:11px;color:var(--muted)}
+.exp-trail-catching{font-size:10px;color:var(--exp-machine);margin-left:6px;white-space:nowrap}
+
+/* What the agent receives. */
+.exp-fill-note{font-size:11.5px;background:var(--exp-machine-bg);border-radius:7px;padding:9px 11px;margin-bottom:4px}
+.exp-prompt-summary{font-size:12px;background:#f5f8fa;border:1px solid var(--line);border-radius:8px;padding:11px 13px;margin-bottom:12px}
+.exp-prompt-yours{margin-top:12px;border-left:3px solid var(--exp-machine);padding-left:12px}
+.exp-prompt-yours>span{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.exp-prompt-yours pre{margin:0;max-height:160px}
+
+.exp-preset-list{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto;margin-bottom:6px}
+.exp-preset-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:4px 8px 4px 4px}
+.exp-preset-row[data-active=yes]{border-color:#9ecdb2;background:#f3faf6;box-shadow:inset 3px 0 var(--brand)}
+.exp-preset-main{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:7px 8px;display:block}
+.exp-preset-main:hover:not(:disabled){background:#f0f6f5;border-radius:6px}
+.exp-preset-main strong{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.exp-preset-main small{display:block;font-size:10.5px;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
+.exp-preset-row button.danger{font-size:11px;padding:5px 9px;flex-shrink:0}
+.exp-preset-save{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
+.exp-preset-save label{flex:1;min-width:180px;margin:0}
+.exp-preset-save button{font-size:12px;padding:8px 14px;flex-shrink:0}
+.exp-preset-state{font-size:11px;color:var(--muted);flex-basis:100%}
+
+/* Start card: a 1-2-3 flow, with saving a case as a footnote after the action. */
+.exp-preset-box{border:1px solid var(--line);border-radius:9px;padding:10px 13px;margin-bottom:16px;background:#fbfcfd}
+.exp-preset-box>summary{font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px}
+.exp-preset-box>summary .badge{font-size:10px;padding:2px 8px}
+.exp-preset-box input{margin-top:10px}
+.exp-go{width:100%;font-size:15px;padding:12px 16px;margin-top:6px}
+.exp-save-case{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.exp-save-case>summary{font-size:11.5px;color:var(--muted);font-weight:500}
+.exp-attach{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:14px 0 18px;background:#fbfcfd}
+.exp-attach-label{font-size:11px;color:var(--muted);display:block}
+.exp-attach p{margin:5px 0 10px}
+.exp-attach-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.exp-attach-row button{flex-shrink:0;font-size:12px}
+.exp-attach-row select{flex:1;min-width:170px;width:auto}
+.exp-attach-chosen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--exp-machine-bg);border:1px solid #cfe4de;border-radius:7px;padding:9px 11px;margin-bottom:9px}
+.exp-attach-chosen strong{font-size:12px;overflow-wrap:anywhere}
+.exp-attach-chosen small{font-size:10.5px;color:#1c6a5f;flex:1}
+.exp-attach-chosen button{font-size:11px;padding:4px 9px}
+.exp-skills-preview{margin-top:11px}
+.exp-skills-preview .exp-skills-list{max-height:190px}
+
+/* Skill library. */
+.exp-skills-list{margin-top:14px;display:flex;flex-direction:column;gap:5px;max-height:300px;overflow:auto}
+.exp-skill-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding:6px 0}
+.exp-skill-row strong{font-size:12px;font-weight:550;overflow-wrap:anywhere}
+.exp-skill-row small{font-size:10px;color:var(--muted);white-space:nowrap;font-family:ui-monospace,monospace}
+.exp-skill-skipped{font-size:10.5px;color:var(--exp-human);margin:2px 0}
+#exp-skills-file{padding:7px;background:#fff}
+
+/* Experiment archive. */
+.exp-records{display:flex;flex-direction:column;gap:7px;max-height:420px;overflow:auto}
+.exp-record-row{border:1px solid var(--line);border-radius:9px;background:#fff;border-left:4px solid #b95449}
+.exp-record-row[data-success=yes]{border-left-color:#258258}
+.exp-record-row>summary{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:10px 13px;font-weight:400}
+.exp-record-row>summary::-webkit-details-marker{display:none}
+.exp-record-when{font:11px/1 ui-monospace,monospace;color:var(--muted);white-space:nowrap}
+.exp-record-meta{font-size:11px;color:var(--muted);white-space:nowrap}
+.exp-records-path{font:10.5px/1.7 ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere;margin:0 0 8px}
+.exp-download{font-size:11px;border:1px solid #d6e0e5;border-radius:8px;padding:5px 10px;background:#fff}
+.exp-download:hover{background:#f0f6f5;text-decoration:none}
+
+@media(max-width:1100px){.exp-hero{grid-template-columns:1fr}.exp-flow{max-height:none}.exp-flow-wrap{position:static}}
+@media(max-width:620px){.exp-budget{flex-wrap:wrap}.exp-slot{flex:0 0 calc(25% - 4px)}.exp-profile{flex-wrap:wrap}.exp-record-row>summary{flex-direction:column;gap:4px}}

@@ -67,6 +67,13 @@ check and returned to you WITHOUT consuming an attempt; after three rejections i
 a row the host stops and waits for a human. A program that reaches the executor
 counts as an attempt even if planning fails or nothing moves.
 
+SPEED: the operator sets a recommended starting speed factor for this run and
+it is given to you as experiment.operator_speed_recommendation. Use it as your
+default time_dilation_factor for transfers, and go LOWER near contact, during
+placement and while holding an object. It is a recommendation, not a host-enforced
+cap: the native domain 0<s<=1 still applies and nothing clamps your value, so you
+remain responsible for choosing a safe speed and explaining it in your reason.
+
 Record your reasoning in these optional string fields, which the console shows to
 the operator as the experiment record:
   pre_a - the root cause you identified and what you changed for this version.
@@ -84,6 +91,7 @@ put your findings in `post`. At eight attempts you may only assess the outcome;
 a ninth program is never dispatched.
 An AI finish is an AI-reported outcome, not independent physical verification.
 '''
+DEFAULT_SPEED = 0.05
 RECORDS = ('pre_a', 'pre_b', 'post')
 DECISION_FIELDS = RECORDS + ('assist_type', 'assist_evidence')
 EXTERNAL_ASSISTANCE = {'physical_intervention', 'task_clarification', 'capability_unavailable', 'model_configuration'}
@@ -94,11 +102,12 @@ class AssistanceProtocolError(ValueError):
 
 
 class ExperimentController:
-    def __init__(self, runtime, model_factory, directory=None):
+    def __init__(self, runtime, model_factory, directory=None, skills=None):
         self.runtime = runtime
         self.model_factory = model_factory
         self.directory = Path(directory) if directory else runtime.directory / 'experiments'
         self.directory.mkdir(parents=True, exist_ok=True)
+        self.skills = skills
         self.lock = threading.RLock()
         self.thread = None
         self.stop = threading.Event()
@@ -122,6 +131,20 @@ class ExperimentController:
 
     def active(self):
         return bool(self.state and self.state['status'] not in TERMINAL)
+
+    def step(self, node):
+        """Record passing through one node of the console's flow graph.
+
+        Statuses alone cannot drive that graph: PLAN, GATE, SUCCESS, BUDGET,
+        NEXT and DONE have no status of their own, so without this they would
+        never light up and the trace would look like it skipped them.
+        """
+        with self.lock:
+            if not self.state: return
+            steps = self.state.setdefault('steps', [])
+            steps.append({'node': node, 'time': time.time(), 'attempt': self.state['attempts']})
+            del steps[:-240]
+            write_json(self.folder / 'experiment.json', self.state)
 
     def save(self, status=None, **changes):
         with self.lock:
@@ -195,12 +218,15 @@ class ExperimentController:
         write_json(self.folder / (name + '.json'), value)
         return observation, value
 
-    def start(self, goal, criteria, confirmed, authorization='', task_metadata=None):
+    def start(self, goal, criteria, confirmed, authorization='', task_metadata=None, speed_factor=None):
         with self.lock:
             if self.busy() or self.active(): raise ValueError('experiment_already_active')
             if confirmed is not True: raise ValueError('experiment_confirmation_required')
             if not all(isinstance(x, str) and x.strip() for x in (goal, criteria)):
                 raise ValueError('task_and_completion_criteria_required')
+            speed = DEFAULT_SPEED if speed_factor is None else speed_factor
+            if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
+                raise ValueError('speed_factor_must_be_above_0_and_at_most_1')
             if self.runtime.faulted or self.runtime.paused or self.runtime.closed: raise ValueError('station_unavailable')
             model = self.model_factory()  # Validate settings before capturing an experiment.
             if getattr(model, 'label', '') == 'feedback_fixture_not_llm' and self.runtime.adapter.synthetic:
@@ -211,10 +237,13 @@ class ExperimentController:
             self.state = dict(session_id=session, status='capturing', goal=goal, criteria=criteria,
                 authorization=authorization or 'Human started and confirmed this experiment: ' + goal,
                 synthetic=self.runtime.adapter.synthetic, physical_task_success=False,
-                attempts=0, versions=[], history=[], interventions=[], events=[], pending=None,
+                attempts=0, versions=[], history=[], interventions=[], events=[], pending=None, steps=[],
+                speed_factor=float(speed),
                 model=getattr(model, 'settings', {'model': model.label}), task_metadata=task_metadata or {})
             self.save('capturing')
+            for node in ('START', 'SETUP', 'CLICK'): self.step(node)
             def capture():
+                self.step('SNAP')
                 _, initial = self.observe('initial')
                 self.save('paused' if self.stop.is_set() else 'waiting_reset', initial=initial, reason='confirm_initial_scene_before_first_attempt')
             return self._launch(capture)
@@ -238,11 +267,13 @@ class ExperimentController:
             self.state['interventions'].append(intervention)
             self.state['history'].append({'human_intervention': intervention})
             self.save('observing', reason='reset_confirmed', error_category=None)
+            self.step('RESET'); self.step('CONFIRM')
             return self._launch(self._cycle)
 
-    def _decide(self, model, observation, phase):
+    def build_request(self, observation, phase, history=None):
+        """The exact payload sent to the model, so the console can show it."""
         executor = ProgramExecutor(self.runtime, self.context())
-        request = messages(executor.api, observation, self.state['history'], {})
+        request = messages(executor.api, observation, self.state['history'] if history is None else history, {})
         request[0]['content'] += POLICY
         context = json.loads(request[1]['content'][0]['text'])
         context['experiment'] = dict(phase=phase, attempts=self.state['attempts'], remaining=8-self.state['attempts'],
@@ -254,13 +285,27 @@ class ExperimentController:
                                          revoke_at='after_execution_before_review',
                                          owner='host_installed_runtime',
                                          human_code_approval_required=False,
-                                         disabled_during_model_decision_is_expected=True))
+                                         disabled_during_model_decision_is_expected=True),
+                                     operator_speed_recommendation=dict(
+                                         time_dilation_factor=self.state.get('speed_factor', DEFAULT_SPEED),
+                                         meaning='operator-recommended starting speed for transfers',
+                                         go_lower_for='contact, placement, held objects',
+                                         enforced_by_host=False, native_domain='0<s<=1'))
+        # Operator-supplied reference library, carried as data next to the API.
+        block = self.skills.prompt_block() if self.skills else None
+        if block: context['skills'] = block
         request[1]['content'][0]['text'] = json.dumps(context, ensure_ascii=False)
+        return request, context
+
+    def _decide(self, model, observation, phase):
+        request, _ = self.build_request(observation, phase)
         # The machine owns program correctness: a static check rejects invalid
         # programs and returns them to the model without consuming an attempt.
         self.save('reviewing' if phase == 'review' else 'generating',
                   gate=dict(phase=phase, rejected=0, last_error=None),
                   assistance_validation=dict(rejected=0, last_error=None))
+        if phase == 'generate':
+            self.step('PLAN'); self.step('CODE')
         for retry in range(3):
             try:
                 value = decision(model.decide(request), extra=DECISION_FIELDS)
@@ -275,6 +320,7 @@ class ExperimentController:
                     tree = ast.parse(value['source'])
                     _ProgramValidator().visit(tree)
                     compile(tree, '<experiment-program>', 'exec')
+                if phase == 'generate' and value['kind'] == 'program': self.step('GATE')
                 self.state['history'].append({'phase': phase, 'decision': value})
                 self.save()
                 return value
@@ -292,6 +338,7 @@ class ExperimentController:
                 self.state['history'].append(feedback)
                 request[-1]['content'].append({'type': 'text', 'text': json.dumps(feedback)})
                 self.save(gate=dict(phase=phase, rejected=self.state['gate']['rejected'] + 1, last_error=str(error)[:400]))
+                if phase == 'generate': self.step('CODE')  # bounced by the gate, back to writing
                 if self.stop.is_set(): return {'kind': 'assist', 'reason': 'paused'}
         return {'kind': 'assist', 'reason': 'three_invalid_model_responses'}
 
@@ -308,10 +355,18 @@ class ExperimentController:
             self.save('paused', pending=None)
             return
         if phase == 'review' and self.state['versions']:
-            self.state['versions'][-1].update(self._records(value, ('post',)))
+            # The review verdict is the only task-level signal we have. A program
+            # that merely ran without raising is NOT a successful attempt, so the
+            # console must not colour it as one.
+            self.state['versions'][-1].update(self._records(value, ('post',)),
+                outcome={'finish': 'task_complete', 'assist': 'blocked'}.get(value['kind'], 'task_incomplete'))
+            self.step('SUCCESS')
         if value['kind'] == 'finish':
+            self.step('DONE'); self.step('END')
             self.save('completed', reason=value['reason'], outcome='ai_reported_complete', pending=None)
         elif self.state['attempts'] >= 8:
+            if phase == 'review': self.step('BUDGET')
+            self.step('DONE'); self.step('END')
             self.save('exhausted', reason=value['reason'], pending=None)
         elif value['kind'] == 'assist':
             self.save('waiting_operator', reason=value['reason'], pending=None)
@@ -319,12 +374,14 @@ class ExperimentController:
             # Requesting another attempt only moves us back to the human reset gate.
             # The next program is written after that confirmation, against a fresh
             # observation, so a program proposed at review time is never dispatched.
+            if phase == 'review': self.step('BUDGET'); self.step('NEXT')
             self.save('waiting_reset', reason=value['reason'], pending=None)
 
     def _cycle(self):
         # Generation never inherits motion permission from an operator action.
         # A valid program is required before _authorize enables this segment.
         self._revoke()
+        self.step('OBSERVE')
         observation, before = self.observe('before-' + str(self.state['attempts']))
         model = self.model_factory()
         if self.state['attempts'] >= 8:
@@ -341,24 +398,122 @@ class ExperimentController:
                      **self._records(value, ('pre_a', 'pre_b')))
         self.state['versions'].append(entry)
         self.save('executing', attempts=self.state['attempts']+1, pending=None)
+        self.step('RUN')
         feedback = ProgramExecutor(self.runtime, self.context()).execute(value['source'], self.folder/version,
                                                                           should_stop=self.stop.is_set)
         self._revoke()
         entry.update(status='finished', feedback=feedback)
         self.state['history'].append(dict(version=version, source=value['source'], reason=value['reason'], feedback=feedback))
         self.save('feedback')
+        self.step('RESULT')
         if self.runtime.faulted or (feedback.get('error') or {}).get('code') == 'outcome_unknown':
             self.save('waiting_operator', reason='runtime_fault_or_unknown_outcome'); return
         observation, after = self.observe('after-' + version)
         entry['after'] = after
         if self.stop.is_set() or self.runtime.paused:
             self.save('paused'); return
+        self.step('POST')
         value = self._decide(model, observation, 'review')
-        # Keep the POST record even if a pause lands before dispatch resumes.
-        entry.update(self._records(value, ('post',)))
+        # Keep the POST record and the task-level verdict even if a pause lands
+        # before dispatch resumes.
+        entry.update(self._records(value, ('post',)),
+                     outcome={'finish': 'task_complete', 'assist': 'blocked'}.get(value['kind'], 'task_incomplete'))
         if self.stop.is_set() or self.runtime.paused:
             self.save('paused'); return
         self._handle(value, 'review')
+
+    def records(self):
+        """Summaries of every stored experiment, newest first, for the console list."""
+        rows = []
+        for path in self.directory.glob('*/experiment.json'):
+            try:
+                value = json.loads(path.read_text())
+            except (ValueError, OSError):
+                continue
+            versions = value.get('versions', [])
+            rows.append(dict(
+                session_id=value.get('session_id', path.parent.name), status=value.get('status'),
+                goal=value.get('goal', ''), criteria=value.get('criteria', ''),
+                attempts=value.get('attempts', 0), versions=len(versions),
+                synthetic=value.get('synthetic'), outcome=value.get('outcome'),
+                physical_task_success=value.get('physical_task_success', False),
+                succeeded=any(v.get('outcome') == 'task_complete' for v in versions),
+                model=(value.get('model') or {}).get('model'),
+                started_s=(value.get('events') or [{}])[0].get('time'),
+                updated_s=path.stat().st_mtime, directory=str(path.parent),
+                active=bool(self.state and value.get('session_id') == self.state.get('session_id'))))
+        return sorted(rows, key=lambda r: r['updated_s'], reverse=True)
+
+    def record(self, session_id):
+        """One stored experiment in full. Reading never resumes anything."""
+        if Path(session_id).name != session_id: raise ValueError('invalid_experiment_id')
+        path = self.directory / session_id / 'experiment.json'
+        if not path.is_file(): raise ValueError('experiment_record_not_found')
+        return json.loads(path.read_text())
+
+    def archive(self, session_id):
+        """Zip one experiment directory for download; built fresh, never cached."""
+        import io, zipfile
+        if Path(session_id).name != session_id: raise ValueError('invalid_experiment_id')
+        folder = self.directory / session_id
+        if not (folder / 'experiment.json').is_file(): raise ValueError('experiment_record_not_found')
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as bundle:
+            for item in sorted(folder.rglob('*')):
+                if item.is_file():
+                    bundle.write(item, str(Path(session_id) / item.relative_to(folder)))
+        return buffer.getvalue()
+
+    def delete_record(self, session_id, confirmed):
+        """Remove one stored experiment and its evidence. Never the live one."""
+        import shutil
+        if confirmed is not True: raise ValueError('explicit_record_delete_confirmation_required')
+        if Path(session_id).name != session_id: raise ValueError('invalid_experiment_id')
+        folder = self.directory / session_id
+        if not (folder / 'experiment.json').is_file(): raise ValueError('experiment_record_not_found')
+        with self.lock:
+            if self.state and self.state.get('session_id') == session_id and self.active():
+                raise ValueError('end_the_experiment_before_deleting_its_record')
+            if self.busy(): raise ValueError('experiment_busy')
+            shutil.rmtree(folder)
+            # Forget an in-memory snapshot whose evidence has just been removed.
+            if self.state and self.state.get('session_id') == session_id:
+                self.state, self.folder = None, None
+        return {'records': self.records()}
+
+    def preview(self, phase='generate', goal=None, criteria=None):
+        """Render the payload the agent would receive, without sending it.
+
+        Works before an experiment exists: pass the goal and criteria from the
+        form and this shows the very first message that clicking start would
+        produce. Images are replaced by their size so the console can show text.
+        """
+        if self.busy(): raise ValueError('experiment_busy')
+        with self.lock:
+            restore = self.state
+            try:
+                if self.state is None or goal is not None:
+                    if not (isinstance(goal, str) and goal.strip()):
+                        raise ValueError('fill_in_the_task_goal_to_preview_the_first_message')
+                    # A throwaway state, so previewing never touches a stored run.
+                    self.state = dict(session_id='preview', status='idle', goal=goal,
+                                      criteria=criteria if isinstance(criteria, str) else '',
+                                      authorization='', attempts=0, versions=[], history=[],
+                                      interventions=[], events=[], steps=[], pending=None,
+                                      initial=None, task_metadata={})
+                observation = self.runtime.get_observation()
+                request, context = self.build_request(observation, phase)
+            finally:
+                self.state = restore
+        blocks = []
+        for block in request[1]['content']:
+            if block['type'] == 'text':
+                blocks.append({'type': 'text', 'chars': len(block['text'])})
+            else:
+                blocks.append({'type': 'image', 'chars': len(block['image_url']['url'])})
+        return {'system': request[0]['content'], 'context': context, 'blocks': blocks,
+                'phase': phase, 'system_chars': len(request[0]['content']),
+                'context_chars': len(json.dumps(context, ensure_ascii=False))}
 
     def return_to_initial(self, session_id, confirmed):
         with self.lock:
@@ -368,6 +523,7 @@ class ExperimentController:
             if self.runtime.faulted or self.runtime.paused: raise ValueError('station_faulted_or_paused')
             self.state['interventions'].append(dict(time=time.time(), kind='human_requested_arm_return'))
             self.save('returning')
+            self.step('RESET')
             def move():
                 self._authorize()
                 executor = ProgramExecutor(self.runtime, self.context())
@@ -396,5 +552,6 @@ class ExperimentController:
             if self.state['status'] in TERMINAL: raise ValueError('experiment_finished')
             if self.busy(): raise ValueError('pause_and_wait_before_ending')
             self.state['interventions'].append(dict(time=time.time(), kind='human_ended_experiment'))
+            self.step('END')
             self.save('stopped', pending=None)
             self._revoke()

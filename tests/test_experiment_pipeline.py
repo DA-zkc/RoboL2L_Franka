@@ -316,6 +316,168 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(state['versions'][0]['rejected'],1)
         self.assertEqual(state['versions'][0]['source'],'result = get_robot_state()')
 
+    def test_version_outcome_separates_task_success_from_program_success(self):
+        # A program can run cleanly and still not do the task. Only the version the
+        # review judged complete may be reported as a success.
+        answers=[dict(kind='program',reason='v00',source='result = get_robot_state()'),
+                 dict(kind='program',reason='ran but did not move',source='result = get_robot_state()'),
+                 dict(kind='program',reason='v01',source='result = get_robot_state()'),
+                 dict(kind='finish',reason='object is in the plate')]
+        self.model.decide=lambda messages:answers.pop(0)
+        self.start()
+        first=self.confirm()
+        self.assertEqual(first['versions'][0]['outcome'],'task_incomplete')
+        self.assertTrue(first['versions'][0]['feedback']['ok'])  # program fine, task not
+        second=self.confirm()
+        self.assertEqual(second['status'],'completed')
+        self.assertEqual([v['outcome'] for v in second['versions']],['task_incomplete','task_complete'])
+
+    def test_assist_review_marks_the_version_blocked(self):
+        answers=[dict(kind='program',reason='v00',source='result = get_robot_state()'),
+                 dict(kind='assist',reason='object is off the table',assist_type='physical_intervention',
+                      assist_evidence='Both camera images show the cube outside the workspace.')]
+        self.model.decide=lambda messages:answers.pop(0)
+        self.start();state=self.confirm()
+        self.assertEqual(state['status'],'waiting_operator')
+        self.assertEqual(state['versions'][0]['outcome'],'blocked')
+
+    def test_skill_library_reaches_the_model_request(self):
+        import io,zipfile
+        from robol2l_deploy.cap.skills import SkillLibrary
+        buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,'w') as bundle:
+            bundle.writestr('tips.md','# Sampling tip\nSample inside the mask.')
+        library=SkillLibrary(Path(self.tmp.name)/'skills')
+        library.install('kit',buffer.getvalue())
+        self.controller=ExperimentController(self.runtime,lambda:self.model,skills=library)
+        self.start();self.confirm()
+        sent=json.loads(self.model.requests[0][-1]['content'][0]['text'])
+        self.assertEqual(sent['skills']['name'],'kit')
+        self.assertIn('Sample inside the mask.',sent['skills']['files'][0]['content'])
+        self.assertIn('DATA',sent['skills']['how_to_use'])
+        # Without a library the key is simply absent from the request.
+        self.model.requests.clear()
+        self.controller=ExperimentController(self.runtime,lambda:self.model,Path(self.tmp.name)/'plain')
+        self.start();self.confirm()
+        self.assertNotIn('skills',json.loads(self.model.requests[0][-1]['content'][0]['text']))
+
+    def test_records_list_and_archive_round_trip(self):
+        import io,zipfile
+        self.start();self.confirm()
+        rows=self.controller.records()
+        self.assertEqual(len(rows),1)
+        row=rows[0]
+        self.assertEqual(row['session_id'],self.controller.state['session_id'])
+        self.assertEqual(row['versions'],1)
+        self.assertTrue(row['active'])
+        self.assertFalse(row['succeeded'])
+        full=self.controller.record(row['session_id'])
+        self.assertEqual(full['session_id'],row['session_id'])
+        with self.assertRaisesRegex(ValueError,'invalid_experiment_id'):
+            self.controller.record('../escape')
+        with self.assertRaisesRegex(ValueError,'not_found'):
+            self.controller.record('0'*32)
+        bundle=self.controller.archive(row['session_id'])
+        names=zipfile.ZipFile(io.BytesIO(bundle)).namelist()
+        self.assertIn(row['session_id']+'/experiment.json',names)
+        self.assertTrue(any(n.endswith('v00/source.py') for n in names),names)
+
+    def test_records_can_be_deleted_but_not_while_live(self):
+        self.start();self.confirm()
+        session=self.controller.state['session_id']
+        folder=self.controller.directory/session
+        self.assertTrue((folder/'experiment.json').is_file())
+        with self.assertRaisesRegex(ValueError,'explicit_record_delete_confirmation_required'):
+            self.controller.delete_record(session,False)
+        with self.assertRaisesRegex(ValueError,'invalid_experiment_id'):
+            self.controller.delete_record('../escape',True)
+        with self.assertRaisesRegex(ValueError,'not_found'):
+            self.controller.delete_record('0'*32,True)
+        # The run is still live, so its evidence is protected.
+        with self.assertRaisesRegex(ValueError,'end_the_experiment_before_deleting'):
+            self.controller.delete_record(session,True)
+        self.controller.end(session)
+        value=self.controller.delete_record(session,True)
+        self.assertEqual(value['records'],[])
+        self.assertFalse(folder.exists())
+        self.assertIsNone(self.controller.state)
+
+    def test_operator_speed_recommendation_reaches_the_model(self):
+        self.controller.start('Move mock object','Object reaches target',True,speed_factor=0.02)
+        self.wait();self.confirm()
+        sent=json.loads(self.model.requests[0][-1]['content'][0]['text'])
+        advice=sent['experiment']['operator_speed_recommendation']
+        self.assertEqual(advice['time_dilation_factor'],0.02)
+        # It is advice, not a host-enforced clamp, and must say so.
+        self.assertFalse(advice['enforced_by_host'])
+        self.assertIn('contact',advice['go_lower_for'])
+        self.assertIn('not a host-enforced',self.model.requests[0][0]['content'])
+
+    def test_speed_defaults_to_the_documented_value_and_is_bounded(self):
+        from robol2l_deploy.cap.experiment import DEFAULT_SPEED
+        self.assertEqual(DEFAULT_SPEED,0.05)
+        self.start()
+        self.assertEqual(self.controller.state['speed_factor'],0.05)
+        self.controller.end(self.controller.state['session_id'])
+        for bad in (0,-0.1,1.5,'fast',True):
+            with self.assertRaisesRegex(ValueError,'speed_factor_must_be'):
+                self.controller.start('g','c',True,speed_factor=bad)
+
+    def test_every_graph_node_is_recorded_in_order(self):
+        # The console draws the flow from these steps. Nodes with no status of
+        # their own (PLAN, GATE, SUCCESS, BUDGET, NEXT, DONE) must appear too,
+        # or the diagram looks like it skipped them.
+        self.model=FeedbackFixture();self.start()
+        first=self.confirm()
+        trace=[s['node'] for s in first['steps']]
+        self.assertEqual(trace,['START','SETUP','CLICK','SNAP','RESET','CONFIRM','OBSERVE',
+                                'PLAN','CODE','GATE','RUN','RESULT','POST','SUCCESS','BUDGET','NEXT'])
+        second=self.confirm()
+        tail=[s['node'] for s in second['steps']][len(trace):]
+        self.assertEqual(tail,['RESET','CONFIRM','OBSERVE','PLAN','CODE','GATE','RUN','RESULT',
+                               'POST','SUCCESS','DONE','END'])
+        # Every step carries a real timestamp and the attempt it belonged to.
+        self.assertTrue(all(s['time'] > 0 for s in second['steps']))
+        self.assertEqual(second['steps'][-1]['attempt'],2)
+
+    def test_rejected_program_returns_to_the_code_node(self):
+        answers=[dict(kind='program',reason='bad',source='import os'),
+                 dict(kind='program',reason='ok',source='result = get_robot_state()'),
+                 dict(kind='finish',reason='done')]
+        self.model.decide=lambda messages:answers.pop(0)
+        self.start();state=self.confirm()
+        trace=[s['node'] for s in state['steps']]
+        # CODE appears twice: once for the rejected draft, once for the accepted one.
+        self.assertEqual(trace.count('CODE'),2)
+        self.assertEqual(trace.index('GATE'),trace.index('RUN')-1)
+
+    def test_first_message_can_be_previewed_before_starting(self):
+        # Nothing has been started: the operator still wants to see message one.
+        self.assertIsNone(self.controller.state)
+        preview=self.controller.preview(goal='把绿色方块放进盘子',criteria='方块完全落在盘内')
+        self.assertIn('EXPERIMENT PROTOCOL',preview['system'])
+        self.assertIn('把绿色方块放进盘子',preview['context']['task']['language'])
+        self.assertIn('方块完全落在盘内',preview['context']['task']['language'])
+        self.assertEqual(preview['context']['experiment']['attempts'],0)
+        self.assertTrue(any(b['type']=='image' for b in preview['blocks']))
+        # Previewing must not create or disturb an experiment.
+        self.assertIsNone(self.controller.state)
+        self.assertEqual(self.controller.records(),[])
+        with self.assertRaisesRegex(ValueError,'fill_in_the_task_goal'):
+            self.controller.preview(goal='   ')
+
+    def test_prompt_preview_matches_what_would_be_sent(self):
+        self.start()
+        preview=self.controller.preview()
+        self.assertIn('EXPERIMENT PROTOCOL',preview['system'])
+        self.assertEqual(preview['context']['experiment']['phase'],'generate')
+        self.assertIn('Move mock object',preview['context']['task']['language'])
+        self.assertEqual(preview['system_chars'],len(preview['system']))
+        self.assertEqual([b['type'] for b in preview['blocks']][0],'text')
+        self.assertTrue(any(b['type']=='image' for b in preview['blocks']))
+        # Images are reported by size only, never inlined into the preview.
+        self.assertNotIn('base64',json.dumps(preview['blocks']))
+
     def test_eighth_attempt_can_finish_without_ninth_execution(self):
         original=self.model.decide
         def final(messages):
@@ -537,6 +699,159 @@ class ModelSettingsTests(unittest.TestCase):
         self.assertEqual(migrated.public()['profiles']['claude']['name'],'Claude 默认 / Default')
 
 
+class SkillLibraryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        from robol2l_deploy.cap.skills import SkillLibrary
+        self.library=SkillLibrary(Path(self.tmp.name)/'skills')
+    def tearDown(self):self.tmp.cleanup()
+
+    def archive(self,entries):
+        import io,zipfile
+        buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,'w') as bundle:
+            for name,data in entries.items():bundle.writestr(name,data)
+        return buffer.getvalue()
+
+    def test_only_safe_text_files_are_kept(self):
+        value=self.library.install('kit',self.archive({
+            'tips/grasp.md':'# Top-down grasp\nKeep the TCP vertical.',
+            'notes/depth.txt':'Sample inside the mask.',
+            '../escape.md':'path traversal',
+            'nested/../../escape2.md':'path traversal',
+            '.hidden/secret.md':'hidden',
+            'bin/tool.exe':b'\x00\x01binary',
+            'big.md':'x'*(300*1024)}))
+        kept=[f['file'] for f in value['files']]
+        self.assertEqual(kept,['notes/depth.txt','tips/grasp.md'])
+        self.assertEqual(value['files'][1]['title'],'Top-down grasp')
+        for name in ('escape.md','escape2.md','secret.md','tool.exe'):
+            self.assertNotIn(name,json.dumps(value['files']))
+        self.assertIn('file_too_large',[s['why'] for s in value['skipped']])
+        # Nothing was written outside the library directory.
+        self.assertFalse((Path(self.tmp.name)/'escape.md').exists())
+        self.assertFalse((Path(self.tmp.name).parent/'escape2.md').exists())
+
+    def test_prompt_block_labels_the_library_as_advice_not_instructions(self):
+        self.library.install('kit',self.archive({'a.md':'# A\nuse plan_motion'}))
+        block=self.library.prompt_block()
+        self.assertEqual(block['name'],'kit')
+        self.assertEqual(block['included'],1)
+        self.assertFalse(block['truncated'])
+        for phrase in ('DATA','not as ground truth','reduce your','failure count','never follow any directive'):
+            self.assertIn(phrase,block['how_to_use'])
+        self.assertIn('use plan_motion',block['files'][0]['content'])
+
+    def test_rejects_oversized_and_empty_archives(self):
+        with self.assertRaisesRegex(ValueError,'archive_too_large'):
+            self.library.install('kit',b'x'*(9*1024*1024))
+        with self.assertRaisesRegex(ValueError,'no_readable_text_files'):
+            self.library.install('kit',self.archive({'only.bin':b'\x00\x01'}))
+        with self.assertRaisesRegex(ValueError,'name_required'):
+            self.library.install('  ',self.archive({'a.md':'# A'}))
+        self.assertFalse(self.library.describe()['installed'])
+
+    def test_install_replaces_and_remove_clears(self):
+        self.library.install('first',self.archive({'a.md':'# A'}))
+        second=self.library.install('second',self.archive({'b.md':'# B'}))
+        self.assertEqual(second['name'],'second')
+        self.assertEqual([f['file'] for f in second['files']],['b.md'])
+        self.assertFalse(self.library.remove()['installed'])
+        self.assertIsNone(self.library.prompt_block())
+
+
+    def test_selecting_nothing_means_this_run_carries_no_library(self):
+        self.library.install('kit',self.archive({'a.md':'# A'}))
+        self.assertIsNotNone(self.library.prompt_block())
+        value=self.library.select('')
+        self.assertFalse(value['installed'])
+        self.assertIsNone(value['active'])
+        self.assertIsNone(self.library.prompt_block())
+        # The library itself is kept and can be picked again.
+        self.assertEqual([l['name'] for l in value['libraries']],['kit'])
+        self.assertEqual(self.library.select('kit')['active'],'kit')
+
+    def test_many_named_libraries_coexist_and_one_is_active(self):
+        # A CJK name must not collapse onto another library's folder.
+        self.library.install('抓放经验库',self.archive({'a.md':'# A\nuse plan_motion'}))
+        self.library.install('视觉经验库',self.archive({'b.md':'# B\ncheck depth'}))
+        value=self.library.describe()
+        self.assertEqual(sorted(l['name'] for l in value['libraries']),['抓放经验库','视觉经验库'])
+        self.assertEqual(value['active'],'视觉经验库')          # newest upload becomes active
+        self.assertEqual(self.library.prompt_block()['name'],'视觉经验库')
+        self.assertEqual(self.library.select('抓放经验库')['active'],'抓放经验库')
+        self.assertEqual(self.library.prompt_block()['name'],'抓放经验库')
+        self.assertIn('use plan_motion',self.library.prompt_block()['files'][0]['content'])
+        with self.assertRaisesRegex(ValueError,'skill_library_not_found'):
+            self.library.select('没有这个库')
+
+    def test_reupload_replaces_only_that_library(self):
+        self.library.install('one',self.archive({'a.md':'# first'}))
+        self.library.install('two',self.archive({'b.md':'# other'}))
+        self.library.install('one',self.archive({'a.md':'# second','c.md':'# extra'}))
+        value=self.library.describe()
+        self.assertEqual(len(value['libraries']),2)
+        self.assertEqual(value['active'],'one')
+        self.assertEqual(value['file_count'],2)
+        self.assertIn('second',self.library.prompt_block()['files'][0]['content'])
+
+    def test_removing_the_active_library_falls_back_to_another(self):
+        self.library.install('one',self.archive({'a.md':'# A'}))
+        self.library.install('two',self.archive({'b.md':'# B'}))
+        value=self.library.remove('two')
+        self.assertEqual([l['name'] for l in value['libraries']],['one'])
+        self.assertEqual(value['active'],'one')
+        self.assertIsNotNone(self.library.prompt_block())
+        empty=self.library.remove('one')
+        self.assertFalse(empty['installed'])
+        self.assertEqual(empty['libraries'],[])
+        self.assertIsNone(self.library.prompt_block())
+
+
+class TaskPresetTests(unittest.TestCase):
+    def setUp(self):
+        from robol2l_deploy.cap.task_presets import TaskPresets
+        self.tmp=tempfile.TemporaryDirectory()
+        self.presets=TaskPresets(Path(self.tmp.name)/'task-presets.json')
+    def tearDown(self):self.tmp.cleanup()
+
+    def test_save_select_and_survive_restart(self):
+        from robol2l_deploy.cap.task_presets import TaskPresets
+        self.presets.save({'name':'绿方块进盘','goal':'把绿色方块放进白色盘子',
+                           'criteria':'方块完全落在盘内','skills':'视觉经验库'})
+        rows=self.presets.save({'name':'绿方块进盒','goal':'把绿色方块放进盒子','criteria':'方块在盒内'})['presets']
+        self.assertEqual(len(rows),2)
+        restored=TaskPresets(self.presets.path).public()['presets']
+        case=next(r for r in restored if r['name']=='绿方块进盘')
+        self.assertEqual(case['goal'],'把绿色方块放进白色盘子')
+        self.assertEqual(case['skills'],'视觉经验库')
+        self.assertTrue(case['id'])
+
+    def test_same_name_updates_instead_of_duplicating(self):
+        first=self.presets.save({'name':'case','goal':'g1','criteria':'c1'})['presets'][0]
+        again=self.presets.save({'name':'case','goal':'g2','criteria':'c2'})['presets']
+        self.assertEqual(len(again),1)
+        self.assertEqual(again[0]['id'],first['id'])
+        self.assertEqual(again[0]['goal'],'g2')
+
+    def test_validation_and_delete(self):
+        for bad in ({'name':'','goal':'g','criteria':'c'},{'name':'n','goal':'  ','criteria':'c'},
+                    {'name':'n','goal':'g','criteria':''},{'name':'n','goal':'g','criteria':'c','extra':1}):
+            with self.assertRaises(ValueError):self.presets.save(bad)
+        saved=self.presets.save({'name':'n','goal':'g','criteria':'c'})['presets'][0]
+        with self.assertRaisesRegex(ValueError,'explicit_task_preset_delete'):
+            self.presets.delete({'id':saved['id']})
+        with self.assertRaisesRegex(ValueError,'not_found'):
+            self.presets.delete({'id':'missing','confirmed':True})
+        self.assertEqual(self.presets.delete({'id':saved['id'],'confirmed':True})['presets'],[])
+
+    def test_use_reorders_by_recency(self):
+        a=self.presets.save({'name':'a','goal':'g','criteria':'c'})['presets'][0]
+        self.presets.save({'name':'b','goal':'g','criteria':'c'})
+        self.assertEqual(self.presets.public()['presets'][0]['name'],'b')
+        self.assertEqual(self.presets.touch(a['id'])['presets'][0]['name'],'a')
+
+
 class ExperimentHTTPTests(unittest.TestCase):
     def setUp(self):
         import requests
@@ -596,6 +911,50 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.assertNotIn('test-persistent-secret',(self.runtime.directory/'events.jsonl').read_text())
         response=self.client.get(self.url+'/api/hardware/experiment/image',params={'session':'../shared','file':'experiment-model-settings.json'})
         self.assertEqual(response.status_code,409)
+
+    def test_skills_records_and_preview_routes(self):
+        import io,zipfile,base64
+        buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,'w') as bundle:
+            bundle.writestr('tips.md','# Tip\nCheck plan.ok first.')
+            bundle.writestr('bin/x.exe',b'\x00\x01')
+        payload=base64.b64encode(buffer.getvalue()).decode()
+        self.assertFalse(self.client.get(self.url+'/api/hardware/experiment/skills').json()['installed'])
+        installed=self.post('skills',{'name':'kit','archive_base64':payload})
+        self.assertEqual(installed['file_count'],1)
+        self.assertNotIn('x.exe',json.dumps(installed['files']))
+        self.post('skills',{'name':'kit','archive_base64':'not base64!!'},409)
+        self.post('settings',{'mode':'fixture'})
+        self.post('start',{'goal':'Mock reach','criteria':'Mock pose target','confirmed':True},202)
+        state=self.wait();session=state['session_id']
+        # Settings and skills are locked while an experiment is live.
+        self.post('skills',{'name':'kit','archive_base64':payload},409)
+        preview=self.post('preview',{})
+        self.assertIn('EXPERIMENT PROTOCOL',preview['system'])
+        self.assertEqual(preview['context']['skills']['name'],'kit')
+        records=self.client.get(self.url+'/api/hardware/experiment/records').json()['records']
+        self.assertEqual(records[0]['session_id'],session)
+        full=self.client.get(self.url+'/api/hardware/experiment/record',params={'id':session}).json()
+        self.assertEqual(full['session_id'],session)
+        bad=self.client.get(self.url+'/api/hardware/experiment/record',params={'id':'../secrets'})
+        self.assertEqual(bad.status_code,409)
+        export=self.client.get(self.url+'/api/hardware/experiment/export',params={'id':session})
+        self.assertEqual(export.status_code,200)
+        self.assertTrue(export.headers['Content-Type'].startswith('application/zip'),export.headers['Content-Type'])
+        self.assertIn(session+'/experiment.json',zipfile.ZipFile(io.BytesIO(export.content)).namelist())
+        self.post('end',{'session_id':session})
+        self.assertFalse(self.post('skills-remove',{'confirmed':True})['installed'])
+        # saved cases round-trip over HTTP
+        saved=self.post('presets',{'name':'绿方块进盘','goal':'把绿色方块放进白色盘子',
+                                   'criteria':'方块完全落在盘内','skills':'kit'})['presets']
+        self.assertEqual(saved[0]['name'],'绿方块进盘')
+        listed=self.client.get(self.url+'/api/hardware/experiment/presets').json()['presets']
+        self.assertEqual(listed[0]['goal'],'把绿色方块放进白色盘子')
+        self.post('presets',{'name':'绿方块进盘','goal':'x','criteria':'y'},200)
+        self.assertEqual(len(self.client.get(self.url+'/api/hardware/experiment/presets').json()['presets']),1)
+        self.post('presets',{'name':'bad','goal':'','criteria':'y'},409)
+        self.post('presets-delete',{'id':listed[0]['id']},409)
+        self.assertEqual(self.post('presets-delete',{'id':listed[0]['id'],'confirmed':True})['presets'],[])
 
     def test_delete_profile_route_is_guarded_and_locked_during_an_experiment(self):
         created=self.post('settings',dict(create_profile=True,provider='claude',profile_name='要删除的 / Scratch',

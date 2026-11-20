@@ -19,9 +19,14 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
     control_lock = threading.RLock()
     from .cap.experiment import ExperimentController
     from .cap.experiment_models import ModelProfiles
+    from .cap.skills import SkillLibrary
+    from .cap.task_presets import TaskPresets
     experiment_root = Path(experiment_root) if experiment_root else runtime.directory
     profiles = ModelProfiles(experiment_root/'experiment-model-settings.json', model_config)
-    experiment = ExperimentController(runtime, lambda: profiles.model(runtime.adapter.synthetic), experiment_root/'experiments')
+    skills = SkillLibrary(experiment_root/'skills')
+    presets = TaskPresets(experiment_root/'task-presets.json')
+    experiment = ExperimentController(runtime, lambda: profiles.model(runtime.adapter.synthetic),
+                                      experiment_root/'experiments', skills=skills)
     model_choice_path = runtime.directory / 'cap-model.json'
 
     def model_choice():
@@ -89,6 +94,14 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     return self.send(200,(ASSETS/name).read_bytes(),kind)
                 if route=='/api/hardware/experiment/state':return self.send(200,experiment.snapshot())
                 if route=='/api/hardware/experiment/settings':return self.send(200,profiles.public())
+                if route=='/api/hardware/experiment/skills':return self.send(200,skills.describe())
+                if route=='/api/hardware/experiment/presets':return self.send(200,presets.public())
+                if route=='/api/hardware/experiment/records':return self.send(200,{'records':experiment.records()})
+                if route=='/api/hardware/experiment/record':
+                    return self.send(200,experiment.record(parse_qs(parsed.query)['id'][0]))
+                if route=='/api/hardware/experiment/export':
+                    name=parse_qs(parsed.query)['id'][0]
+                    return self.send(200,experiment.archive(name),'application/zip')
                 if route=='/api/hardware/experiment/image':
                     query=parse_qs(parsed.query)
                     session=query['session'][0];name=query['file'][0]
@@ -185,7 +198,38 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             settings=profiles.delete(body)
                             runtime.event('experiment_model_profile_deleted',settings=settings)
                             return self.send(200,settings)
-                        if action=='start' and set(body)=={'goal','criteria','confirmed'}:
+                        if action=='skills' and set(body)=={'name','archive_base64'}:
+                            if experiment.active():raise ValueError('end_experiment_before_changing_skills')
+                            import base64,binascii
+                            try:data=base64.b64decode(body['archive_base64'],validate=True)
+                            except (binascii.Error,ValueError):raise ValueError('invalid_skill_library_upload')
+                            value=skills.install(body['name'],data)
+                            runtime.event('experiment_skill_library_installed',
+                                          name=value['name'],file_count=value['file_count'],bytes=value['bytes'])
+                            return self.send(200,value)
+                        if action=='skills-remove' and set(body)<={'confirmed','name'} and body.get('confirmed') is True:
+                            if experiment.active():raise ValueError('end_experiment_before_changing_skills')
+                            value=skills.remove(body.get('name'))
+                            runtime.event('experiment_skill_library_removed',name=body.get('name'))
+                            return self.send(200,value)
+                        if action=='skills-select' and set(body)=={'name'}:
+                            if experiment.active():raise ValueError('end_experiment_before_changing_skills')
+                            value=skills.select(body['name'])
+                            runtime.event('experiment_skill_library_selected',name=value['active'])
+                            return self.send(200,value)
+                        if action=='records-delete' and set(body)=={'id','confirmed'}:
+                            value=experiment.delete_record(body['id'],body['confirmed'])
+                            runtime.event('experiment_record_deleted',experiment_id=body['id'])
+                            return self.send(200,value)
+                        if action=='presets':
+                            return self.send(200,presets.save(body))
+                        if action=='presets-use' and set(body)=={'id'}:
+                            return self.send(200,presets.touch(body['id']))
+                        if action=='presets-delete':
+                            return self.send(200,presets.delete(body))
+                        if action=='preview' and set(body)<={'phase','goal','criteria'}:
+                            return self.send(200,experiment.preview(**body))
+                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor'} and {'goal','criteria','confirmed'}<=set(body):
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.start(**body))
                         if action=='confirm-reset' and set(body)=={'session_id','confirmed','note','expected_attempt'}:

@@ -157,37 +157,103 @@
   const ACTORS = {idle: '尚未开始 / Not started', human: '轮到你 / Your turn',
     machine: '机器在做 / Machine working', done: '已结束 / Finished', error: '需要处理 / Needs attention'};
 
+  /* The server records every node the run passes through, including PLAN, GATE,
+     SUCCESS, BUDGET, NEXT and DONE, which have no status of their own. The panel
+     replays that list one node at a time so the path lights up in order instead
+     of jumping; the timestamps shown are the recorded ones, not the replay's. */
+  const TRAIL_DEPTH = 4;
+  const REPLAY_MS = 260;
+  let shown = 0, replayTimer = null;
+
+  function steps() { return experiment.steps || []; }
+
+  function pumpReplay() {
+    if (replayTimer) return;
+    if (shown >= steps().length) return;
+    replayTimer = setTimeout(() => {
+      replayTimer = null;
+      // Catch up fast when far behind (a reload), step by step when live.
+      const behind = steps().length - shown;
+      shown += behind > 12 ? behind - 6 : 1;
+      render();
+      pumpReplay();
+    }, REPLAY_MS);
+  }
+
+  function trailNodes() {
+    const list = steps().slice(0, shown).reverse(), seen = [];
+    for (const item of list) {
+      if (seen.length && seen[seen.length - 1].node === item.node) continue;
+      seen.push(item);
+      if (seen.length > TRAIL_DEPTH + 1) break;
+    }
+    return seen;
+  }
+
+  function renderTrailStrip(trail) {
+    const host = $('exp-flow-trail');
+    if (!host) return;
+    host.replaceChildren();
+    const catching = shown < steps().length;
+    if (trail.length < 2) {
+      host.append(el('span', 'exp-trail-hint', '流程推进后这里按顺序显示经过的步骤 / Steps appear here in order as the run advances'));
+      return;
+    }
+    trail.forEach((item, index) => {
+      if (index) host.append(el('span', 'exp-trail-sep', '←'));
+      const node = NODES[item.node] || {};
+      const chip = el('span', 'exp-trail-chip', node.one || node.zh || item.node);
+      chip.dataset.depth = String(index);
+      chip.dataset.kind = node.kind || 'machine';
+      chip.title = (node.en || '') + ' · ' + new Date((item.time || 0) * 1000).toLocaleTimeString();
+      host.append(chip);
+    });
+    if (catching) host.append(el('span', 'exp-trail-catching',
+      `回放中 ${shown}/${steps().length} / replaying`));
+  }
+
   function renderFlow() {
     const stage = STAGE[experiment.status] || STAGE.idle;
-    const live = Boolean(experiment.session_id);
-    const index = CYCLE.indexOf(stage.node);
-    const done = new Set(stage.extra || []);
-    // The prologue is done once a session exists; the cycle restarts each version.
-    if (live) for (const id of PROLOGUE) done.add(id);
-    else for (const id of PROLOGUE) { if (id === stage.node) break; done.add(id); }
-    if (index >= 0) for (let i = 0; i < index; i += 1) done.add(CYCLE[i]);
-    for (const id of stage.through || []) {
-      for (let i = 0; i <= CYCLE.indexOf(id); i += 1) done.add(CYCLE[i]);
+    const list = steps();
+    if (shown > list.length) shown = list.length;
+    const caught = shown >= list.length;
+    const trail = trailNodes();
+    // While replaying, the lit node is the one being replayed; once caught up it
+    // is wherever the run actually rests.
+    const current = caught ? stage.node : (trail[0] ? trail[0].node : stage.node);
+    const done = new Set();
+    for (const item of list.slice(0, shown)) done.add(item.node);
+    if (!list.length) {
+      // Nothing recorded yet: fall back to the prologue position.
+      for (const id of PROLOGUE) { if (id === stage.node) break; done.add(id); }
     }
-    if (stage.stop && experiment.attempts > 0) for (const id of ['RESET', 'CONFIRM']) done.add(id);
-    done.delete(stage.node);
-    // A rejected program is the GATE "no" loop, not forward progress.
-    const rejected = stage.node === 'CODE' && (experiment.gate || {}).rejected > 0;
-    const edgeIn = rejected ? 'GATE>CODE' : EDGES.filter(e => e.to === stage.node).map(e => e.id)[0];
+    done.delete(current);
+    const rejected = current === 'CODE' && (experiment.gate || {}).rejected > 0;
+    const edgeIn = rejected ? 'GATE>CODE' : EDGES.filter(e => e.to === current).map(e => e.id)[0];
+
+    const depth = new Map();
+    trail.slice(1).forEach((item, i) => {
+      if (item.node !== current && !depth.has(item.node)) depth.set(item.node, i + 1);
+    });
 
     for (const [id, group] of Object.entries(nodeElements)) {
-      group.classList.toggle('is-active', id === stage.node);
+      group.classList.toggle('is-active', id === current);
       group.classList.toggle('is-done', done.has(id));
-      group.classList.toggle('k-stop', id === stage.node && Boolean(stage.stop));
-      if (id === stage.node) group.setAttribute('aria-current', 'step'); else group.removeAttribute('aria-current');
+      group.classList.toggle('k-stop', id === current && Boolean(stage.stop) && caught);
+      if (depth.has(id)) group.dataset.trail = String(depth.get(id)); else delete group.dataset.trail;
+      if (id === current) group.setAttribute('aria-current', 'step'); else group.removeAttribute('aria-current');
     }
     for (const edge of EDGES) {
       const group = edgeElements[edge.id];
+      const wake = depth.has(edge.to) && depth.has(edge.id.split('>')[0]);
       group.classList.toggle('is-active', edge.id === edgeIn);
       group.classList.toggle('is-done', edge.id !== edgeIn && done.has(edge.to));
+      if (wake) group.dataset.trail = String(depth.get(edge.to)); else delete group.dataset.trail;
       group.querySelector('.exp-edge-head').classList.toggle('is-active', edge.id === edgeIn);
     }
-    return stage;
+    renderTrailStrip(trail);
+    pumpReplay();
+    return Object.assign({}, stage, {node: current});
   }
 
   function scrollToActive(node) {
@@ -206,27 +272,47 @@
   }
 
   /* ------------------------------------------------------------------ readouts */
+  /* A version is green only when the agent's review judged the TASK complete.
+     `feedback.ok` only means the Python program did not raise: a program can run
+     cleanly and move nothing, so colouring by it reads as success when it is not. */
+  const VERDICTS = {
+    ok:       ['任务完成 / Task complete', '这一版被判定完成任务 / Review judged the task complete'],
+    failed:   ['未完成 / Not complete', '程序结束但任务未完成 / Program finished, task did not'],
+    crashed:  ['程序报错 / Program error', '程序抛出异常 / The program raised'],
+    blocked:  ['需人工处理 / Blocked', 'Agent 请求人工协助 / The agent asked for help'],
+    pending:  ['待复盘 / Awaiting review', '已执行，等待 Agent 判定 / Executed, awaiting the verdict'],
+    running:  ['执行中 / Running', '正在执行 / Executing now'],
+    empty:    ['尚未执行 / Not executed', '']
+  };
+
+  function verdict(version) {
+    if (!version) return 'empty';
+    if (version.status !== 'finished') return 'running';
+    if (version.outcome === 'task_complete') return 'ok';
+    if (version.outcome === 'blocked') return 'blocked';
+    if (!version.outcome) return (version.feedback || {}).ok === false ? 'crashed' : 'pending';
+    return (version.feedback || {}).ok === false ? 'crashed' : 'failed';
+  }
+
   function renderBudget() {
     const slots = $('exp-budget'), versions = experiment.versions || [];
     slots.replaceChildren();
     for (let i = 0; i < 8; i += 1) {
       const version = versions[i], id = 'v' + String(i).padStart(2, '0');
-      const fill = !version ? 'empty' : version.status !== 'finished' ? 'running'
-        : version.feedback && version.feedback.ok ? 'ok' : 'failed';
+      const fill = verdict(version);
       const slot = el('button', 'exp-slot', id);
       slot.type = 'button';
       slot.dataset.fill = fill;
       slot.dataset.jump = version ? 'yes' : 'no';
       slot.disabled = !version;
-      slot.title = !version ? id + '：尚未执行 / not executed'
-        : id + '：' + (fill === 'ok' ? '程序完成 / program completed'
-          : fill === 'failed' ? '程序失败 / program failed' : '进行中 / running');
+      slot.title = id + '：' + VERDICTS[fill][0] + (VERDICTS[fill][1] ? ' — ' + VERDICTS[fill][1] : '');
       if (version) slot.onclick = () => { jumpTo = id; render(); };
       slots.append(slot);
     }
     const used = versions.length;
+    const won = versions.filter(v => verdict(v) === 'ok').length;
     $('exp-budget-note').textContent = experiment.session_id
-      ? `已执行 ${used} / 8 版 · ${experiment.synthetic ? 'Mock 软件验证 / Synthetic' : '实机 / Physical'}`
+      ? `已执行 ${used} / 8 版 · 完成 ${won} 版 · ${experiment.synthetic ? 'Mock 软件验证 / Synthetic' : '实机 / Physical'}`
       : '八个版本 v00–v07 / Eight versions v00–v07';
   }
 
@@ -238,8 +324,7 @@
     const host = $('exp-versions'), versions = experiment.versions || [];
     $('exp-versions-empty').hidden = versions.length > 0;
     for (const entry of versions) {
-      const outcome = entry.status !== 'finished' ? 'running'
-        : entry.feedback && entry.feedback.ok ? 'ok' : 'failed';
+      const outcome = verdict(entry);
       const signature = JSON.stringify([outcome, entry.pre_a, entry.pre_b, entry.post, entry.rejected,
         (entry.feedback || {}).calls ? entry.feedback.calls.length : 0]);
       let box = host.querySelector(`[data-version="${entry.version}"]`);
@@ -250,8 +335,7 @@
       box.dataset.signature = signature;
       const summary = el('summary');
       summary.append(el('span', 'exp-version-id', entry.version),
-        el('span', `chat-tag ${outcome === 'failed' ? 'error' : ''}`,
-          outcome === 'running' ? '执行中 / Running' : outcome === 'ok' ? '程序完成 / Completed' : '程序失败 / Failed'),
+        el('span', `chat-tag ${['failed', 'crashed'].includes(outcome) ? 'error' : ''}`, VERDICTS[outcome][0]),
         el('span', 'exp-version-sum', entry.reason || ''));
       const body = el('div', 'exp-version-body');
       if (entry.rejected) body.append(el('p', 'exp-rejected',
@@ -364,6 +448,10 @@
     $('exp-start').disabled = !terminal || experiment.busy;
     $('exp-goal').disabled = !terminal;
     $('exp-criteria').disabled = !terminal;
+    for (const id of ['exp-preset-search', 'exp-preset-name', 'exp-speed'])
+      $(id).disabled = !terminal || experiment.busy;
+    renderSkillChoice();
+    renderPresets();
     $('exp-confirm').disabled = !waiting || !experiment.initial;
     $('exp-confirm').textContent = exhausted ? '继续最终评估（不再执行） / Final assessment only'
       : '确认复位，开始写下一版 / Confirm reset & write next version';
@@ -404,22 +492,24 @@
     };
   }
   bind('exp-start', async () => {
-    if (!$('exp-authorized').checked) throw Error('请确认初始场景与本次授权 / Confirm the initial scene and authorize this task');
-    await request('experiment/start', {goal: $('exp-goal').value, criteria: $('exp-criteria').value, confirmed: true});
-    $('exp-authorized').checked = false;
+    // The button itself is the authorization: no separate box to tick first.
+    // A zip chosen in the browser is uploaded here, at the moment it is needed.
+    if (pendingZip) await uploadPendingZip();
+    const wanted = $('exp-skills-pick').value;
+    if (wanted !== (skillSet.active || '')) {
+      renderSkills(await request('experiment/skills-select', {name: wanted}));
+    }
+    await request('experiment/start', {goal: $('exp-goal').value, criteria: $('exp-criteria').value,
+      confirmed: true, speed_factor: Number($('exp-speed').value)});
+    if (selectedPreset) request('experiment/presets-use', {id: selectedPreset}).catch(() => {});
   });
   bind('exp-confirm', async () => {
-    if (!$('exp-reset-confirmed').checked) throw Error('请先确认场景已复位 / Confirm the scene is restored first');
     await request('experiment/confirm-reset', {session_id: experiment.session_id, confirmed: true,
       note: $('exp-note').value, expected_attempt: experiment.attempts});
-    $('exp-reset-confirmed').checked = false;
     $('exp-note').value = '';
   });
   bind('exp-return', async () => {
-    if (!$('exp-return-safe').checked) throw Error('请先确认回位条件 / Confirm the arm may return first');
     await request('experiment/return', {session_id: experiment.session_id, confirmed: true});
-    $('exp-return-safe').checked = false;
-    $('exp-reset-confirmed').checked = false;
   });
   bind('exp-pause', () => request('experiment/pause', {session_id: experiment.session_id}));
   bind('exp-end', () => request('experiment/end', {session_id: experiment.session_id}));
@@ -543,25 +633,393 @@
     notice('模型配置已保存 / Model settings saved');
   });
 
+  /* --------------------------------------------------- what the agent receives */
+  const PROMPT_ROWS = [
+    ['task', '任务 / Task', '你填的目标和完成条件 / Your goal and completion criteria'],
+    ['skills', '技能库 / Skill library', '你上传的参考资料 / Reference material you uploaded'],
+    ['api', '可用接口 / Available API', '机器生成：24 个公开函数的签名与语义 / Machine-generated: signatures and semantics'],
+    ['observation', '观测 / Observation', '机器生成：机器人状态与相机标定 / Machine-generated: robot state and calibration'],
+    ['history', '历史 / History', '机器生成：此前每一版的程序与反馈 / Machine-generated: previous versions and feedback'],
+    ['experiment', '实验进度与推荐速度 / Experiment & speed', '第几版、剩余次数、授权状态，以及你填的推荐速度 / Attempt, budget, authorization, and your recommended speed']
+  ];
+
+  async function loadPrompt() {
+    const summary = $('exp-prompt-summary'), body = $('exp-prompt-body');
+    body.replaceChildren();
+    summary.textContent = '正在读取 / Loading…';
+    try {
+      // Before a run exists, preview the first message from what is in the form.
+      const payload = experiment.session_id && experiment.initial ? {}
+        : {goal: $('exp-goal').value, criteria: $('exp-criteria').value};
+      const data = await request('experiment/preview', payload);
+      const context = data.context || {};
+      const images = (data.blocks || []).filter(b => b.type === 'image');
+      summary.replaceChildren();
+      summary.append(el('strong', '', `system ${data.system_chars} 字符 + user ${data.context_chars} 字符 + ${images.length} 张相机图像`),
+        el('span', '', ' / system + user JSON + camera images'));
+      const table = el('table', 'exp-table');
+      for (const [key, label, note] of PROMPT_ROWS) {
+        if (context[key] === undefined) continue;
+        const row = document.createElement('tr');
+        const size = JSON.stringify(context[key]).length;
+        row.append(el('th', '', label), el('td', '', `${size} 字符 — ${note}`));
+        table.append(row);
+      }
+      body.append(table);
+      const yours = el('div', 'exp-prompt-yours');
+      yours.append(el('span', '', '你填的部分，原样送出 / Your input, sent verbatim'),
+        el('pre', '', (context.task || {}).language || '(empty)'));
+      if (context.skills) yours.append(el('span', '', `技能库 / Skill library: ${context.skills.name} · ${context.skills.included}/${context.skills.file_count} 个文件`));
+      body.append(yours);
+      fold(body, 'system 消息全文 / Full system message', data.system);
+      fold(body, 'user 消息 JSON 全文 / Full user JSON', context);
+    } catch (error) {
+      summary.textContent = errorText_({message: error.message});
+    }
+  }
+  $('exp-prompt-refresh').onclick = loadPrompt;
+
+  /* ------------------------------------------------------------ saved cases */
+  /* Selection is by NAME: each saved case is a named row you click. The name
+     field is only used when saving, so picking and naming never share a box. */
+  let presets = [], skillSet = {libraries: []}, selectedPreset = null, pendingZip = null;
+
+  const presetById = id => presets.find(p => p.id === id);
+  const TEXT_SUFFIX = /\.(md|markdown|txt|py|json|ya?ml|rst|cfg|ini|toml)$/i;
+
+  function currentMatches(preset) {
+    return preset && preset.goal === $('exp-goal').value.trim()
+      && preset.criteria === $('exp-criteria').value.trim()
+      && (preset.skills || '') === chosenLibrary()
+      && Number(preset.speed || 0.05) === Number($('exp-speed').value);
+  }
+
+  function locked() {
+    return !['idle', 'completed', 'exhausted', 'stopped'].includes(experiment.status || 'idle')
+      || Boolean(experiment.busy);
+  }
+
+  function renderPresets() {
+    const host = $('exp-preset-list');
+    const filter = $('exp-preset-search').value.trim().toLowerCase();
+    const shown = presets.filter(p => !filter || p.name.toLowerCase().includes(filter)
+      || (p.goal || '').toLowerCase().includes(filter));
+    $('exp-preset-count').textContent = presets.length ? presets.length + ' 个 / saved' : '暂无 / none';
+    $('exp-preset-box').hidden = false;
+    host.replaceChildren();
+    if (!presets.length) {
+      host.append(el('p', 'exp-trail-hint', '还没有常用任务。填好上面三步后，在下方「存为常用任务」里命名保存。 / None yet — fill the three steps, then name and save it below.'));
+    } else if (!shown.length) {
+      host.append(el('p', 'exp-trail-hint', '没有匹配的常用任务 / No case matches that search'));
+    }
+    for (const preset of shown) {
+      const row = el('div', 'exp-preset-row');
+      row.dataset.active = preset.id === selectedPreset ? 'yes' : 'no';
+      const main = el('button', 'exp-preset-main');
+      main.type = 'button';
+      main.disabled = locked();
+      main.append(el('strong', '', preset.name),
+        el('small', '', (preset.goal || '').slice(0, 70) + (preset.skills ? ' · 参考资料 ' + preset.skills : '')));
+      main.onclick = () => applyPreset(preset);
+      row.append(main);
+      const drop = el('button', 'danger', '删除 / Delete');
+      drop.type = 'button';
+      drop.disabled = locked();
+      drop.onclick = () => deletePreset(preset);
+      row.append(drop);
+      host.append(row);
+    }
+    const picked = presetById(selectedPreset);
+    const named = $('exp-preset-name').value.trim();
+    $('exp-preset-save').disabled = locked() || !named;
+    $('exp-preset-save').textContent = named && presets.some(p => p.name === named) ? '更新 / Update' : '保存 / Save';
+    $('exp-preset-state').textContent = !named ? '填名称后可保存 / Name it to save'
+      : picked && !currentMatches(picked) ? `「${picked.name}」已被修改 / "${picked.name}" has unsaved edits` : '';
+  }
+
+  function applyPreset(preset) {
+    selectedPreset = preset.id;
+    $('exp-goal').value = preset.goal;
+    $('exp-criteria').value = preset.criteria;
+    $('exp-preset-name').value = preset.name;
+    $('exp-speed').value = preset.speed || 0.05;
+    pendingZip = null;
+    if (preset.skills && (skillSet.libraries || []).some(l => l.name === preset.skills)) {
+      $('exp-skills-pick').value = preset.skills;
+    } else {
+      $('exp-skills-pick').value = '';
+    }
+    renderSkillChoice();
+    renderPresets();
+  }
+
+  async function deletePreset(preset) {
+    if (!confirm(`删除常用任务「${preset.name}」？\n\nDelete the saved case "${preset.name}"?`)) return;
+    try {
+      presets = (await request('experiment/presets-delete', {id: preset.id, confirmed: true})).presets || [];
+      if (selectedPreset === preset.id) selectedPreset = null;
+      renderPresets();
+    } catch (error) { notice(error.message); }
+  }
+
+  async function loadPresets() {
+    try { presets = (await request('experiment/presets')).presets || []; renderPresets(); }
+    catch (error) { notice(error.message); }
+  }
+
+  $('exp-preset-search').oninput = renderPresets;
+  $('exp-preset-name').oninput = renderPresets;
+  for (const id of ['exp-goal', 'exp-criteria', 'exp-speed']) $(id).oninput = renderPresets;
+
+  bind('exp-preset-save', async () => {
+    const name = $('exp-preset-name').value.trim();
+    if (!name) throw Error('先给这个任务起个名字 / Name this case first');
+    presets = (await request('experiment/presets', {
+      name, goal: $('exp-goal').value, criteria: $('exp-criteria').value,
+      skills: chosenLibrary(), speed: Number($('exp-speed').value)})).presets || [];
+    const saved = presets.find(p => p.name === name);
+    selectedPreset = saved ? saved.id : null;
+    renderPresets();
+    notice('常用任务已保存 / Case saved');
+  });
+
+  /* ------------------------------------------------- reference material (zip) */
+  /* The file is chosen and previewed in the browser; it only reaches the server
+     when the run starts, so picking a zip never changes anything on its own. */
+  const chosenLibrary = () => pendingZip ? pendingZip.name : $('exp-skills-pick').value;
+
+  function readZipEntries(bytes) {
+    const view = new DataView(bytes.buffer), text = new TextDecoder();
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= 0 && i > bytes.length - 66000; i -= 1) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw Error('这不是一个有效的 zip 文件 / Not a valid zip file');
+    let offset = view.getUint32(eocd + 16, true);
+    const count = view.getUint16(eocd + 10, true), entries = [];
+    for (let i = 0; i < count; i += 1) {
+      if (view.getUint32(offset, true) !== 0x02014b50) break;
+      const nameLength = view.getUint16(offset + 28, true);
+      const extra = view.getUint16(offset + 30, true), comment = view.getUint16(offset + 32, true);
+      const name = text.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+      entries.push({name, bytes: view.getUint32(offset + 24, true)});
+      offset += 46 + nameLength + extra + comment;
+    }
+    return entries;
+  }
+
+  function renderSkillChoice() {
+    const preview = $('exp-skills-preview'), picker = $('exp-skills-pick');
+    picker.disabled = locked() || Boolean(pendingZip);
+    $('exp-skills-choose').disabled = locked();
+    preview.replaceChildren();
+    if (pendingZip) {
+      const head = el('div', 'exp-attach-chosen');
+      head.append(el('strong', '', '已选择 / Chosen: ' + pendingZip.file),
+        el('small', '', `${pendingZip.keep.length} 个文本文件将发给 Agent，${pendingZip.drop.length} 个会被忽略 · ${Math.round(pendingZip.size / 1024)} KB`));
+      const clear = el('button', 'quiet', '取消选择 / Clear');
+      clear.type = 'button';
+      clear.disabled = locked();
+      clear.onclick = () => { pendingZip = null; $('exp-skills-file').value = ''; renderSkillChoice(); renderPresets(); };
+      head.append(clear);
+      preview.append(head);
+      const list = el('div', 'exp-skills-list');
+      for (const entry of pendingZip.keep.slice(0, 40)) {
+        const row = el('div', 'exp-skill-row');
+        row.append(el('strong', '', entry.name), el('small', '', entry.bytes + ' B'));
+        list.append(row);
+      }
+      if (pendingZip.keep.length > 40) list.append(el('p', 'exp-trail-hint', `…另有 ${pendingZip.keep.length - 40} 个`));
+      for (const entry of pendingZip.drop.slice(0, 8)) {
+        list.append(el('p', 'exp-skill-skipped', '将忽略 / Ignored: ' + entry.name));
+      }
+      preview.append(list);
+      preview.append(el('p', 'exp-trail-hint', '点「开始实验」时才会上传 / Uploaded when you start the experiment'));
+      return;
+    }
+    const name = picker.value;
+    const library = (skillSet.libraries || []).find(l => l.name === name);
+    if (!library) {
+      preview.append(el('p', 'exp-trail-hint', '本次不使用参考资料 / This run carries no reference material'));
+      return;
+    }
+    preview.append(el('p', 'exp-records-path', `${library.file_count} 个文件 · ${Math.round((library.bytes || 0) / 1024)} KB · ${library.path}`));
+    const list = el('div', 'exp-skills-list');
+    for (const file of (library.files || []).slice(0, 40)) {
+      const row = el('div', 'exp-skill-row');
+      row.append(el('strong', '', file.title || file.file), el('small', '', file.file));
+      list.append(row);
+    }
+    preview.append(list);
+  }
+
+  $('exp-skills-choose').onclick = () => $('exp-skills-file').click();
+  $('exp-skills-pick').onchange = () => { pendingZip = null; renderSkillChoice(); renderPresets(); };
+  $('exp-skills-file').onchange = async () => {
+    const file = $('exp-skills-file').files[0];
+    if (!file) return;
+    notice('');
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const entries = readZipEntries(bytes).filter(e => !e.name.endsWith('/'));
+      const usable = e => TEXT_SUFFIX.test(e.name) && !e.name.split('/').some(p => p.startsWith('.'))
+        && !e.name.split('/').includes('..');
+      const keep = entries.filter(usable), drop = entries.filter(e => !usable(e));
+      if (!keep.length) throw Error('这个 zip 里没有可用的文本文件 / This zip has no usable text files');
+      pendingZip = {file: file.name, name: file.name.replace(/\.zip$/i, ''), size: file.size,
+                    keep, drop, bytes};
+      renderSkillChoice();
+      renderPresets();
+    } catch (error) {
+      pendingZip = null;
+      $('exp-skills-file').value = '';
+      notice(error.message);
+      renderSkillChoice();
+    }
+  };
+
+  async function uploadPendingZip() {
+    let binary = '';
+    for (let i = 0; i < pendingZip.bytes.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, pendingZip.bytes.subarray(i, i + 0x8000));
+    }
+    const value = await request('experiment/skills', {name: pendingZip.name, archive_base64: btoa(binary)});
+    pendingZip = null;
+    $('exp-skills-file').value = '';
+    renderSkills(value);
+    return value;
+  }
+
+  /* -------------------------------------------------------- stored libraries */
+  function renderSkills(value) {
+    skillSet = value;
+    const picker = $('exp-skills-pick'), chosen = picker.value;
+    picker.replaceChildren();
+    const none = document.createElement('option');
+    none.value = ''; none.textContent = '不使用参考资料 / No reference material';
+    picker.append(none);
+    for (const library of value.libraries || []) {
+      const option = document.createElement('option');
+      option.value = library.name;
+      option.textContent = `${library.name} · ${library.file_count} 个文件`;
+      picker.append(option);
+    }
+    const names = (value.libraries || []).map(l => l.name);
+    picker.value = names.includes(chosen) ? chosen : (value.active || '');
+    const state = $('exp-skills-state');
+    if (state) state.textContent = value.installed
+      ? `启用中 / Active · ${value.active} · ${value.file_count} 个文件` : '未启用 / None active';
+    const host = $('exp-skills-libraries');
+    if (host) {
+      host.replaceChildren();
+      if (!(value.libraries || []).length) {
+        host.append(el('p', 'exp-trail-hint', '还没有保存过参考资料。在「开始实验」里选一个 zip 即可。 / None saved yet — pick a zip in Start experiment.'));
+      }
+      for (const library of value.libraries || []) {
+        const row = el('div', 'exp-profile');
+        row.dataset.active = library.active ? 'yes' : 'no';
+        const main = el('div', 'exp-profile-main');
+        main.append(el('strong', '', library.name),
+          el('small', '', `${library.file_count} 个文件 · ${Math.round((library.bytes || 0) / 1024)} KB · ${new Date((library.installed_s || 0) * 1000).toLocaleString()}`));
+        row.append(main);
+        const drop = el('button', 'danger', '删除 / Delete');
+        drop.type = 'button';
+        drop.onclick = async () => {
+          if (!confirm(`删除参考资料「${library.name}」？\n\nDelete the reference material "${library.name}"?`)) return;
+          try { renderSkills(await request('experiment/skills-remove', {confirmed: true, name: library.name})); }
+          catch (error) { notice(error.message); }
+        };
+        row.append(drop);
+        host.append(row);
+      }
+    }
+    renderSkillChoice();
+  }
+  async function loadSkills() {
+    try { renderSkills(await request('experiment/skills')); } catch (error) { notice(error.message); }
+  }
+
+  /* ----------------------------------------------------------- record archive */
+  const RECORD_STATUS = {completed: 'AI 报告完成 / AI reported complete', exhausted: '八版用尽 / Budget exhausted',
+    stopped: '人工结束 / Ended by operator', error: '出错 / Error', waiting_operator: '等待人工 / Waiting',
+    waiting_reset: '等待复位 / Waiting for reset', interrupted: '重启中断 / Interrupted'};
+
+  async function loadRecords() {
+    const host = $('exp-records');
+    try {
+      const data = await request('experiment/records');
+      const rows = data.records || [];
+      host.replaceChildren();
+      $('exp-records-path').textContent = rows.length
+        ? '目录 / Directory: ' + rows[0].directory.replace(/\/[^/]+$/, '') : '';
+      if (!rows.length) { host.append(el('p', 'exp-trail-hint', '尚无实验记录 / No records yet')); return; }
+      for (const row of rows) {
+        const box = el('details', 'exp-record-row');
+        box.dataset.success = row.succeeded ? 'yes' : 'no';
+        const summary = el('summary');
+        summary.append(
+          el('span', 'exp-record-when', new Date((row.updated_s || 0) * 1000).toLocaleString()),
+          el('span', `chat-tag ${row.succeeded ? '' : 'error'}`, row.succeeded ? '完成 / Complete' : '未完成 / Not complete'),
+          el('span', 'exp-version-sum', row.goal || '(no goal)'),
+          el('span', 'exp-record-meta', `${row.versions} 版 · ${RECORD_STATUS[row.status] || row.status}${row.synthetic ? ' · Mock' : ''}${row.active ? ' · 当前 / current' : ''}`));
+        const body = el('div', 'exp-version-body');
+        body.append(el('p', 'exp-records-path', '路径 / Path: ' + row.directory));
+        const actions = el('div', 'actions');
+        const open = el('button', '', '查看记录 / View record');
+        open.type = 'button';
+        open.onclick = async () => {
+          open.disabled = true;
+          try { fold(body, '完整记录 / Full record', await request('experiment/record?id=' + encodeURIComponent(row.session_id)), true); }
+          catch (error) { body.append(el('p', 'chat-error', errorText_({message: error.message}))); }
+          finally { open.disabled = false; }
+        };
+        const download = el('a', 'exp-download', '导出 zip / Export zip');
+        download.href = '/api/hardware/experiment/export?id=' + encodeURIComponent(row.session_id);
+        download.download = row.session_id + '.zip';
+        const drop = el('button', 'danger', '删除记录 / Delete record');
+        drop.type = 'button';
+        drop.onclick = async () => {
+          if (!confirm(`删除这次实验的全部记录和图像？无法撤销。\n${row.goal}\n\nDelete this run's records and images? This cannot be undone.`)) return;
+          drop.disabled = true;
+          try { await request('experiment/records-delete', {id: row.session_id, confirmed: true}); await loadRecords(); }
+          catch (error) { notice(error.message); drop.disabled = false; }
+        };
+        actions.append(open, download, drop);
+        body.append(actions);
+        box.append(summary, body);
+        host.append(box);
+      }
+    } catch (error) { host.replaceChildren(el('p', 'chat-error', errorText_({message: error.message}))); }
+  }
+  $('exp-records-refresh').onclick = loadRecords;
+
   /* ---------------------------------------------------------------------- poll */
   async function refresh() {
     if (refreshing) return;
     refreshing = true;
     try {
       const next = await request('experiment/state');
-      if (next.session_id !== experiment.session_id) {
+      const changed = next.session_id !== experiment.session_id;
+      if (changed) {
         $('exp-versions').replaceChildren();
+        shown = 0;
         if (next.goal) $('exp-goal').value = next.goal;
         if (next.criteria) $('exp-criteria').value = next.criteria;
       }
+      const settled = experiment.busy && !next.busy;
       experiment = next;
       render();
+      // A finished run is a new archive entry; refresh the list once, not per poll.
+      if (changed || settled) loadRecords();
     } finally { refreshing = false; }
   }
 
   buildFlow();
   render();
   loadSettings().catch(error => notice(error.message));
+  loadPresets();
+  loadSkills();
+  loadRecords();
   refresh().catch(error => notice(error.message));
   setInterval(() => {
     if (!$('experiment-panel').hidden) refresh().catch(error => { $('exp-now-detail').textContent = error.message; });
