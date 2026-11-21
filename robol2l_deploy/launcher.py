@@ -146,6 +146,16 @@ def launcher_handler(base, manager):
             if not self.trusted():return self.send(403, {'error':'origin_rejected'})
             route = urlparse(self.path).path
             if route == '/api/launcher/state':return self.send(200, manager.snapshot())
+            if route == '/panel':
+                # One bookmarkable address: straight into a live session, or to the
+                # connect page when none is running. Never connects on its own.
+                state = manager.snapshot()
+                url = (state.get('session') or {}).get('url') if state.get('running') else None
+                self.send_response(302)
+                self.send_header('Location', (url + '/hardware') if url else '/')
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                return
             assets = {'/':('launcher.html','text/html'), '/launcher.js':('launcher.js','text/javascript'),
                 '/hardware.css':('style.css','text/css')}
             if route not in assets:return self.send(404, {'error':'not_found'})

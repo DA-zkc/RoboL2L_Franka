@@ -3,6 +3,7 @@
 <header class="launcher-top"><a class="brand" href="/"><span class="brand-icon">R</span><span>RoboL2L<small>FR3 CONTROL</small></span></a></header>
 <h1>连接机械臂 <small>Connect your robot</small></h1>
 <p>FR3 · 172.16.0.2 · RealSense + Gemini</p>
+<p class="launcher-bookmark">把这一页加入书签：<code>http://127.0.0.1:8770/panel</code> — 已连接时直接进面板，未连接时回到这里。开机后本页自动可用，连接机械臂仍由你点击。<br>Bookmark <code>http://127.0.0.1:8770/panel</code>: it opens a live panel, or lands here when nothing is connected. This page is up after every boot; connecting the robot stays your click.</p>
 <div id="notice" role="status" hidden></div>
 <section class="card">
 <label for="backend-choice">控制库 / Control library</label>
@@ -12,7 +13,8 @@
 </section>
 <section class="card" id="active-session" hidden>
 <h2 id="session-title"></h2><p id="session-detail"></p>
-<div class="actions"><a id="open-session" class="badge" href="#">打开面板 / Open controls ↗</a><button id="stop-session">断开 / Disconnect</button></div>
+<div class="actions"><a id="open-session" class="primary connect-large" href="#">进入控制面板 / Open the control panel ↗</a></div>
+<div class="actions"><button id="stop-session">断开 / Disconnect</button></div>
 </section>
 <details class="advanced"><summary>开发调试 / Developer tools</summary><p>软件模拟（Mock）只用于测试代码，不连接机械臂或真实相机。<br>Mock is a software simulation. It never connects to physical devices.</p><button data-backend="mock">进入软件模拟 / Open simulation</button></details>
 </main><script src="/launcher.js"></script></body></html>

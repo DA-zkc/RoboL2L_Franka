@@ -852,6 +852,42 @@ class TaskPresetTests(unittest.TestCase):
         self.assertEqual(self.presets.touch(a['id'])['presets'][0]['name'],'a')
 
 
+class LauncherEntryTests(unittest.TestCase):
+    """One bookmarkable address that never connects hardware by itself."""
+
+    def setUp(self):
+        import requests, threading
+        from franka_player.core import Console
+        from franka_player.server import Server, handler
+        from robol2l_deploy.launcher import launcher_handler
+        self.tmp=tempfile.TemporaryDirectory();root=Path(self.tmp.name)
+        self.console=Console(root/'console')
+        self.state={'running':False,'session':{},'runtime':None}
+        outer=self
+        class FakeManager:
+            def snapshot(self):return outer.state
+        self.server=Server(('127.0.0.1',0),launcher_handler(handler(self.console),FakeManager()))
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
+        self.client=requests.Session();self.client.trust_env=False
+        self.url='http://127.0.0.1:'+str(self.server.server_port)
+
+    def tearDown(self):
+        self.server.shutdown();self.server.server_close();self.thread.join()
+        self.console.shutdown();self.client.close();self.tmp.cleanup()
+
+    def test_panel_forwards_to_a_live_session_or_back_to_connect(self):
+        idle=self.client.get(self.url+'/panel',allow_redirects=False,timeout=10)
+        self.assertEqual(idle.status_code,302)
+        self.assertEqual(idle.headers['Location'],'/')
+        self.state={'running':True,'session':{'url':'http://127.0.0.1:8771','backend':'franky'},'runtime':{}}
+        live=self.client.get(self.url+'/panel',allow_redirects=False,timeout=10)
+        self.assertEqual(live.status_code,302)
+        self.assertEqual(live.headers['Location'],'http://127.0.0.1:8771/hardware')
+        self.assertEqual(live.headers['Cache-Control'],'no-store')
+        # Reading the entry point must never start a session.
+        self.assertEqual(self.client.get(self.url+'/',timeout=10).status_code,200)
+
+
 class ExperimentHTTPTests(unittest.TestCase):
     def setUp(self):
         import requests
