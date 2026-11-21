@@ -104,7 +104,7 @@
 </div>
 
 <button id="exp-start" class="primary exp-go">开始实验并记录初始状态 / Start &amp; capture initial state</button>
-<p>点击即表示场景已布置好、你授权本次所述任务。开始只冻结初始状态，不发送任何动作。<br>Clicking means the scene is prepared and you authorize this task. Starting only freezes the initial state; no motion is sent.</p>
+<p>点击即表示场景已布置好、你授权本次所述任务。开始只冻结初始状态，不发送任何动作。上一次实验留下的控制故障闭锁也在这里一并解除，前提是机器人已报 idle、无错误。<br>Clicking means the scene is prepared and you authorize this task. Starting only freezes the initial state; no motion is sent. A controller fault left latched by the previous experiment is acknowledged here too, provided the robot already reports itself idle and error free.</p>
 
 <details class="exp-save-case"><summary>把当前内容存为常用任务 / Save this as a case</summary>
 <div class="exp-preset-save"><label>名称 / Name<input id="exp-preset-name" maxlength="120" placeholder="给这个任务起个名字 / Name this case"></label>
@@ -117,8 +117,8 @@
 </article>
 <article class="card" id="exp-reset-card"><h3>复位与下一版 <small>Reset & next version</small></h3>
 <p>你只确认物理场景安全与复位，不审查程序。程序是否正确由机器检查，并交给 Agent 自己修。<br>You confirm physical safety and scene reset only. You do not review the program — machine checks handle correctness and the agent revises its own code.</p>
+<div class="actions"><button id="exp-unlock">解锁机械臂 / Unlock arm</button></div>
 <button id="exp-return" class="warning">机械臂回到实验起点（点击即运动） / Return arm to initial joints (moves on click)</button>
-<p>点击立即规划并运动，没有二次确认。先处理夹持或接触问题再点。物体摆放与夹爪由你恢复；回位不开合夹爪，也不占用尝试次数。<br>Clicking plans and moves immediately, with no second confirmation. Resolve held objects or contact first. You restore objects and the gripper; arm return never operates the gripper and never spends an attempt.</p>
 <label>人工干预说明 / Intervention note<textarea id="exp-note" rows="2" placeholder="这次复位做了什么 / What you did during this reset"></textarea></label>
 <button id="exp-confirm" class="primary">机械臂、夹爪和物体已复位，开始写下一版 / Arm, gripper and objects restored — write the next version</button>
 <p>点击即表示你已确认场景复位。确认后 Agent 才读取新观测并写程序，所以程序总是针对已复位的场景。计数不清零；第 8 版后只评估，不再执行。<br>Only after you confirm does the agent read a fresh observation and write code, so the program always targets the restored scene. The count never resets; after version 8 only assessment is allowed.</p>

@@ -59,6 +59,14 @@ class FrankyAdapterTests(unittest.TestCase):
             self.assertTrue(Path(evidence['control_trace']['path']).exists())
         self.driver.robot.recover_from_errors.assert_not_called()
 
+    def test_operator_recovery_calls_the_library_once_and_rereads_state(self):
+        self.driver.robot = Mock()
+        with patch.object(self.driver, 'read', return_value={'q':[0]*7,'has_errors':False}) as read:
+            state = self.driver.recover()
+        self.driver.robot.recover_from_errors.assert_called_once_with()
+        read.assert_called_once_with()
+        self.assertFalse(state['has_errors'])
+
     def test_negative_terminal_receipt_is_not_promoted_to_success(self):
         self.driver.allow_motion = True
         plan = self.driver.plan([[0]*7, [.01]*7])

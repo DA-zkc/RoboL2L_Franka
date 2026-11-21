@@ -52,6 +52,13 @@ class PandaDriver:
             state=self.robot.get_state();hand=self.gripper.read_once()
         return robot_state(state,hand,self.backend)
 
+    def recover(self):
+        """Operator-pressed error recovery; automatic recovery stays off for control."""
+        self.connect()
+        with library_thread_policy():
+            self.robot.recover()
+        return self.read()
+
     def prepare_samples(self, positions, dt_s):
         from .curves import coefficients
         c,points=coefficients(positions,dt_s)

@@ -27,6 +27,9 @@ class MockAdapter:
     def install_scene(self,scene):
         if scene.calibration_binding!=self.device_binding():raise ValueError('scene_device_binding_mismatch')
         self.manipulation=Manipulation(scene)
+    def recover(self):
+        # No controller to clear; say what this is instead of implying a device receipt.
+        return dict(synthetic=True,physical_evidence=False,has_errors=False,mode_name='idle')
     def get_robot_state(self):
         return RobotState(self.q,np.zeros(self.dof),self.pose,self.gripper,'base',timestamp_s=time.time(),embodiment=self.embodiment)
     def get_observation(self,camera_names=None):

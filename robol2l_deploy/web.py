@@ -329,6 +329,10 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         return self.send(202,runtime.submit(**body))
                 if route=='/api/hardware/pause' and set(body)=={'paused'} and type(body['paused']) is bool:
                     runtime.pause(body['paused']);return self.send(200,runtime.snapshot())
+                if route=='/api/hardware/unlock' and body=={}:
+                    with control_lock:
+                        receipt=runtime.unlock();experiment.record_unlock(receipt)
+                        return self.send(200,public(receipt))
                 if route=='/api/hardware/localize' and set(body)=={'observation_id','camera_name','pixel'}:
                     runtime.event('operator_pixel_measurement',**body,autonomy_evidence=False)
                     return self.send(200,public(runtime.localize_pixel(**body)))

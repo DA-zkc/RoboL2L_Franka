@@ -59,6 +59,13 @@ class FrankyDriver:
                 raise ValueError('invalid_franky_error_flags')
             return robot_state(state, self.gripper.state, self.backend, has_errors=any(flags))
 
+    def recover(self):
+        """Operator-pressed error recovery. The execution path never calls this."""
+        self.connect()
+        with library_thread_policy():
+            self.robot.recover_from_errors()
+        return self.read()
+
     def prepare_samples(self, positions, dt_s):
         from .curves import coefficients
         c,points=coefficients(positions,dt_s)

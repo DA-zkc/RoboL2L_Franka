@@ -55,6 +55,8 @@ class FR3Adapter:
         from franka_cap.planning import Kinematics
         kin=Kinematics()
         return [kin.forward(q)[:3,3].tolist() for q in trajectory.joint_positions]
+    def recover(self):
+        self.raw=self.driver.recover();return self.raw
     def get_robot_state(self):
         from franka_cap.geometry import pose_dict
         s=self.driver.read();self.raw=s

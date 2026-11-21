@@ -87,6 +87,11 @@ class StationRuntime:
                     pending=False;self.faulted|=not motion_not_started(event.get('diagnostics',{}))
                     last_unknown_details=event.get('diagnostics',{})
                     self.last_execution=dict(accuracy=None,warning_only=False,can_continue=False,error='outcome_unknown')
+                elif event['kind']=='fault_acknowledged':
+                    # A human read the station idle and error free and cleared the
+                    # latch. Replay must not resurrect the fault they acknowledged;
+                    # anything that fails afterwards latches again on its own.
+                    pending=False;self.faulted=False
             self.faulted|=pending
         # Older receipts retain their original verdict. Add a read-only view of
         # their measured deviations from the archived plan, without rewriting evidence.
@@ -426,6 +431,39 @@ class StationRuntime:
 
     def pause(self, paused=True):
         self.paused = bool(paused); self.event('operator_pause', paused=self.paused)
+
+    def unlock(self):
+        """Operator-pressed controller unlock: the library's own error recovery.
+
+        Pressed in the console by the human standing at the station, in place of
+        the same recovery in Franka Desk; nothing in the dispatch path reaches it.
+        It clears the controller's error state and moves nothing, so it works
+        while this runtime still holds a latched fault. Dropping that latch stays
+        with the console's human gates, which read the device back as idle first.
+        """
+        with self.lease():
+            if not hasattr(self.adapter, 'recover'):
+                raise ApiError(ErrorCode.UNSUPPORTED, 'recovery_not_supported_by_adapter')
+            receipt = self.adapter.recover()
+            self.event('human_unlock', receipt=receipt, synthetic=self.adapter.synthetic)
+            return receipt
+
+    def acknowledge_fault(self, reason):
+        """Clear the latched execution fault on an explicit human acknowledgement.
+
+        Called only from a host entry point a human just operated, never from
+        generated code. No controller recovery is sent: the device itself must
+        report idle and error free, which `get_robot_state` enforces, so a station
+        still in a reflex keeps refusing. The journal records the acknowledgement,
+        so the cleared latch does not come back on the next restart.
+        """
+        if not isinstance(reason, str) or not reason.strip(): raise ValueError('acknowledgement_reason_required')
+        if self.closed: raise ApiError(ErrorCode.SAFETY_INTERLOCK, 'station_closed')
+        state = self.get_robot_state()
+        if self.faulted:
+            self.faulted = False
+            self.event('fault_acknowledged', reason=reason, state=state)
+        return state
 
     def submit(self, request_id, operation, arguments):
         allowed = {'get_robot_state','get_observation','plan_motion','solve_ik','execute_trajectory','set_gripper','open_gripper','close_gripper'}

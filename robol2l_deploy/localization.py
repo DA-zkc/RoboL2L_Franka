@@ -102,7 +102,7 @@ RULES = (
     ('expired', '观测或计划已过期，请重新观察并规划'),
     ('stale', '观测或计划与当前状态不一致，请重新观察并规划'),
     ('start_state_changed', '机器人位置已改变，请从实测位置重新规划'),
-    ('robot_not_idle', '机器人未处于空闲状态或控制器存在错误'),
+    ('robot_not_idle', '机器人未处于空闲状态或控制器存在错误，请在 Franka Desk 解除错误或退出引导模式后重试'),
     ('invalid_reference_path', '结果引用无效，请先完成前一步并选择有效候选'),
     ('tuple index out of range', '没有该编号的候选，请先查看识别结果'),
     ('unsupported', '当前设备尚不支持此操作'),

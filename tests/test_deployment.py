@@ -9,7 +9,7 @@ import numpy as np
 from robol2l_deploy.runtime import StationRuntime,OutcomeUnknown
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.contracts import Pose,MotionStrategy
-from robol2l_deploy.errors import ApiError
+from robol2l_deploy.errors import ApiError,ErrorCode
 from robol2l_deploy.cameras import Frame,rectify
 
 GOAL=Pose([0,0,.3],[1,0,0,0],'base')
@@ -56,6 +56,33 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(self.wait_job('a')['status'],'outcome_unknown');self.assertTrue(self.r.faulted)
         other=StationRuntime(MockAdapter(),self.tmp.name,allow_motion=True)
         self.assertTrue(other.faulted);self.assertFalse(other.set_gripper(.2).ok);other.close()
+    def test_operator_unlock_recovers_the_controller_without_clearing_the_latch(self):
+        self.r.faulted=True
+        receipt=self.r.unlock()
+        self.assertFalse(receipt['has_errors']);self.assertFalse(receipt['physical_evidence'])
+        # Recovery talks to the controller; the latch belongs to the human gates.
+        self.assertTrue(self.r.faulted);self.assertFalse(self.r.set_gripper(.2).ok)
+        events=[json.loads(line) for line in (self.r.directory/'events.jsonl').read_text().splitlines()]
+        self.assertEqual(events[-1]['kind'],'human_unlock');self.assertTrue(events[-1]['synthetic'])
+        self.assertEqual(self.a.executions,0)
+    def test_fault_acknowledgement_needs_an_idle_device_and_survives_restart(self):
+        original=self.a.set_gripper
+        def broken(position):raise TimeoutError()
+        self.a.set_gripper=broken;self.r.submit('a','set_gripper',{'position':.4})
+        self.assertEqual(self.wait_job('a')['status'],'outcome_unknown');self.assertTrue(self.r.faulted)
+        self.a.set_gripper=original;reading=self.a.get_robot_state
+        def not_idle():raise ApiError(ErrorCode.SAFETY_INTERLOCK,'robot_not_idle')
+        self.a.get_robot_state=not_idle
+        with self.assertRaises(ApiError):self.r.acknowledge_fault('human cleared the controller')
+        self.assertTrue(self.r.faulted);self.assertFalse(self.r.set_gripper(.2).ok)
+        self.a.get_robot_state=reading
+        self.r.acknowledge_fault('human cleared the controller')
+        self.assertFalse(self.r.faulted);self.assertTrue(self.r.set_gripper(.2).ok)
+        other=StationRuntime(MockAdapter(),self.tmp.name,allow_motion=True)
+        try:self.assertFalse(other.faulted)
+        finally:other.close()
+        for bad in ('','  ',None):
+            with self.assertRaises(ValueError):self.r.acknowledge_fault(bad)
     def test_unknown_device_diagnostics_are_recorded(self):
         def broken(position):
             raise OutcomeUnknown('missing_receipt',diagnostics={'cause_type':'RuntimeError','cause_message':'holder mismatch'})
@@ -129,6 +156,23 @@ class NativeParityTests(unittest.TestCase):
         np.testing.assert_allclose(actual,expected,atol=1e-12,rtol=0)
 
 class HardwareHttpTests(unittest.TestCase):
+    def test_operator_unlock_route_returns_the_receipt_and_keeps_the_latch(self):
+        from urllib.request import Request,urlopen
+        from franka_player.server import Server,handler
+        from franka_player.core import Console
+        from robol2l_deploy.web import hardware_handler
+        with tempfile.TemporaryDirectory() as directory:
+            runtime=StationRuntime(MockAdapter(),Path(directory)/'hw')
+            server=Server(('127.0.0.1',0),hardware_handler(handler(Console(Path(directory)/'console')),runtime))
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                runtime.faulted=True
+                with urlopen(Request('http://127.0.0.1:%d/api/hardware/unlock'%server.server_port,data=b'{}',
+                        headers={'X-Console-Request':'1','Content-Type':'application/json'}),timeout=5) as response:
+                    receipt=json.loads(response.read())
+                self.assertFalse(receipt['has_errors']);self.assertFalse(receipt['physical_evidence'])
+                self.assertTrue(runtime.faulted)
+            finally:server.shutdown();server.server_close();runtime.close();thread.join(2)
     def test_workbench_freeze_plan_dispatch_and_origin(self):
         from urllib.request import Request,urlopen
         from urllib.error import HTTPError

@@ -410,6 +410,8 @@
   }
 
   const TRAIL = {
+    human_started_experiment: ['你开始了实验 / You started the experiment', 'human'],
+    human_unlocked_controller: ['你解锁了机械臂 / You unlocked the arm', 'human'],
     human_reset_confirmed: ['你确认了场景复位 / You confirmed the scene reset', 'human'],
     human_requested_arm_return: ['你要求机械臂回到起点 / You asked the arm to return', 'human'],
     arm_return_result: ['回位结果 / Arm return result', 'human'],
@@ -457,6 +459,7 @@
     $('exp-confirm').textContent = exhausted ? '继续最终评估（不再执行） / Final assessment only'
       : '确认复位，开始写下一版 / Confirm reset & write next version';
     $('exp-return').disabled = !waiting || !experiment.initial;
+    $('exp-unlock').disabled = !!experiment.busy;
     $('exp-pause').disabled = terminal;
     $('exp-end').disabled = terminal || experiment.busy;
     $('exp-reset-card').hidden = !experiment.session_id;
@@ -510,6 +513,7 @@
       note: $('exp-note').value, expected_attempt: experiment.attempts});
     $('exp-note').value = '';
   });
+  bind('exp-unlock', () => request('unlock', {}));
   bind('exp-return', async () => {
     await request('experiment/return', {session_id: experiment.session_id, confirmed: true});
   });

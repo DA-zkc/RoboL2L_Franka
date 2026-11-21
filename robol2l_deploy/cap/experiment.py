@@ -231,17 +231,20 @@ class ExperimentController:
             speed = DEFAULT_SPEED if speed_factor is None else speed_factor
             if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
                 raise ValueError('speed_factor_must_be_above_0_and_at_most_1')
-            if self.runtime.faulted or self.runtime.paused or self.runtime.closed: raise ValueError('station_unavailable')
             model = self.model_factory()  # Validate settings before capturing an experiment.
             if getattr(model, 'label', '') == 'feedback_fixture_not_llm' and self.runtime.adapter.synthetic:
                 task_metadata = {'target_position_m': [0, 0, .31], 'gripper_position': .5}
+            # Last, so a rejected model or form leaves the station exactly as it was.
+            acknowledged = self._acknowledge('human_started_experiment')
             session = uuid4().hex
             self.folder = self.directory / session
             self.folder.mkdir()
             self.state = dict(session_id=session, status='capturing', goal=goal, criteria=criteria,
                 authorization=authorization or 'Human started and confirmed this experiment: ' + goal,
                 synthetic=self.runtime.adapter.synthetic, physical_task_success=False,
-                attempts=0, versions=[], history=[], interventions=[], events=[], pending=None, steps=[],
+                attempts=0, versions=[], history=[], events=[], pending=None, steps=[],
+                interventions=[dict(time=time.time(), kind='human_started_experiment', fault_acknowledged=True,
+                                    acknowledged_robot_state=acknowledged)] if acknowledged else [],
                 speed_factor=float(speed), record_cameras=cameras, tags=[],
                 model=getattr(model, 'settings', {'model': model.label}), task_metadata=task_metadata or {})
             self.save('capturing')
@@ -259,6 +262,30 @@ class ExperimentController:
         if not initial: raise ValueError('initial_capture_missing_start_new_experiment')
         if initial['device_binding'] != self.runtime.adapter.device_binding(): raise ValueError('experiment_device_changed')
 
+    def record_unlock(self, receipt):
+        """Keep an operator's controller unlock in the live run's record."""
+        with self.lock:
+            if not self.state or self.state['status'] in TERMINAL: return
+            self.state['interventions'].append(dict(time=time.time(), kind='human_unlocked_controller',
+                                                    receipt=compact(receipt)))
+            self.save()
+
+    def _acknowledge(self, kind):
+        """The human's own click clears what a reflex latched.
+
+        Both human gates — confirming the reset and asking for the arm return —
+        are pressed after the operator inspected the station and cleared the
+        controller, so they acknowledge the latch instead of being refused. The
+        device must still read idle and error free, and a station paused for
+        dispatch is resumed for the motion they just asked for. Returns the
+        measured state to record when something actually had to be cleared.
+        """
+        if self.runtime.closed: raise ValueError('station_closed')
+        latched = self.runtime.faulted or self.runtime.paused
+        state = self.runtime.acknowledge_fault(kind)
+        if self.runtime.paused: self.runtime.pause(False)
+        return compact(state) if latched else None
+
     def confirm_reset(self, session_id, confirmed, note='', expected_attempt=None):
         with self.lock:
             self.check_session(session_id)
@@ -266,9 +293,14 @@ class ExperimentController:
             if confirmed is not True or not isinstance(note, str): raise ValueError('human_reset_confirmation_required')
             if type(expected_attempt) is not int or expected_attempt != self.state['attempts']:
                 raise ValueError('stale_reset_confirmation_refresh_panel')
-            if self.runtime.faulted or self.runtime.paused: raise ValueError('station_faulted_or_paused')
-            intervention = dict(time=time.time(), kind='human_reset_confirmed', before_attempt=self.state['attempts'], note=note)
-            self.state['interventions'].append(intervention)
+            acknowledged = self._acknowledge('human_confirmed_reset')
+            # The agent is told a latched fault was cleared by hand; the measured
+            # state behind that acknowledgement stays in the record, out of the prompt.
+            intervention = dict(time=time.time(), kind='human_reset_confirmed',
+                                before_attempt=self.state['attempts'], note=note,
+                                **({'fault_acknowledged': True} if acknowledged else {}))
+            self.state['interventions'].append(dict(intervention, acknowledged_robot_state=acknowledged)
+                                               if acknowledged else intervention)
             self.state['history'].append({'human_intervention': intervention})
             self.save('observing', reason='reset_confirmed', error_category=None)
             self.step('RESET'); self.step('CONFIRM')
@@ -581,8 +613,10 @@ class ExperimentController:
             self.check_session(session_id)
             if self.busy() or self.state['status'] not in WAITING: raise ValueError('experiment_not_waiting_for_reset')
             if confirmed is not True: raise ValueError('explicit_return_confirmation_required')
-            if self.runtime.faulted or self.runtime.paused: raise ValueError('station_faulted_or_paused')
-            self.state['interventions'].append(dict(time=time.time(), kind='human_requested_arm_return'))
+            acknowledged = self._acknowledge('human_requested_arm_return')
+            entry = dict(time=time.time(), kind='human_requested_arm_return')
+            if acknowledged: entry['acknowledged_robot_state'] = acknowledged
+            self.state['interventions'].append(entry)
             self.save('returning')
             self.step('RESET')
             def move():

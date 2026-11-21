@@ -124,8 +124,79 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(self.runtime.adapter.gripper,.4)
         self.assertEqual(state['attempts'],0)
         self.assertEqual(self.runtime.adapter.executions,1)
+
+    def test_human_return_acknowledges_a_cleared_fault_but_never_a_live_device_error(self):
+        from robol2l_deploy.contracts import ExecutionResult
+        from robol2l_deploy.errors import ApiError, ErrorCode
+        state=self.start()
+        # The journal a red reflex leaves behind, and the latch it sets.
+        self.runtime.event('execution',operation='execute_trajectory',physical_evidence=False,
+            result=ExecutionResult(False,0,error=ApiError(ErrorCode.CONTROLLER_FAILED,
+                'libfranka: Move command aborted: motion aborted by reflex!')))
         self.runtime.faulted=True
-        with self.assertRaises(ValueError):self.controller.return_to_initial(state['session_id'],True)
+        latched=StationRuntime(MockAdapter(),self.runtime.directory)
+        try:self.assertTrue(latched.faulted)
+        finally:latched.close()
+        # Still red on the device: the button refuses and dispatches nothing.
+        reading=self.runtime.adapter.get_robot_state
+        def not_idle():raise ApiError(ErrorCode.SAFETY_INTERLOCK,'robot_not_idle')
+        self.runtime.adapter.get_robot_state=not_idle
+        with self.assertRaises(ApiError):self.controller.return_to_initial(state['session_id'],True)
+        self.runtime.adapter.get_robot_state=reading
+        self.assertTrue(self.runtime.faulted)
+        self.assertEqual(self.runtime.adapter.executions,0)
+        # Cleared in Franka Desk: the same click acknowledges the latch and moves.
+        self.runtime.adapter.q[:]=.01;self.runtime.pause(True)
+        self.controller.return_to_initial(state['session_id'],True)
+        state=self.wait()
+        self.assertEqual(state['status'],'waiting_reset',state)
+        self.assertFalse(self.runtime.faulted);self.assertFalse(self.runtime.paused)
+        self.assertEqual(self.runtime.adapter.q.tolist(),[0]*7)
+        self.assertEqual(self.runtime.adapter.executions,1)
+        self.assertEqual(state['attempts'],0)
+        kinds=[i['kind'] for i in state['interventions']]
+        self.assertEqual(kinds[-2:],['human_requested_arm_return','arm_return_result'])
+        self.assertEqual(len(state['interventions'][-2]['acknowledged_robot_state']['joint_positions']['primary']),7)
+        cleared=StationRuntime(MockAdapter(),self.runtime.directory)
+        try:self.assertFalse(cleared.faulted)
+        finally:cleared.close()
+
+    def test_operator_unlock_is_recorded_in_the_live_run_only(self):
+        self.controller.record_unlock({'has_errors': False})  # No run yet: nothing to record.
+        self.start()
+        self.controller.record_unlock(self.runtime.unlock())
+        entry=self.controller.snapshot()['interventions'][-1]
+        self.assertEqual(entry['kind'],'human_unlocked_controller')
+        self.assertFalse(entry['receipt']['has_errors'])
+        self.controller.save('stopped')
+        self.controller.record_unlock({'has_errors': False})
+        kinds=[i['kind'] for i in self.controller.snapshot()['interventions']]
+        self.assertEqual(kinds.count('human_unlocked_controller'),1)
+
+    def test_starting_the_next_experiment_acknowledges_a_latched_fault(self):
+        from robol2l_deploy.contracts import ExecutionResult
+        from robol2l_deploy.errors import ApiError, ErrorCode
+        self.runtime.event('execution',operation='execute_trajectory',physical_evidence=False,
+            result=ExecutionResult(False,0,error=ApiError(ErrorCode.CONTROLLER_FAILED,
+                'libfranka: Move command aborted: motion aborted by reflex!')))
+        self.runtime.faulted=True;self.runtime.pause(True)
+        reading=self.runtime.adapter.get_robot_state
+        def not_idle():raise ApiError(ErrorCode.SAFETY_INTERLOCK,'robot_not_idle')
+        self.runtime.adapter.get_robot_state=not_idle
+        with self.assertRaises(ApiError):self.controller.start('Move mock object','Object reaches target',True)
+        self.runtime.adapter.get_robot_state=reading
+        self.assertTrue(self.runtime.faulted);self.assertIsNone(self.controller.state)
+        # A rejected form or model must not clear the station either.
+        with self.assertRaises(ValueError):self.controller.start('   ','Object reaches target',True)
+        self.assertTrue(self.runtime.faulted)
+        state=self.start()
+        self.assertEqual(state['status'],'waiting_reset',state)
+        self.assertFalse(self.runtime.faulted);self.assertFalse(self.runtime.paused)
+        self.assertEqual(state['interventions'][0]['kind'],'human_started_experiment')
+        self.assertEqual(len(state['interventions'][0]['acknowledged_robot_state']['joint_positions']['primary']),7)
+        cleared=StationRuntime(MockAdapter(),self.runtime.directory)
+        try:self.assertFalse(cleared.faulted)
+        finally:cleared.close()
 
     def test_pause_during_model_generation_never_dispatches(self):
         self.start()
@@ -271,7 +342,8 @@ class ExperimentTests(unittest.TestCase):
             self.controller.confirm_reset(self.controller.state['session_id'],True,expected_attempt=0)
         self.assertEqual(self.controller.state['attempts'],1)
 
-    def test_controller_fault_stops_review_and_cannot_be_cleared_by_confirmation(self):
+    def test_controller_fault_stops_review_and_is_cleared_only_by_a_human_gate(self):
+        from robol2l_deploy.errors import ApiError, ErrorCode
         self.start()
         def failed(*args,**kwargs):
             self.runtime.faulted=True
@@ -281,7 +353,25 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(state['status'],'waiting_operator')
         self.assertEqual(state['attempts'],1)
         self.assertEqual(len(self.model.requests),1)
-        with self.assertRaises(ValueError):self.confirm()
+        # Nothing clears the latch on its own: a device still in error refuses.
+        reading=self.runtime.adapter.get_robot_state
+        def not_idle():raise ApiError(ErrorCode.SAFETY_INTERLOCK,'robot_not_idle')
+        self.runtime.adapter.get_robot_state=not_idle
+        with self.assertRaises(ApiError):self.confirm()
+        self.runtime.adapter.get_robot_state=reading
+        self.assertTrue(self.runtime.faulted)
+        self.assertEqual(self.controller.state['attempts'],1)
+        self.assertEqual(len(self.model.requests),1)
+        # Inspected and cleared in Desk: the human's confirmation acknowledges it.
+        state=self.confirm()
+        self.assertFalse(self.runtime.faulted)
+        self.assertEqual(state['attempts'],2)
+        self.assertEqual(state['status'],'waiting_reset',state)
+        self.assertTrue(state['interventions'][-1]['fault_acknowledged'])
+        self.assertEqual(len(state['interventions'][-1]['acknowledged_robot_state']['joint_positions']['primary']),7)
+        self.assertTrue(any(h.get('human_intervention',{}).get('fault_acknowledged') for h in state['history']))
+        self.assertNotIn('acknowledged_robot_state',
+            next(h['human_intervention'] for h in reversed(state['history']) if 'human_intervention' in h))
 
     def test_review_draft_is_never_dispatched_and_records_are_kept(self):
         # The human gate is physical reset only: every dispatched program is written
