@@ -402,6 +402,98 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(folder.exists())
         self.assertIsNone(self.controller.state)
 
+    def test_each_experiment_starts_with_no_prior_knowledge(self):
+        # Two runs in a row: the second must not see the first one's history.
+        self.start();self.confirm()
+        first=self.controller.state['session_id']
+        self.controller.end(first)
+        self.model.requests.clear()
+        self.start();self.confirm()
+        self.assertNotEqual(self.controller.state['session_id'],first)
+        for key in ('history','versions','steps','interventions'):
+            self.assertTrue(len(self.controller.state[key])>0 or key=='interventions')
+        sent=json.loads(self.model.requests[0][-1]['content'][0]['text'])
+        # Only this run's own reset is in history; nothing from the previous one.
+        self.assertEqual([list(h)[0] for h in sent['history']],['human_intervention'])
+        self.assertEqual(sent['experiment']['attempts'],0)
+        self.assertNotIn(first,json.dumps(sent))
+        self.assertEqual(self.controller.state['versions'][0]['version'],'v00')
+
+    def test_recording_is_optional_and_never_blocks_the_attempt(self):
+        state=self.controller.start('Move mock object','Object reaches target',True,
+                                    record_cameras=['wrist'])
+        self.wait()
+        self.assertEqual(self.controller.state['record_cameras'],['wrist'])
+        state=self.confirm()
+        videos=state['versions'][0].get('videos') or {}
+        self.assertEqual(list(videos),['wrist'])
+        receipt=videos['wrist']
+        self.assertEqual(receipt['file'],'camera-v00-wrist.mp4')
+        self.assertIsNone(receipt['error'])
+        self.assertTrue(receipt['written'],receipt)
+        # The file lands beside the stills, not in the version folder the
+        # executor creates for itself.
+        clip=self.controller.folder/receipt['file']
+        self.assertTrue(clip.is_file() and clip.stat().st_size>0)
+        self.assertEqual(state['attempts'],1)
+        with self.assertRaisesRegex(ValueError,'unknown_camera_for_recording'):
+            self.controller.end(state['session_id'])
+            self.controller.start('g','c',True,record_cameras=['nope'])
+
+    def test_recording_defaults_to_off(self):
+        state=self.start()
+        self.assertEqual(state['record_cameras'],[])
+        state=self.confirm()
+        self.assertIsNone(state['versions'][0].get('videos'))
+
+    def test_records_can_be_tagged_and_deleted_in_bulk(self):
+        made=[]
+        for n in range(3):
+            self.start();self.confirm()
+            made.append(self.controller.state['session_id'])
+            self.controller.end(made[-1])
+        self.assertEqual(len(self.controller.records()),3)
+        tagged=self.controller.tag_records(made[:2],['夜间批次','needs-review'])
+        by_id={r['session_id']:r for r in tagged['records']}
+        self.assertEqual(by_id[made[0]]['tags'],['夜间批次','needs-review'])
+        self.assertEqual(by_id[made[2]]['tags'],[])
+        # Tags replace rather than accumulate, and duplicates collapse.
+        self.controller.tag_records([made[0]],['x','x','  '])
+        self.assertEqual(self.controller.record(made[0])['tags'],['x'])
+        for bad in ([str(n) for n in range(13)],'notalist',[1]):
+            with self.assertRaises(ValueError):self.controller.tag_records([made[0]],bad)
+        self.assertEqual(self.controller.record(made[0])['tags'],['x'])  # unchanged
+        with self.assertRaisesRegex(ValueError,'select_at_least_one_record'):
+            self.controller.delete_records([],True)
+        with self.assertRaisesRegex(ValueError,'invalid_experiment_id'):
+            self.controller.delete_records(['../escape'],True)
+        with self.assertRaisesRegex(ValueError,'not_found'):
+            self.controller.delete_records([made[0],'0'*32],True)
+        self.assertEqual(len(self.controller.records()),3)   # nothing partially deleted
+        left=self.controller.delete_records(made[:2],True)
+        self.assertEqual([r['session_id'] for r in left['records']],[made[2]])
+
+    def test_tagging_does_not_change_which_run_is_restored(self):
+        self.start();self.confirm()
+        first=self.controller.state['session_id']
+        self.controller.end(first)
+        self.start();self.confirm()
+        newest=self.controller.state['session_id']
+        self.controller.end(newest)
+        before=(self.controller.directory/first/'experiment.json').stat().st_mtime_ns
+        self.controller.tag_records([first],['后补标签'])
+        self.assertEqual((self.controller.directory/first/'experiment.json').stat().st_mtime_ns,before)
+        self.assertEqual(self.controller.record(first)['tags'],['后补标签'])
+        restored=ExperimentController(self.runtime,lambda:self.model,self.controller.directory)
+        self.assertEqual(restored.state['session_id'],newest)
+
+    def test_bulk_delete_refuses_while_a_selected_run_is_live(self):
+        self.start();self.confirm()
+        live=self.controller.state['session_id']
+        with self.assertRaisesRegex(ValueError,'end_the_experiment_before_deleting'):
+            self.controller.delete_records([live],True)
+        self.assertEqual(len(self.controller.records()),1)
+
     def test_operator_speed_recommendation_reaches_the_model(self):
         self.controller.start('Move mock object','Object reaches target',True,speed_factor=0.02)
         self.wait();self.confirm()

@@ -450,6 +450,7 @@
     $('exp-criteria').disabled = !terminal;
     for (const id of ['exp-preset-search', 'exp-preset-name', 'exp-speed'])
       $(id).disabled = !terminal || experiment.busy;
+    renderRecordCameras();
     renderSkillChoice();
     renderPresets();
     $('exp-confirm').disabled = !waiting || !experiment.initial;
@@ -500,7 +501,8 @@
       renderSkills(await request('experiment/skills-select', {name: wanted}));
     }
     await request('experiment/start', {goal: $('exp-goal').value, criteria: $('exp-criteria').value,
-      confirmed: true, speed_factor: Number($('exp-speed').value)});
+      confirmed: true, speed_factor: Number($('exp-speed').value),
+      record_cameras: [...recordWanted]});
     if (selectedPreset) request('experiment/presets-use', {id: selectedPreset}).catch(() => {});
   });
   bind('exp-confirm', async () => {
@@ -691,7 +693,8 @@
     return preset && preset.goal === $('exp-goal').value.trim()
       && preset.criteria === $('exp-criteria').value.trim()
       && (preset.skills || '') === chosenLibrary()
-      && Number(preset.speed || 0.05) === Number($('exp-speed').value);
+      && Number(preset.speed || 0.05) === Number($('exp-speed').value)
+      && (preset.record || '') === [...recordWanted].join(',');
   }
 
   function locked() {
@@ -743,6 +746,8 @@
     $('exp-criteria').value = preset.criteria;
     $('exp-preset-name').value = preset.name;
     $('exp-speed').value = preset.speed || 0.05;
+    recordWanted = new Set((preset.record || '').split(',').map(x => x.trim()).filter(Boolean));
+    renderRecordCameras();
     pendingZip = null;
     if (preset.skills && (skillSet.libraries || []).some(l => l.name === preset.skills)) {
       $('exp-skills-pick').value = preset.skills;
@@ -776,7 +781,8 @@
     if (!name) throw Error('先给这个任务起个名字 / Name this case first');
     presets = (await request('experiment/presets', {
       name, goal: $('exp-goal').value, criteria: $('exp-criteria').value,
-      skills: chosenLibrary(), speed: Number($('exp-speed').value)})).presets || [];
+      skills: chosenLibrary(), speed: Number($('exp-speed').value),
+      record: [...recordWanted].join(',')})).presets || [];
     const saved = presets.find(p => p.name === name);
     selectedPreset = saved ? saved.id : null;
     renderPresets();
@@ -939,58 +945,168 @@
     try { renderSkills(await request('experiment/skills')); } catch (error) { notice(error.message); }
   }
 
+  /* ------------------------------------------------------- recording toggles */
+  let cameraNames = [], recordWanted = new Set();
+
+  function renderRecordCameras() {
+    const host = $('exp-record-cameras');
+    host.replaceChildren();
+    if (!cameraNames.length) {
+      host.append(el('p', 'exp-trail-hint', '未检测到相机 / No cameras reported'));
+      return;
+    }
+    for (const name of cameraNames) {
+      const label = el('label', 'exp-check');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = recordWanted.has(name);
+      box.disabled = locked();
+      box.onchange = () => {
+        if (box.checked) recordWanted.add(name); else recordWanted.delete(name);
+        renderPresets();
+      };
+      label.append(box, document.createTextNode(name));
+      host.append(label);
+    }
+  }
+
+  async function loadCameras() {
+    try {
+      const state = await request('state');
+      const caps = state.capabilities || {};
+      cameraNames = caps.cameras || [];
+      renderRecordCameras();
+    } catch (error) { /* the control panel reports connection problems already */ }
+  }
+
   /* ----------------------------------------------------------- record archive */
   const RECORD_STATUS = {completed: 'AI 报告完成 / AI reported complete', exhausted: '八版用尽 / Budget exhausted',
     stopped: '人工结束 / Ended by operator', error: '出错 / Error', waiting_operator: '等待人工 / Waiting',
     waiting_reset: '等待复位 / Waiting for reset', interrupted: '重启中断 / Interrupted'};
 
-  async function loadRecords() {
-    const host = $('exp-records');
-    try {
-      const data = await request('experiment/records');
-      const rows = data.records || [];
-      host.replaceChildren();
-      $('exp-records-path').textContent = rows.length
-        ? '目录 / Directory: ' + rows[0].directory.replace(/\/[^/]+$/, '') : '';
-      if (!rows.length) { host.append(el('p', 'exp-trail-hint', '尚无实验记录 / No records yet')); return; }
-      for (const row of rows) {
-        const box = el('details', 'exp-record-row');
-        box.dataset.success = row.succeeded ? 'yes' : 'no';
-        const summary = el('summary');
-        summary.append(
-          el('span', 'exp-record-when', new Date((row.updated_s || 0) * 1000).toLocaleString()),
-          el('span', `chat-tag ${row.succeeded ? '' : 'error'}`, row.succeeded ? '完成 / Complete' : '未完成 / Not complete'),
-          el('span', 'exp-version-sum', row.goal || '(no goal)'),
-          el('span', 'exp-record-meta', `${row.versions} 版 · ${RECORD_STATUS[row.status] || row.status}${row.synthetic ? ' · Mock' : ''}${row.active ? ' · 当前 / current' : ''}`));
-        const body = el('div', 'exp-version-body');
-        body.append(el('p', 'exp-records-path', '路径 / Path: ' + row.directory));
-        const actions = el('div', 'actions');
-        const open = el('button', '', '查看记录 / View record');
-        open.type = 'button';
-        open.onclick = async () => {
-          open.disabled = true;
-          try { fold(body, '完整记录 / Full record', await request('experiment/record?id=' + encodeURIComponent(row.session_id)), true); }
-          catch (error) { body.append(el('p', 'chat-error', errorText_({message: error.message}))); }
-          finally { open.disabled = false; }
-        };
-        const download = el('a', 'exp-download', '导出 zip / Export zip');
-        download.href = '/api/hardware/experiment/export?id=' + encodeURIComponent(row.session_id);
-        download.download = row.session_id + '.zip';
-        const drop = el('button', 'danger', '删除记录 / Delete record');
-        drop.type = 'button';
-        drop.onclick = async () => {
-          if (!confirm(`删除这次实验的全部记录和图像？无法撤销。\n${row.goal}\n\nDelete this run's records and images? This cannot be undone.`)) return;
-          drop.disabled = true;
-          try { await request('experiment/records-delete', {id: row.session_id, confirmed: true}); await loadRecords(); }
-          catch (error) { notice(error.message); drop.disabled = false; }
-        };
-        actions.append(open, download, drop);
-        body.append(actions);
-        box.append(summary, body);
-        host.append(box);
-      }
-    } catch (error) { host.replaceChildren(el('p', 'chat-error', errorText_({message: error.message}))); }
+  let recordRows = [], recordPicked = new Set();
+
+  function renderRecordBulk() {
+    const count = recordPicked.size;
+    $('exp-records-selected').textContent = count ? `已选 ${count} 条 / ${count} selected` : '未选择 / none selected';
+    for (const id of ['exp-records-tag', 'exp-records-delete']) $(id).disabled = !count;
+    const all = $('exp-records-all'), eligible = recordRows.filter(r => !r.locked).length;
+    all.checked = count > 0 && count === eligible;
+    all.indeterminate = count > 0 && count < eligible;
   }
+
+  function renderRecords() {
+    const host = $('exp-records');
+    host.replaceChildren();
+    $('exp-records-path').textContent = recordRows.length
+      ? '目录 / Directory: ' + recordRows[0].directory.replace(/\/[^/]+$/, '') : '';
+    if (!recordRows.length) {
+      host.append(el('p', 'exp-trail-hint', '尚无实验记录 / No records yet'));
+      renderRecordBulk();
+      return;
+    }
+    for (const row of recordRows) {
+      const box = el('details', 'exp-record-row');
+      box.dataset.success = row.succeeded ? 'yes' : 'no';
+      const summary = el('summary');
+      const pick = document.createElement('input');
+      pick.type = 'checkbox';
+      pick.className = 'exp-record-pick';
+      pick.checked = recordPicked.has(row.session_id);
+      pick.disabled = row.locked;
+      if (row.locked) pick.title = '实验进行中，先结束才能删除 / Still running; end it before deleting';
+      pick.onclick = event => {
+        event.stopPropagation();
+        if (pick.checked) recordPicked.add(row.session_id); else recordPicked.delete(row.session_id);
+        renderRecordBulk();
+      };
+      summary.append(pick,
+        el('span', 'exp-record-when', new Date((row.updated_s || 0) * 1000).toLocaleString()),
+        el('span', `chat-tag ${row.succeeded ? '' : 'error'}`, row.succeeded ? '完成 / Complete' : '未完成 / Not complete'),
+        el('span', 'exp-version-sum', row.goal || '(no goal)'));
+      for (const tag of row.tags || []) summary.append(el('span', 'exp-record-tag', tag));
+      if ((row.videos || []).length) summary.append(el('span', 'exp-record-meta', '🎥 ' + row.videos.length));
+      summary.append(el('span', 'exp-record-meta',
+        `${row.versions} 版 · ${RECORD_STATUS[row.status] || row.status}${row.synthetic ? ' · Mock' : ''}${row.active ? ' · 当前 / current' : ''}`));
+      const body = el('div', 'exp-version-body');
+      body.append(el('p', 'exp-records-path', '路径 / Path: ' + row.directory));
+      const actions = el('div', 'actions');
+      const open = el('button', '', '查看记录 / View record');
+      open.type = 'button';
+      open.onclick = async () => {
+        open.disabled = true;
+        try {
+          const full = await request('experiment/record?id=' + encodeURIComponent(row.session_id));
+          for (const version of full.versions || []) {
+            for (const [camera, video] of Object.entries(version.videos || {})) {
+              const clip = el('div', 'exp-video');
+              clip.append(el('strong', '', `${version.version} · ${camera}`));
+              if (video.written) {
+                const player = document.createElement('video');
+                player.controls = true;
+                player.preload = 'none';
+                player.src = `/api/hardware/experiment/video?session=${encodeURIComponent(row.session_id)}&file=${encodeURIComponent(video.file)}`;
+                clip.append(player);
+                clip.append(el('small', '', `${video.frames} 帧 · ${video.seconds}s · ${video.fps}fps`));
+              } else {
+                clip.append(el('small', 'chat-error', '未写入 / not written' + (video.error ? ' · ' + video.error : '')));
+              }
+              body.append(clip);
+            }
+          }
+          fold(body, '完整记录 / Full record', full, true);
+        } catch (error) { body.append(el('p', 'chat-error', errorText_({message: error.message}))); }
+        finally { open.disabled = false; }
+      };
+      const download = el('a', 'exp-download', '导出 zip / Export zip');
+      download.href = '/api/hardware/experiment/export?id=' + encodeURIComponent(row.session_id);
+      download.download = row.session_id + '.zip';
+      const drop = el('button', 'danger', '删除记录 / Delete record');
+      drop.type = 'button';
+      drop.onclick = async () => {
+        if (!confirm(`删除这次实验的全部记录和图像？无法撤销。\n${row.goal}\n\nDelete this run's records and images? This cannot be undone.`)) return;
+        drop.disabled = true;
+        try { await request('experiment/records-delete', {id: row.session_id, confirmed: true}); await loadRecords(); }
+        catch (error) { notice(error.message); drop.disabled = false; }
+      };
+      actions.append(open, download, drop);
+      body.append(actions);
+      box.append(summary, body);
+      host.append(box);
+    }
+    renderRecordBulk();
+  }
+
+  async function loadRecords() {
+    try {
+      recordRows = (await request('experiment/records')).records || [];
+      const live = new Set(recordRows.map(r => r.session_id));
+      recordPicked = new Set([...recordPicked].filter(id => live.has(id)));
+      renderRecords();
+    } catch (error) { $('exp-records').replaceChildren(el('p', 'chat-error', errorText_({message: error.message}))); }
+  }
+
+  $('exp-records-all').onchange = () => {
+    // Never select a run that is still in progress; it cannot be deleted.
+    recordPicked = $('exp-records-all').checked
+      ? new Set(recordRows.filter(r => !r.locked).map(r => r.session_id)) : new Set();
+    renderRecords();
+  };
+  bind('exp-records-tag', async () => {
+    const tags = $('exp-records-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+    recordRows = (await request('experiment/records-tag',
+      {ids: [...recordPicked], tags, confirmed: true})).records || [];
+    renderRecords();
+    notice(tags.length ? '标签已更新 / Tags applied' : '标签已清除 / Tags cleared');
+  });
+  bind('exp-records-delete', async () => {
+    const ids = [...recordPicked];
+    if (!confirm(`删除所选 ${ids.length} 条实验记录及其图像和录像？无法撤销。\n\nDelete ${ids.length} selected runs with their images and videos? This cannot be undone.`)) return;
+    recordRows = (await request('experiment/records-delete-many', {ids, confirmed: true})).records || [];
+    recordPicked = new Set();
+    renderRecords();
+    notice(`已删除 ${ids.length} 条记录 / Deleted ${ids.length} records`);
+  });
   $('exp-records-refresh').onclick = loadRecords;
 
   /* ---------------------------------------------------------------------- poll */
@@ -1019,6 +1135,7 @@
   loadSettings().catch(error => notice(error.message));
   loadPresets();
   loadSkills();
+  loadCameras();
   loadRecords();
   refresh().catch(error => notice(error.message));
   setInterval(() => {

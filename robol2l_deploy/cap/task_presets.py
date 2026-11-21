@@ -14,7 +14,7 @@ from uuid import uuid4
 MAX_PRESETS = 60
 MAX_NAME = 120
 MAX_TEXT = 4000
-FIELDS = ('name', 'goal', 'criteria', 'skills', 'speed')
+FIELDS = ('name', 'goal', 'criteria', 'skills', 'speed', 'record')
 
 
 class TaskPresets:
@@ -60,6 +60,9 @@ class TaskPresets:
         skills = body.get('skills', '')
         if not isinstance(skills, str) or len(skills) > MAX_NAME:
             raise ValueError('invalid_task_preset')
+        record = body.get('record', '')
+        if not isinstance(record, str) or len(record) > MAX_NAME:
+            raise ValueError('invalid_task_preset')
         speed = body.get('speed', 0.05)
         if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
             raise ValueError('speed_must_be_above_0_and_at_most_1')
@@ -79,7 +82,8 @@ class TaskPresets:
             target = {'id': uuid4().hex, 'saved_s': time.time()}
             rows.append(target)
         target.update(name=name, goal=body['goal'].strip(), criteria=body['criteria'].strip(),
-                      skills=skills.strip(), speed=float(speed), updated_s=time.time())
+                      skills=skills.strip(), speed=float(speed), record=record.strip(),
+                      updated_s=time.time())
         return self._write(value)
 
     def touch(self, preset_id):

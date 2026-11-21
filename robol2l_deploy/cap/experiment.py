@@ -218,12 +218,16 @@ class ExperimentController:
         write_json(self.folder / (name + '.json'), value)
         return observation, value
 
-    def start(self, goal, criteria, confirmed, authorization='', task_metadata=None, speed_factor=None):
+    def start(self, goal, criteria, confirmed, authorization='', task_metadata=None, speed_factor=None,
+              record_cameras=None):
         with self.lock:
             if self.busy() or self.active(): raise ValueError('experiment_already_active')
             if confirmed is not True: raise ValueError('experiment_confirmation_required')
             if not all(isinstance(x, str) and x.strip() for x in (goal, criteria)):
                 raise ValueError('task_and_completion_criteria_required')
+            cameras = list(record_cameras or [])
+            if not all(isinstance(c, str) and c in self.runtime.adapter.cameras for c in cameras):
+                raise ValueError('unknown_camera_for_recording')
             speed = DEFAULT_SPEED if speed_factor is None else speed_factor
             if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
                 raise ValueError('speed_factor_must_be_above_0_and_at_most_1')
@@ -238,7 +242,7 @@ class ExperimentController:
                 authorization=authorization or 'Human started and confirmed this experiment: ' + goal,
                 synthetic=self.runtime.adapter.synthetic, physical_task_success=False,
                 attempts=0, versions=[], history=[], interventions=[], events=[], pending=None, steps=[],
-                speed_factor=float(speed),
+                speed_factor=float(speed), record_cameras=cameras, tags=[],
                 model=getattr(model, 'settings', {'model': model.label}), task_metadata=task_metadata or {})
             self.save('capturing')
             for node in ('START', 'SETUP', 'CLICK'): self.step(node)
@@ -399,8 +403,13 @@ class ExperimentController:
         self.state['versions'].append(entry)
         self.save('executing', attempts=self.state['attempts']+1, pending=None)
         self.step('RUN')
-        feedback = ProgramExecutor(self.runtime, self.context()).execute(value['source'], self.folder/version,
-                                                                          should_stop=self.stop.is_set)
+        from .recording import AttemptRecording
+        with AttemptRecording(self.runtime, self.folder,
+                              self.state.get('record_cameras'), version) as recording:
+            feedback = ProgramExecutor(self.runtime, self.context()).execute(value['source'], self.folder/version,
+                                                                              should_stop=self.stop.is_set)
+        videos = recording.receipts()
+        if videos: entry['videos'] = videos
         self._revoke()
         entry.update(status='finished', feedback=feedback)
         self.state['history'].append(dict(version=version, source=value['source'], reason=value['reason'], feedback=feedback))
@@ -438,10 +447,14 @@ class ExperimentController:
                 synthetic=value.get('synthetic'), outcome=value.get('outcome'),
                 physical_task_success=value.get('physical_task_success', False),
                 succeeded=any(v.get('outcome') == 'task_complete' for v in versions),
-                model=(value.get('model') or {}).get('model'),
+                model=(value.get('model') or {}).get('model'), tags=value.get('tags', []),
+                videos=sorted({name for v in versions for name in (v.get('videos') or {})}),
                 started_s=(value.get('events') or [{}])[0].get('time'),
                 updated_s=path.stat().st_mtime, directory=str(path.parent),
-                active=bool(self.state and value.get('session_id') == self.state.get('session_id'))))
+                active=bool(self.state and value.get('session_id') == self.state.get('session_id')),
+                # A run still in progress owns its evidence: it cannot be deleted.
+                locked=bool(self.state and value.get('session_id') == self.state.get('session_id')
+                            and self.active())))
         return sorted(rows, key=lambda r: r['updated_s'], reverse=True)
 
     def record(self, session_id):
@@ -463,6 +476,54 @@ class ExperimentController:
                 if item.is_file():
                     bundle.write(item, str(Path(session_id) / item.relative_to(folder)))
         return buffer.getvalue()
+
+    def tag_records(self, session_ids, tags, confirmed=True):
+        """Replace the operator tags on one or more stored experiments."""
+        if confirmed is not True: raise ValueError('explicit_tag_confirmation_required')
+        if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+            raise ValueError('invalid_tags')
+        clean = []
+        for tag in tags:
+            tag = tag.strip()[:40]
+            if tag and tag not in clean: clean.append(tag)
+        if len(clean) > 12: raise ValueError('too_many_tags')
+        import os
+        for session_id in self._known(session_ids):
+            path = self.directory / session_id / 'experiment.json'
+            value = json.loads(path.read_text())
+            value['tags'] = clean
+            stamp = path.stat()
+            write_json(path, value)
+            # Restoring on startup picks the most recently touched record, so a
+            # tag must not make an old experiment look like the newest one.
+            os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            with self.lock:
+                if self.state and self.state.get('session_id') == session_id:
+                    self.state['tags'] = clean
+        return {'records': self.records()}
+
+    def _known(self, session_ids):
+        """Validate a batch of record ids before touching any of them."""
+        if not isinstance(session_ids, list) or not session_ids:
+            raise ValueError('select_at_least_one_record')
+        if len(session_ids) > 100: raise ValueError('too_many_records_selected')
+        for session_id in session_ids:
+            if not isinstance(session_id, str) or Path(session_id).name != session_id:
+                raise ValueError('invalid_experiment_id')
+            if not (self.directory / session_id / 'experiment.json').is_file():
+                raise ValueError('experiment_record_not_found')
+        return session_ids
+
+    def delete_records(self, session_ids, confirmed):
+        """Delete several stored experiments. Refuses if the live one is among them."""
+        if confirmed is not True: raise ValueError('explicit_record_delete_confirmation_required')
+        wanted = self._known(session_ids)
+        with self.lock:
+            if self.state and self.active() and self.state.get('session_id') in wanted:
+                raise ValueError('end_the_experiment_before_deleting_its_record')
+        for session_id in wanted:
+            self.delete_record(session_id, True)
+        return {'records': self.records()}
 
     def delete_record(self, session_id, confirmed):
         """Remove one stored experiment and its evidence. Never the live one."""

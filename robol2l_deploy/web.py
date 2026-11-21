@@ -99,6 +99,15 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 if route=='/api/hardware/experiment/records':return self.send(200,{'records':experiment.records()})
                 if route=='/api/hardware/experiment/record':
                     return self.send(200,experiment.record(parse_qs(parsed.query)['id'][0]))
+                if route=='/api/hardware/experiment/video':
+                    query=parse_qs(parsed.query)
+                    session=query['session'][0];name=query['file'][0]
+                    for part in (session,name):
+                        if Path(part).name!=part:raise ValueError('invalid_experiment_video')
+                    if not name.endswith('.mp4'):raise ValueError('invalid_experiment_video')
+                    path=experiment.directory/session/name
+                    if not path.is_file():raise ValueError('experiment_video_not_found')
+                    return self.send(200,path.read_bytes(),'video/mp4')
                 if route=='/api/hardware/experiment/export':
                     name=parse_qs(parsed.query)['id'][0]
                     return self.send(200,experiment.archive(name),'application/zip')
@@ -221,6 +230,14 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             value=experiment.delete_record(body['id'],body['confirmed'])
                             runtime.event('experiment_record_deleted',experiment_id=body['id'])
                             return self.send(200,value)
+                        if action=='records-delete-many' and set(body)=={'ids','confirmed'}:
+                            value=experiment.delete_records(body['ids'],body['confirmed'])
+                            runtime.event('experiment_records_deleted',count=len(body['ids']))
+                            return self.send(200,value)
+                        if action=='records-tag' and set(body)<={'ids','tags','confirmed'}:
+                            value=experiment.tag_records(body['ids'],body.get('tags',[]),body.get('confirmed',True))
+                            runtime.event('experiment_records_tagged',count=len(body['ids']),tags=body.get('tags',[]))
+                            return self.send(200,value)
                         if action=='presets':
                             return self.send(200,presets.save(body))
                         if action=='presets-use' and set(body)=={'id'}:
@@ -229,7 +246,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             return self.send(200,presets.delete(body))
                         if action=='preview' and set(body)<={'phase','goal','criteria'}:
                             return self.send(200,experiment.preview(**body))
-                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor'} and {'goal','criteria','confirmed'}<=set(body):
+                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras'} and {'goal','criteria','confirmed'}<=set(body):
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.start(**body))
                         if action=='confirm-reset' and set(body)=={'session_id','confirmed','note','expected_attempt'}:

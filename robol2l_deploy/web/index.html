@@ -97,6 +97,12 @@
 <label>4 · 推荐运行速度 / Recommended speed factor<input id="exp-speed" type="number" min="0.01" max="1" step="0.01" value="0.05"></label>
 <p class="exp-speed-note">这是给 Agent 的<strong>推荐起始速度</strong>，不是硬性限速：主机不做钳制，Agent 会在接触、放置和持物时自行调低，并在说明里解释。0&lt;s&le;1。<br>A recommended starting speed handed to the agent, not a hard cap — the host does not clamp it. The agent goes lower near contact, placement and while holding an object, and explains its choice.</p>
 
+<div class="exp-attach">
+<span class="exp-attach-label">5 · 录像（可选） / Record video (optional)</span>
+<p>勾选的相机会在每一版执行期间录制 RGB，存进该版记录。录像只采样现有画面，不影响采集或动作。<br>Checked cameras record RGB while each version executes, stored with that version. Recording only samples the existing stream; it never affects capture or motion.</p>
+<div id="exp-record-cameras" class="exp-record-cameras"></div>
+</div>
+
 <button id="exp-start" class="primary exp-go">开始实验并记录初始状态 / Start &amp; capture initial state</button>
 <p>点击即表示场景已布置好、你授权本次所述任务。开始只冻结初始状态，不发送任何动作。<br>Clicking means the scene is prepared and you authorize this task. Starting only freezes the initial state; no motion is sent.</p>
 
@@ -140,6 +146,13 @@
 </article>
 
 <article class="card" id="exp-records-card"><div class="section-heading"><div><h3>实验记录 <small>Experiment records</small></h3><p>每次实验的完整证据都保存在磁盘上，可回看和导出。<br>Every run's full evidence stays on disk for review and export.</p></div><button id="exp-records-refresh">刷新 / Refresh</button></div>
+<div class="exp-records-bulk">
+<label class="exp-check"><input type="checkbox" id="exp-records-all">全选 / Select all</label>
+<span id="exp-records-selected" class="exp-preset-state"></span>
+<input id="exp-records-tags" placeholder="标签，逗号分隔 / Tags, comma separated" autocomplete="off">
+<button id="exp-records-tag" class="quiet">打标签 / Apply tags</button>
+<button id="exp-records-delete" class="danger">删除所选 / Delete selected</button>
+</div>
 <p id="exp-records-path" class="exp-records-path"></p>
 <div id="exp-records" class="exp-records"></div></article>
 

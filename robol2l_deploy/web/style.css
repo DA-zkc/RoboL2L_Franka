@@ -222,6 +222,18 @@ a.connect-large:hover{text-decoration:none}[hidden]{display:none!important}@medi
 #exp-skills-file{padding:7px;background:#fff}
 
 /* Experiment archive. */
+.exp-records-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:12px;background:#fbfcfd}
+.exp-records-bulk .exp-check{margin:0!important;font-size:12px}
+.exp-records-bulk input[type=text],.exp-records-bulk input:not([type]){flex:1;min-width:160px;width:auto}
+.exp-records-bulk button{font-size:11px;padding:5px 10px;flex-shrink:0}
+.exp-record-pick{width:auto!important;flex:none;margin:0 2px 0 0}
+.exp-record-tag{font-size:10px;border-radius:11px;padding:2px 8px;background:var(--exp-human-bg);color:var(--exp-human);border:1px solid var(--exp-human-line);white-space:nowrap}
+.exp-video{margin:10px 0;border-left:3px solid var(--exp-machine);padding-left:11px}
+.exp-video strong{display:block;font-size:12px;margin-bottom:5px}
+.exp-video video{width:100%;max-width:460px;border-radius:7px;background:#122632;display:block}
+.exp-video small{display:block;font-size:10.5px;color:var(--muted);margin-top:4px}
+.exp-record-cameras{display:flex;gap:16px;flex-wrap:wrap}
+.exp-record-cameras .exp-check{margin:4px 0!important;font-size:12px}
 .exp-records{display:flex;flex-direction:column;gap:7px;max-height:420px;overflow:auto}
 .exp-record-row{border:1px solid var(--line);border-radius:9px;background:#fff;border-left:4px solid #b95449}
 .exp-record-row[data-success=yes]{border-left-color:#258258}
