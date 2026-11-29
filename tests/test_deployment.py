@@ -56,14 +56,14 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(self.wait_job('a')['status'],'outcome_unknown');self.assertTrue(self.r.faulted)
         other=StationRuntime(MockAdapter(),self.tmp.name,allow_motion=True)
         self.assertTrue(other.faulted);self.assertFalse(other.set_gripper(.2).ok);other.close()
-    def test_operator_unlock_recovers_the_controller_without_clearing_the_latch(self):
+    def test_operator_unlock_opens_brakes_without_clearing_the_latch(self):
         self.r.faulted=True
-        receipt=self.r.unlock()
-        self.assertFalse(receipt['has_errors']);self.assertFalse(receipt['physical_evidence'])
+        receipt=self.r.unlock(confirmed=True)
+        self.assertTrue(receipt['ok']);self.assertEqual(receipt['brake_state'],'Unlocked');self.assertFalse(receipt['physical_evidence'])
         # Recovery talks to the controller; the latch belongs to the human gates.
         self.assertTrue(self.r.faulted);self.assertFalse(self.r.set_gripper(.2).ok)
         events=[json.loads(line) for line in (self.r.directory/'events.jsonl').read_text().splitlines()]
-        self.assertEqual(events[-1]['kind'],'human_unlock');self.assertTrue(events[-1]['synthetic'])
+        self.assertEqual(events[-1]['kind'],'human_joint_unlock_result');self.assertTrue(events[-1]['synthetic'])
         self.assertEqual(self.a.executions,0)
     def test_fault_acknowledgement_needs_an_idle_device_and_survives_restart(self):
         original=self.a.set_gripper
@@ -167,10 +167,15 @@ class HardwareHttpTests(unittest.TestCase):
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
                 runtime.faulted=True
-                with urlopen(Request('http://127.0.0.1:%d/api/hardware/unlock'%server.server_port,data=b'{}',
+                from urllib.error import HTTPError
+                with self.assertRaises(HTTPError) as rejected:
+                    urlopen(Request('http://127.0.0.1:%d/api/hardware/unlock'%server.server_port,
+                        data=b'{}',headers={'X-Console-Request':'1','Content-Type':'application/json'}),timeout=5)
+                self.assertEqual(rejected.exception.code,409)
+                with urlopen(Request('http://127.0.0.1:%d/api/hardware/unlock'%server.server_port,data=b'{"confirmed":true}',
                         headers={'X-Console-Request':'1','Content-Type':'application/json'}),timeout=5) as response:
                     receipt=json.loads(response.read())
-                self.assertFalse(receipt['has_errors']);self.assertFalse(receipt['physical_evidence'])
+                self.assertTrue(receipt['ok']);self.assertEqual(receipt['brake_state'],'Unlocked');self.assertFalse(receipt['physical_evidence'])
                 self.assertTrue(runtime.faulted)
             finally:server.shutdown();server.server_close();runtime.close();thread.join(2)
     def test_workbench_freeze_plan_dispatch_and_origin(self):

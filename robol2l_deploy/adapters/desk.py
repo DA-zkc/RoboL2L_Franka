@@ -1,0 +1,303 @@
+"""Desk brake and stopped-fault mode operations under the Runtime lease.
+
+Credentials and control tokens are never persisted or returned. Operator actions
+are separate, verified requests; no forced takeover or automatic recovery chain.
+"""
+import os
+import json
+import time
+from uuid import uuid4
+
+
+def rejection_details(error):
+    allowed = {'TaskRunning', 'BrakesInOperation', 'SafeInputInvalid', 'EmergencyStopPressed',
+        'ExternalEnablingDevicePressed', 'GuidingEnabled', 'RecoverableSafetyErrorActive',
+        'MonitoredStandstill', 'FeatureNotInstalled', 'WrongOperatingMode', 'BrakesClosed',
+        'LifetimeConfirmationNeeded', 'RecoverableErrorActive', 'SafetySettingsUnvalidated',
+        'AckPending', 'JointErrorRemaining', 'NoAckRequired', 'NoViolationActive',
+        'RecoveryActive', 'SafetyRecoveryActive', 'WrongViolationRecoveryType', 'NoJointRecoveryRequired'}
+    try:
+        raw = getattr(error, 'message', '')
+        value = json.loads(raw) if isinstance(raw, str) and len(raw) <= 8192 else {}
+        items = value.get('details', [])
+        return [x for x in items if isinstance(x, str) and x in allowed] if isinstance(items, list) else []
+    except (ValueError, TypeError, AttributeError):
+        return []
+
+
+def validate_credentials(value):
+    if not isinstance(value, dict) or set(value) != {'username', 'password'}:
+        raise ValueError('desk_credentials_required')
+    if any(not isinstance(value[k], str) or not value[k] or '\x00' in value[k]
+           or len(value[k]) > 4096 for k in ('username', 'password')):
+        raise ValueError('desk_credentials_required')
+    if not value['username'].strip(): raise ValueError('desk_credentials_required')
+    return dict(value)
+
+
+class DeskControl:
+    """One process-local Desk session owned by the installed Runtime adapter."""
+    def __init__(self, address):
+        self.address = address
+        self.desk = None
+        self.credentials = None
+        self.recovery_view = None
+
+    def connection(self, username, password):
+        import franky
+        credentials = (username, password)
+        if self.desk is not None and self.credentials != credentials:
+            if not self.close()['ok']:
+                raise RuntimeError('desk_control_release_failed')
+        if self.desk is None:
+            self.desk = franky.Desk(self.address, username, password, token_storage=False)
+            self.credentials = credentials
+        if not self.desk.is_open:
+            self.desk.open(timeout=35)  # Must outlast the 30-second control request.
+        return self.desk
+
+    def close(self):
+        desk = self.desk
+        self.desk = None
+        self.credentials = None
+        self.recovery_view = None
+        try:
+            if desk is not None and desk.is_open:
+                desk.close()  # Library releases only this session's own token.
+            return {'ok': True}
+        except Exception:
+            return {'ok': False, 'error': 'desk_control_release_failed'}
+
+    def unlock(self):
+        return unlock_joints(self.address, control=self)
+
+    @staticmethod
+    def recovery_descriptor(raw):
+        """Keep only schema-defined fields, never arbitrary server data."""
+        if raw is None: return None
+        kinds = {'SafetyError', 'SafeInputUnacknowledged', 'LifetimeStatusExceeded',
+                 'SelfTestsElapsed', 'GenericJointError', 'JointPositionError',
+                 'JointLimitViolation', 'SafetyRuleViolation'}
+        if (not isinstance(raw, dict) or raw.get('type') not in kinds
+                or set(raw) - {'type', 'safeInputs', 'safetyErrors', 'joints'}):
+            raise ValueError('desk_invalid_status')
+        value = {'type': raw['type']}
+        allowed = {'safeInputs': {'SafeInputX32', 'SafeInputX33'},
+                   'safetyErrors': {'EmergencyStopError', 'SafeInputX32Error', 'SafeInputX33Error',
+                       'ExternalEnablingDeviceError', 'GuidingEnablingDeviceError',
+                       'SafeArmConnectionError', 'EnvironmentDataTimeout'},
+                   'joints': set(range(1, 8))}
+        for key, options in allowed.items():
+            if key in raw:
+                items = raw[key]
+                if not isinstance(items, list) or not items or any(type(i) not in (str, int) or i not in options for i in items):
+                    raise ValueError('desk_invalid_status')
+                value[key] = sorted(set(items))
+        return value
+
+    @staticmethod
+    def confirmable(recovery):
+        return bool(recovery and (
+            recovery['type'] == 'SafetyError' and recovery.get('safetyErrors') or
+            recovery['type'] == 'SafeInputUnacknowledged' and recovery.get('safeInputs')))
+
+    def status(self, desk):
+        self.recovery_view = None
+        mode = desk.send_api_request('/api/system/operating-mode', method='GET')['status']
+        fci = desk.send_api_request('/api/fci', method='GET')['status']
+        joints = desk.send_api_request('/api/arm/joints', method='GET')
+        if (mode not in ('Programming', 'Execution', 'SafetyRecovery', 'SelfTest', 'Undefined')
+                or fci not in ('Active', 'Inactive') or not isinstance(joints, list) or len(joints) != 7
+                or {j.get('joint') for j in joints} != set(range(1, 8))
+                or any(j.get('brakeStatus') not in ('Locked', 'Unlocked') for j in joints)):
+            raise ValueError('desk_invalid_status')
+        raw = desk.send_api_request('/api/safety/recovery', method='GET')
+        recovery = self.recovery_descriptor(raw.get('recovery'))
+        view_id = uuid4().hex
+        self.recovery_view = (view_id, time.monotonic(), recovery)
+        brakes = {j['brakeStatus'] for j in joints}
+        return dict(operating_mode=mode, fci=fci, brake_state=next(iter(brakes)) if len(brakes)==1 else 'Mixed',
+                    has_control=bool(desk.has_control), recovery=recovery, recovery_view_id=view_id,
+                    confirmable=self.confirmable(recovery))
+
+    def operate(self, action, recovery_view_id=None):
+        """Host-only actions; Execution explicitly includes verified FCI activation."""
+        if action not in ('status', 'acquire', 'programming', 'execution', 'enable_fci', 'confirm_recovery'):
+            raise ValueError('invalid_desk_action')
+        if action == 'execution':
+            self.recovery_view = None
+            mode = self.mode('Execution')
+            receipt = dict(ok=False, operation='execution', mode_result=mode,
+                           operating_mode=mode.get('operating_mode', 'unknown'),
+                           command_sent=mode['command_sent'], synthetic=False, physical_evidence=False)
+            if not mode['ok']:
+                return dict(receipt, error=mode.get('error'), failed_stage='execution',
+                            rejection_details=mode.get('rejection_details', []))
+            fci = self.operate('enable_fci')
+            return dict(receipt, ok=fci['ok'], fci_result=fci, fci=fci.get('fci', 'unknown'),
+                        command_sent=mode['command_sent'] or fci['command_sent'],
+                        physical_evidence=bool(fci['ok'] and fci.get('physical_evidence')),
+                        rejection_details=fci.get('rejection_details', []),
+                        **({} if fci['ok'] else dict(error=fci.get('error'), failed_stage='fci')))
+        if action == 'programming':
+            self.recovery_view = None
+            return self.mode('Programming')
+        receipt = dict(ok=False, operation=action, command_sent=False, synthetic=False, physical_evidence=False)
+        username, password = os.environ.get('FRANKA_DESK_USERNAME', ''), os.environ.get('FRANKA_DESK_PASSWORD', '')
+        if not username or not password: return dict(receipt, error='desk_credentials_missing')
+        try:
+            desk = self.connection(username, password)
+            if action == 'confirm_recovery':
+                view, self.recovery_view = self.recovery_view, None  # Single-use, including failed requests.
+                if not view or view[0] != recovery_view_id or time.monotonic()-view[1] > 60:
+                    return dict(receipt, error='desk_recovery_view_expired')
+                if not self.confirmable(view[2]):
+                    return dict(receipt, error='desk_recovery_requires_special_procedure')
+                if not desk.has_control: desk.take_control(wait_timeout=30, force=False)
+                current = self.recovery_descriptor(desk.send_api_request('/api/safety/recovery', method='GET').get('recovery'))
+                if current != view[2] or time.monotonic()-view[1] > 60:
+                    return dict(receipt, error='desk_recovery_changed_refresh')
+                receipt['command_sent'] = True
+                desk.send_control_api_request('/api/safety/recovery:confirm', content=current)
+                after = self.recovery_descriptor(desk.send_api_request('/api/safety/recovery', method='GET').get('recovery'))
+                receipt.update(ok=after is None, recovery=after, physical_evidence=True)
+                if after is not None: receipt['error'] = 'desk_recovery_still_required'
+            elif action == 'enable_fci':
+                if not desk.has_control: desk.take_control(wait_timeout=30, force=False)
+                before = self.status(desk)
+                if before['recovery'] or before['operating_mode'] != 'Execution' or before['brake_state'] != 'Unlocked':
+                    return dict(receipt, error='desk_execution_not_ready', state=before)
+                if before['fci'] != 'Active':
+                    receipt['command_sent'] = True
+                    desk.enable_fci()
+                fci = desk.send_api_request('/api/fci', method='GET')['status']
+                receipt.update(ok=fci == 'Active', fci=fci, physical_evidence=True)
+                if not receipt['ok']: receipt['error'] = 'desk_fci_not_confirmed'
+            elif action == 'acquire':
+                if not desk.has_control:
+                    receipt['command_sent'] = True
+                    desk.take_control(wait_timeout=30, force=False)
+                receipt.update(ok=bool(desk.has_control), physical_evidence=True)
+                if not receipt['ok']: receipt['error'] = 'desk_control_unavailable'
+            else:
+                receipt.update(ok=True, state=self.status(desk), physical_evidence=True)
+        except Exception as error:
+            code = getattr(error, 'http_code', None)
+            receipt['rejection_details'] = rejection_details(error)
+            receipt.update(ok=False, error='desk_authentication_failed' if code in (401, 403) else
+                'desk_control_unavailable' if type(error).__name__ == 'TakeControlTimeoutError' else
+                'desk_action_rejected' if code in (400, 409, 424) else
+                'desk_action_outcome_unknown' if receipt['command_sent'] else 'desk_connection_or_status_failed')
+        return receipt
+
+    def programming(self):
+        return self.mode('Programming')
+
+    def mode(self, target):
+        """Switch mode, verify it, and retain this service's control session.
+
+        This never acknowledges safety errors, recovers, unlocks or enables FCI.
+        A rejected request leaves the operator to switch in Desk.
+        """
+        if target not in ('Programming', 'Execution'): raise ValueError('invalid_desk_mode')
+        prefix = 'desk_programming' if target == 'Programming' else 'desk_execution'
+        receipt = dict(ok=False, operation='set_mode_' + target.lower(), operating_mode='unknown',
+                       command_sent=False, synthetic=False, physical_evidence=False)
+        username = os.environ.get('FRANKA_DESK_USERNAME', '')
+        password = os.environ.get('FRANKA_DESK_PASSWORD', '')
+        if not username or not password:
+            return dict(receipt, error='desk_credentials_missing')
+        try:
+            desk = self.connection(username, password)
+            legacy = callable(getattr(desk, 'set_mode_programming', None))
+            change = getattr(desk, 'set_mode_' + target.lower(), None)
+            if legacy and callable(change):
+                read_mode = lambda: desk.operating_mode.value
+            else:
+                # Current Desk API v1, verified against the device's read-only
+                # /api/deskapi.json. franky exposes Execution but lacks this
+                # Programming convenience method; use its authenticated client.
+                read_mode = lambda: desk.send_api_request('/api/system/operating-mode', method='GET')['status']
+                change = lambda: desk.send_control_api_request('/api/system/operating-mode:change',
+                    content={'desiredOperatingMode': target})
+            before = read_mode()
+            receipt['operating_mode'] = before
+            if before != target:
+                if not desk.has_control:
+                    desk.take_control(wait_timeout=30, force=False)
+                receipt['command_sent'] = True
+                change()
+                deadline = time.monotonic() + 5
+                while True:
+                    state = read_mode()
+                    receipt['operating_mode'] = state
+                    if state == target:
+                        break
+                    if time.monotonic() >= deadline:
+                        receipt['error'] = prefix + '_not_confirmed'
+                        return receipt
+                    time.sleep(.2)
+            receipt.update(ok=True, physical_evidence=True,
+                           already_programming=target == 'Programming' and before == target,
+                           control_retained=bool(desk.has_control))
+        except Exception as error:
+            code = getattr(error, 'http_code', None)
+            receipt['rejection_details'] = rejection_details(error)
+            receipt['error'] = ('desk_authentication_failed' if code in (401, 403) else
+                'desk_control_unavailable' if type(error).__name__ == 'TakeControlTimeoutError' else
+                prefix + '_rejected' if code == 424 else
+                prefix + '_outcome_unknown' if receipt['command_sent'] else
+                'desk_connection_or_status_failed')
+        return receipt
+
+
+def unlock_joints(address, *, control=None):
+    receipt = dict(ok=False, operation='unlock_joints', brake_state='unknown',
+                   command_sent=False, synthetic=False, physical_evidence=False,
+                   control_retained=False)
+    username = os.environ.get('FRANKA_DESK_USERNAME', '')
+    password = os.environ.get('FRANKA_DESK_PASSWORD', '')
+    if not username or not password:
+        return dict(receipt, error='desk_credentials_missing')
+    persistent = control is not None
+    owner = control if persistent else DeskControl(address)
+    try:
+        import franky
+        desk = owner.connection(username, password)
+        before = desk.brake_state
+        receipt['brake_state'] = before.value
+        if before != franky.BrakeState.UNLOCKED:
+            # A retained token is checked on the device; never assume username
+            # alone confers ownership. The library handles its own token validity.
+            if not desk.has_control:
+                desk.take_control(wait_timeout=30, force=False)
+            receipt['command_sent'] = True
+            desk.unlock_brakes()
+            deadline = time.monotonic() + 10
+            while True:
+                state = desk.brake_state
+                receipt['brake_state'] = state.value
+                if state == franky.BrakeState.UNLOCKED:
+                    break
+                if time.monotonic() >= deadline:
+                    receipt['error'] = 'desk_unlock_not_confirmed'
+                    return receipt
+                time.sleep(.2)
+        receipt.update(ok=True, physical_evidence=True,
+                       already_unlocked=before == franky.BrakeState.UNLOCKED,
+                       control_retained=persistent and bool(desk.has_control))
+    except Exception as error:
+        code = getattr(error, 'http_code', None)
+        receipt['rejection_details'] = rejection_details(error)
+        if code in (401, 403): reason = 'desk_authentication_failed'
+        elif type(error).__name__ == 'TakeControlTimeoutError': reason = 'desk_control_unavailable'
+        elif receipt['command_sent']: reason = 'desk_unlock_outcome_unknown'
+        else: reason = 'desk_connection_or_status_failed'
+        receipt['error'] = reason
+    finally:
+        # Retain the same session even after a rejected request. Never retry an
+        # unlock; disconnect/credential changes/explicit release drop ownership.
+        if not persistent:
+            if not owner.close()['ok']:
+                receipt['cleanup_warning'] = 'desk_control_release_failed'
+    return receipt

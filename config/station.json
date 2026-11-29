@@ -4,9 +4,9 @@
   "robot_ip": "172.16.0.2",
   "robot_model": "FR3",
   "gripper_model": "Franka Hand with original fingers",
-  "wrist_serial": "261822078629",
+  "wrist_serial": "CV2756100018",
   "global_serial": "CP4W863000KR",
-  "wrist_calibration": "wrist-calibration.json",
+  "wrist_calibration": "wrist-gemini305-calibration.json",
   "global_calibration": "global-calibration.json",
   "motion_enabled": false,
   "motion": {
@@ -20,5 +20,7 @@
     "collision_margin_m": 0.0,
     "environment_geometry_reviewed": false,
     "obstacles": []
-  }
+  },
+  "wrist_backend": "orbbec_gemini305",
+  "wrist_calibration_sha256": "8faff23a6003b8a385664e1c4e041715e34879b6b6cc5df7195441c8caf4bd08"
 }

@@ -19,16 +19,30 @@ class FR3Adapter:
         if driver is None:self.driver.trace_directory=sdk.run_dir/'control-traces'
         if cameras is None:
             from ..cameras import CameraOwner
-            from .rgbd import RealSenseSource,GeminiSource
-            cameras={'wrist':CameraOwner(RealSenseSource(sdk.cfg['wrist_serial'])),
-                     'global':CameraOwner(GeminiSource(sdk.cfg['global_serial']))}
+            from .rgbd import camera_source
+            cameras={name:CameraOwner(camera_source(sdk.cfg,name),name=name) for name in ('wrist','global')}
         self.cameras=cameras
+        from .desk import DeskControl
+        self._desk_control = DeskControl(getattr(self.driver, 'address', sdk.cfg.get('robot_ip')))
     def configuration(self):
         from franka_cap.common import read_json
         return dict(station=self.sdk.cfg,robot_backend=getattr(self.driver,'backend','custom'),controller=getattr(self.driver,'control_profile',None),
                     calibrations={name:read_json(self.sdk.cfg[name+'_calibration']) for name in ('wrist','global')})
     def describe(self):
+        from franka_cap.common import read_json
+        camera_configuration={}
+        for name in self.cameras:
+            if name+'_calibration' not in self.sdk.cfg:continue
+            cal=read_json(self.sdk.cfg[name+'_calibration'])
+            camera_configuration[name]=dict(serial=self.sdk.cfg[name+'_serial'],
+                backend=self.sdk.cfg.get(name+'_backend','realsense' if name=='wrist' else 'orbbec_network'),
+                model=cal.get('camera_model'),calibration_status=cal.get('status'),
+                accepted_thresholds=cal.get('accepted_thresholds'),resolution=[cal['intrinsics']['width'],cal['intrinsics']['height']])
         return dict(synthetic=False,embodiment='franka_fr3',arms=['primary'],cameras=list(self.cameras),
+                    camera_configuration=camera_configuration,
+                    gripper_configuration=dict(model=self.sdk.cfg.get('gripper_model', 'unknown'),
+                        source='station_configuration',
+                        clearance_verified=False),
                     robot_backend=getattr(self.driver,'backend','custom'),
                     planning_backend='scipy_ik+'+getattr(self.driver,'planner','custom'), gripper_normalization_width_m=.08,
                     motion_speed=dict(default_speed_factor=getattr(self.driver,'speed_factor',.05),
@@ -55,8 +69,50 @@ class FR3Adapter:
         from franka_cap.planning import Kinematics
         kin=Kinematics()
         return [kin.forward(q)[:3,3].tolist() for q in trajectory.joint_positions]
+    def unlock_joints(self):
+        return self._desk_control.unlock()
+
+    def release_desk_control(self):
+        return self._desk_control.close()
+
+    def desk_operation(self, action, recovery_view_id=None):
+        if action != 'controller_recover':
+            return self._desk_control.operate(action, recovery_view_id)
+        receipt = dict(ok=False, operation=action, synthetic=False, command_sent=False, physical_evidence=False)
+        try:
+            state = self.driver.read()
+            if state['mode_name'] not in ('idle', 'reflex'):
+                return dict(receipt, error='controller_recovery_requires_stopped_device')
+            if state['mode_name'] == 'reflex' or state['has_errors']:
+                receipt['command_sent'] = True
+                self.driver.recover()
+            state = self.driver.read()
+            self.raw = state
+            receipt.update(ok=state['mode_name']=='idle' and state['has_errors'] is False,
+                           mode_name=state['mode_name'], has_errors=bool(state['has_errors']), physical_evidence=True)
+            if not receipt['ok']: receipt['error'] = 'controller_recovery_not_confirmed'
+        except Exception:
+            receipt['error'] = 'controller_recovery_outcome_unknown' if receipt['command_sent'] else 'controller_status_unavailable'
+        return receipt
+
     def recover(self):
         self.raw=self.driver.recover();return self.raw
+
+    def handle_execution_fault(self):
+        # Read raw telemetry: get_robot_state deliberately rejects non-idle
+        # states, which are exactly what needs to be distinguished here.
+        state = self.driver.read()
+        self.raw = state
+        mode = state.get('mode_name', 'unknown')
+        evidence = dict(mode_name=mode, has_errors=state.get('has_errors'),
+                        timestamp_s=state.get('timestamp_s'), synthetic=False)
+        if mode == 'user_stopped':
+            # This mode alone cannot identify which physical stop input fired.
+            return dict(kind='user_safety_stop', evidence=evidence)
+        if mode == 'reflex':
+            return dict(kind='controller_fault', evidence=evidence,
+                        programming=self._desk_control.programming())
+        return dict(kind='unknown', evidence=evidence)
     def get_robot_state(self):
         from franka_cap.geometry import pose_dict
         s=self.driver.read();self.raw=s
@@ -80,6 +136,7 @@ class FR3Adapter:
         before=self.get_robot_state();stamp=time.monotonic();frames={}
         for name in names: frames[name]=self.cameras[name].latest(after=stamp)
         after=self.get_robot_state()
+        after_state_return=time.monotonic()
         self.observation_diagnostics=dict(joint_delta=after.joint_positions['primary']-before.joint_positions['primary'],
             before_velocities=before.joint_velocities['primary'],after_velocities=after.joint_velocities['primary'])
         cameras={}
@@ -91,7 +148,11 @@ class FR3Adapter:
             cameras[name]=CameraObservation(rgb,depth,k,name+'_color_optical',Pose(transform[:3,3],quat[[3,0,1,2]],'base'),time.time())
             folder=self.sdk.run_dir/('raw-'+name+'-'+str(time.time_ns()));folder.mkdir()
             np.savez_compressed(folder/'frame.npz',rgb=frame.rgb,depth_m=frame.depth_m)
-            (folder/'metadata.json').write_text(json.dumps(dict(frame.metadata,calibration_sha256=sha)))
+            (folder/'metadata.json').write_text(json.dumps(dict(frame.metadata,calibration_sha256=sha,
+                calibration_status=cal['status'],calibration_basis=cal.get('validation_basis'),
+                accepted_thresholds=cal.get('accepted_thresholds'),
+                observation_request_boundary_monotonic_s=stamp,
+                observation_after_state_return_monotonic_s=after_state_return)))
         return Observation(cameras,after,timestamp_s=time.time())
 
     def solve_ik(self,target,seed=None):
@@ -136,7 +197,13 @@ class FR3Adapter:
             timed=self.driver.prepare_samples([plan['q_samples'][0]],sample_interval(interpolation_dt_s,maximum_trajectory_dt_s))
         else:
             timing={k:v for k,v in dict(interpolation_dt_s=interpolation_dt_s,maximum_trajectory_dt_s=maximum_trajectory_dt_s).items() if v is not None}
-            timed=self.driver.plan(plan['q_samples'],speed_factor=speed_factor,**timing)
+            try:
+                timed=self.driver.plan(plan['q_samples'],speed_factor=speed_factor,**timing)
+            except RuntimeError as cause:
+                error=ValueError('native_trajectory_planning_failed: '+str(cause))
+                error.details=dict(check_stage='native_time_parameterization',dispatch='not_sent',
+                    backend=getattr(self.driver,'backend','custom'),cause_type=type(cause).__name__)
+                raise error from cause
         q=timed.pop('joint_positions')
         # Check the actual library curve, not the earlier path planner spline.
         kin=Kinematics();model_margin=0.
@@ -194,6 +261,7 @@ class FR3Adapter:
         if not ok:return ExecutionResult(False,1,error=ApiError(ErrorCode.CONTROLLER_FAILED,'gripper_target_not_reached'),diagnostics=diagnostics)
         return ExecutionResult(True,1,diagnostics=dict(diagnostics,steps_unit='completed_gripper_commands'))
     def close(self):
+        self.release_desk_control()
         for owner in self.cameras.values():owner.close()
         self.driver.close()
         self.sdk.close()

@@ -17,6 +17,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
     from .operator import OperatorConsole
     operator = OperatorConsole(runtime, cap)
     control_lock = threading.RLock()
+    model_test_lock = threading.Lock()
     from .cap.experiment import ExperimentController
     from .cap.experiment_models import ModelProfiles
     from .cap.skills import SkillLibrary
@@ -177,7 +178,9 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 return self.send(404,{'error':'not_found'})
             except Exception as error:
                 from .localization import chinese_error
-                return self.send(409,{'error':str(error),'message_zh':chinese_error(error)})
+                from .cameras import CameraUnavailable
+                details={'camera_failure':error.details()} if isinstance(error,CameraUnavailable) else {}
+                return self.send(409,{'error':str(error),'message_zh':chinese_error(error),**details})
         def do_POST(self):
             route=urlparse(self.path).path
             if not route.startswith('/api/hardware/'):return super().do_POST()
@@ -185,13 +188,30 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             session_id=os.environ.get('ROBOL2L_MANAGED_SESSION')
             if session_id and self.headers.get('X-Session-Id')!=session_id:
                 return self.send(409,{'error':'session_changed; reopen the control panel'})
+            # A model probe never holds the robot control lock or changes the
+            # experiment. In particular, it must not delay Pause or Stop.
+            if route == '/api/hardware/experiment/test-api':
+                if not model_test_lock.acquire(blocking=False):
+                    return self.send(409, {'error': 'model_test_busy'})
+                try:
+                    length = int(self.headers.get('Content-Length', '0'))
+                    if not 0 < length <= 4096:
+                        raise ValueError('invalid_body_size')
+                    result = profiles.test_api(json.loads(self.rfile.read(length)))
+                    return self.send(200, result)
+                except (ValueError, TypeError):
+                    return self.send(400, {'error': 'invalid_model_test'})
+                finally:
+                    model_test_lock.release()
             control_lock.acquire()
             try:
                 length=int(self.headers.get('Content-Length','0'))
                 if length<=0:raise ValueError('invalid_body_size')
                 body=json.loads(self.rfile.read(length))
                 # Keep human/manual dispatch and the two agent runners mutually exclusive.
-                if experiment.busy() and route not in ('/api/hardware/experiment/pause','/api/hardware/pause'):
+                recovery_access = route in ('/api/hardware/desk-operation', '/api/hardware/desk-control/release',
+                                            '/api/hardware/unlock') and not experiment.desk_busy()
+                if experiment.busy() and not recovery_access and route not in ('/api/hardware/experiment/pause','/api/hardware/pause'):
                     raise ValueError('experiment_busy')
                 if route.startswith('/api/hardware/experiment/'):
                     action=route.rsplit('/',1)[-1]
@@ -207,12 +227,15 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             settings=profiles.delete(body)
                             runtime.event('experiment_model_profile_deleted',settings=settings)
                             return self.send(200,settings)
-                        if action=='skills' and set(body)=={'name','archive_base64'}:
+                        if action=='skills' and set(body) in ({'name','archive_base64'}, {'markdown_files'}):
                             if experiment.active():raise ValueError('end_experiment_before_changing_skills')
-                            import base64,binascii
-                            try:data=base64.b64decode(body['archive_base64'],validate=True)
-                            except (binascii.Error,ValueError):raise ValueError('invalid_skill_library_upload')
-                            value=skills.install(body['name'],data)
+                            if 'markdown_files' in body:
+                                value=skills.install_markdown(body['markdown_files'])
+                            else:
+                                import base64,binascii
+                                try:data=base64.b64decode(body['archive_base64'],validate=True)
+                                except (binascii.Error,ValueError):raise ValueError('invalid_skill_library_upload')
+                                value=skills.install(body['name'],data)
                             runtime.event('experiment_skill_library_installed',
                                           name=value['name'],file_count=value['file_count'],bytes=value['bytes'])
                             return self.send(200,value)
@@ -249,12 +272,14 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras'} and {'goal','criteria','confirmed'}<=set(body):
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.start(**body))
-                        if action=='confirm-reset' and set(body)=={'session_id','confirmed','note','expected_attempt'}:
+                        if action=='confirm-reset' and {'session_id','confirmed','note','expected_attempt'}<=set(body)<={'session_id','confirmed','note','expected_attempt','return_authorized'}:
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.confirm_reset(**body))
                         if action=='return' and set(body)=={'session_id','confirmed'}:
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.return_to_initial(**body))
+                        if action=='note' and set(body)=={'session_id','note'}:
+                            return self.send(200,experiment.operator_note(**body))
                         if action=='pause' and set(body)=={'session_id'}:
                             experiment.pause(**body);return self.send(200,experiment.snapshot())
                         if action=='end' and set(body)=={'session_id'}:
@@ -267,6 +292,12 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         write_json(model_choice_path,body)
                         runtime.event('cap_model_selected',mode=body['mode'])
                     return self.send(200,body)
+                if route=='/api/hardware/manual/release-gripper' and set(body)=={'request_id','confirmed'}:
+                    with control_lock:
+                        experiment_id=experiment.snapshot().get('session_id')
+                        return self.send(202,operator.release_gripper(**body,
+                            record_result=lambda receipt:experiment.record_gripper_release(
+                                experiment_id,body['request_id'],receipt)))
                 if route=='/api/hardware/manual/action' and set(body)=={'request_id','action','arguments'}:
                     with control_lock:return self.send(202,operator.manual_action(**body))
                 if route=='/api/hardware/operator/call' and set(body)=={'request_id','operation','arguments'}:
@@ -329,9 +360,41 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         return self.send(202,runtime.submit(**body))
                 if route=='/api/hardware/pause' and set(body)=={'paused'} and type(body['paused']) is bool:
                     runtime.pause(body['paused']);return self.send(200,runtime.snapshot())
-                if route=='/api/hardware/unlock' and body=={}:
+                if route=='/api/hardware/desk-credentials':
                     with control_lock:
-                        receipt=runtime.unlock();experiment.record_unlock(receipt)
+                        if experiment.busy(): raise ValueError('experiment_busy')
+                        operator.idle()
+                        from .adapters.desk import validate_credentials
+                        credentials=validate_credentials(body)
+                        with runtime.lease():
+                            if hasattr(runtime.adapter, 'release_desk_control'):
+                                released=runtime.adapter.release_desk_control()
+                                if not released['ok']: raise ValueError('desk_control_release_failed')
+                            os.environ['FRANKA_DESK_USERNAME']=credentials['username']
+                            os.environ['FRANKA_DESK_PASSWORD']=credentials['password']
+                            runtime.event('desk_credentials_updated', configured=True)
+                        return self.send(200, {'configured':True})
+                if route=='/api/hardware/desk-operation' and isinstance(body,dict) and {'action'} <= set(body) <= {'action','confirmed','recovery_view_id'}:
+                    with control_lock:
+                        if experiment.desk_busy(): raise ValueError('experiment_busy')
+                        operator.idle()
+                        receipt = runtime.desk_operation(**body)
+                        if body['action'] != 'status': experiment.record_desk_action(body['action'], receipt)
+                        return self.send(200,public(receipt))
+                if route=='/api/hardware/desk-control/release' and body=={}:
+                    with control_lock:
+                        if experiment.desk_busy(): raise ValueError('experiment_busy')
+                        operator.idle()
+                        receipt=runtime.release_desk_control()
+                        experiment.record_desk_action('release', dict(receipt, operation='release'))
+                        return self.send(200,public(receipt))
+                if route=='/api/hardware/unlock':
+                    with control_lock:
+                        if experiment.desk_busy(): raise ValueError('experiment_busy')
+                        operator.idle()
+                        if set(body) != {'confirmed'} or body['confirmed'] is not True:
+                            raise ValueError('joint_unlock_safety_confirmation_required')
+                        receipt=runtime.unlock(confirmed=True);experiment.record_unlock(receipt)
                         return self.send(200,public(receipt))
                 if route=='/api/hardware/localize' and set(body)=={'observation_id','camera_name','pixel'}:
                     runtime.event('operator_pixel_measurement',**body,autonomy_evidence=False)

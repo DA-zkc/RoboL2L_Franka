@@ -12,17 +12,33 @@
 static volatile std::sig_atomic_t running=1;
 static void stopStream(int){running=0;}
 int main(int argc,char** argv){try{
-  if(argc!=3)throw std::runtime_error("Usage: franka_cap_global SERIAL OUTPUT_DIRECTORY");
+  if(argc!=3 && argc!=4)throw std::runtime_error("Usage: franka_cap_global SERIAL OUTPUT_DIRECTORY [--usb-gemini305]");
+  const bool usb=argc==4 && std::string(argv[3])=="--usb-gemini305";
+  if(argc==4 && !usb)throw std::runtime_error("Unknown camera transport");
   const bool streaming=std::string(argv[2])=="--stream";
   std::signal(SIGTERM,stopStream);std::signal(SIGINT,stopStream);
   std::filesystem::path out(argv[2]);if(!streaming)std::filesystem::create_directories(out);
   ob::Context::setLoggerSeverity(OB_LOG_SEVERITY_ERROR);ob::Context ctx;
-  ctx.enableNetDeviceEnumeration(true);std::this_thread::sleep_for(std::chrono::seconds(3));
+  if(usb)ctx.setUvcBackendType(OB_UVC_BACKEND_TYPE_V4L2);
+  ctx.setTimestampClockType(OB_CLOCK_TYPE_REALTIME);
+  ctx.enableNetDeviceEnumeration(!usb);std::this_thread::sleep_for(std::chrono::seconds(3));
   auto devices=ctx.queryDeviceList();std::shared_ptr<ob::Device> dev;
-  for(uint32_t i=0;i<devices->getCount();++i)if(std::string(devices->getSerialNumber(i))==argv[1])dev=devices->getDevice(i);
+  for(uint32_t i=0;i<devices->getCount();++i){
+    if(usb){
+      if(std::string(devices->getName(i)).find("305")==std::string::npos)continue;
+      // V4L2 enumeration may omit the serial; query the opened device identity.
+      auto candidate=devices->getDevice(i);
+      if(std::string(candidate->getDeviceInfo()->getSerialNumber())==argv[1]){dev=candidate;break;}
+    }else if(std::string(devices->getSerialNumber(i))==argv[1]){dev=devices->getDevice(i);break;}
+  }
   if(!dev)throw std::runtime_error("Configured global camera not found");
+  if(usb && std::string(dev->getDeviceInfo()->getName()).find("305")==std::string::npos)
+    throw std::runtime_error("Configured USB camera is not Gemini 305");
+  const bool globalSupported=usb && dev->isGlobalTimestampSupported();
+  if(usb && !globalSupported)throw std::runtime_error("Gemini 305 global capture timestamps unavailable");
+  if(globalSupported)dev->enableGlobalTimestamp(true);
   auto profile=dev->getSensor(OB_SENSOR_COLOR)->getStreamProfileList()->getVideoStreamProfile(1280,800,OB_FORMAT_MJPG,10);
-  auto depthProfile=dev->getSensor(OB_SENSOR_DEPTH)->getStreamProfileList()->getVideoStreamProfile(1280,800,OB_FORMAT_Y16,10);
+  auto depthProfile=dev->getSensor(OB_SENSOR_DEPTH)->getStreamProfileList()->getVideoStreamProfile(usb?OB_WIDTH_ANY:1280,usb?OB_HEIGHT_ANY:800,OB_FORMAT_Y16,10);
   ob::Pipeline pipe(dev);auto cfg=std::make_shared<ob::Config>();
   cfg->enableStream(profile);cfg->enableStream(depthProfile);
   cfg->setFrameAggregateOutputMode(OB_FRAME_AGGREGATE_OUTPUT_ALL_TYPE_FRAME_REQUIRE);
@@ -31,10 +47,13 @@ int main(int argc,char** argv){try{
   std::shared_ptr<ob::ColorFrame> frame;
   std::shared_ptr<ob::DepthFrame> depth;
   bool first=true;
+  double dequeueMono=0,dequeueWall=0;
   do {
   frame.reset();depth.reset();
   for(int i=0;i<(streaming&&!first?3:15)&&running;++i){
     auto frames=pipe.waitForFrameset(1000);
+    dequeueMono=std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    dequeueWall=std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
     if(!frames || !frames->getColorFrame() || !frames->getDepthFrame())continue;
     auto aligned=align.process(frames)->as<ob::FrameSet>();
     frame=aligned->getColorFrame();depth=aligned->getDepthFrame();
@@ -71,7 +90,12 @@ int main(int argc,char** argv){try{
     <<"],\"model\":\""<<model<<"\",\"depth_available\":true,\"alignment\":\"depth_to_color\",\"depth_scale_m\":"<<scale
     <<",\"depth_frame_id\":"<<depth->getIndex()<<",\"color_timestamp_ms\":"<<frame->getTimeStampUs()/1000.
     <<",\"depth_timestamp_ms\":"<<depth->getTimeStampUs()/1000.<<",\"rgb_depth_skew_ms\":"<<skew
-    <<",\"timestamp_domain\":\"device\",\"depth_dtype\":\"uint16_native\",\"sdk_version\":\"2.10.6\"}\n";
+    <<",\"timestamp_domain\":\"device\",\"depth_dtype\":\"uint16_native\",\"sdk_version\":\"2.10.6\""
+    <<",\"global_timestamp_supported\":"<<(globalSupported?"true":"false")<<",\"sdk_host_clock\":\"realtime\""
+    <<",\"host_dequeue_monotonic_s\":"<<dequeueMono<<",\"host_dequeue_realtime_s\":"<<dequeueWall
+    <<",\"global_capture_realtime_us\":"<<(globalSupported?frame->getGlobalTimeStampUs():0)
+    <<",\"depth_global_capture_realtime_us\":"<<(globalSupported?depth->getGlobalTimeStampUs():0)
+    <<",\"sdk_receive_realtime_us\":"<<frame->getSystemTimeStampUs()<<"}\n";
   if(streaming){
     auto text=meta.str();
     // Fixed ASCII length header followed by JSON, JPEG, native uint16 depth.

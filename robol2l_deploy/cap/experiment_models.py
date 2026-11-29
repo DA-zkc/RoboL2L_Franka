@@ -3,6 +3,7 @@ import copy
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 from uuid import uuid4
@@ -47,6 +48,7 @@ class ModelProfiles:
 
     def public(self):
         value = self.read()
+        value['api_test_supported'] = True
         for profile in value['profiles'].values():
             profile['key_saved'] = bool(profile.pop('api_key', ''))
             profile['environment_key_loaded'] = bool(os.environ.get(profile.get('api_key_env', '')))
@@ -153,13 +155,52 @@ class ModelProfiles:
             settings['reasoning'] = cfg['reasoning']
             # Declare the experiment record fields, or the output schema drops them.
             return CodexModel(**settings, extra_fields=DECISION_FIELDS)
-        return ExperimentAPIModel(cfg)
+        return self._api_model(cfg)
+
+    def _api_model(self, cfg):
+        return ExperimentAPIModel(cfg, openai_proxy_port_file=self.path.with_name('openai-proxy-port'))
+
+    def test_api(self, body):
+        """Probe a saved profile without changing settings or using robot data."""
+        if not isinstance(body, dict) or set(body) != {'profile_id'}:
+            raise ValueError('invalid_model_test')
+        cfg = self.read()
+        key = body['profile_id']
+        if not isinstance(key, str) or key not in cfg['profiles']:
+            raise ValueError('model_profile_not_found')
+        cfg.update(profile_id=key, provider=cfg['profiles'][key]['provider'])
+        start = time.monotonic()
+        code = 'ok'
+        try:
+            model = self._api_model(cfg)
+            model.timeout_s = (5, 20)
+            value = model.decide([{'role': 'user', 'content': [
+                {'type': 'text', 'text': 'API connectivity test. Reply only with JSON: {"ok":true}'}
+            ]}], diagnostic=True)
+            if value.get('ok') is not True:
+                code = 'unexpected_model_response'
+        except (RuntimeError, ValueError) as error:
+            # Only expose our known codes. Never return provider bodies, URLs,
+            # request headers or raw transport exceptions (which may contain keys).
+            candidate = str(error)
+            known = {'model_configuration_error_key_missing', 'model_configuration_error_key_format',
+                     'model_configuration_error_model_missing', 'model_configuration_error_request_header',
+                     'model_configuration_error_http_401', 'model_configuration_error_http_403',
+                     'model_request_timeout', 'model_transport_failed', 'model_proxy_failed',
+                     'model_tls_failed', 'model_connection_failed', 'invalid_model_json'}
+            code = candidate if candidate in known else 'model_test_failed'
+            prefix = 'model_request_failed_http_'
+            if candidate.startswith(prefix) and candidate[len(prefix):].isdigit():
+                code = candidate
+        return dict(ok=code == 'ok', code=code, elapsed_ms=round((time.monotonic()-start)*1000),
+                    profile_id=key, profile_name=cfg['profiles'][key]['name'],
+                    model=cfg['profiles'][key]['model'])
 
 
 class ExperimentAPIModel:
     label = 'experiment_api'
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, *, openai_proxy_port_file=None):
         key = cfg.get('profile_id', cfg['provider'])
         self.profile = copy.deepcopy(cfg['profiles'][key])
         self.provider = self.profile.get('provider', cfg['provider'])
@@ -168,11 +209,25 @@ class ExperimentAPIModel:
         if not self.profile['model']: raise ModelConfigurationError('model_configuration_error_model_missing')
         self.reasoning = self.profile.get('reasoning', cfg['reasoning'])
         self.timeout_s = request_timeout()
+        endpoint = urlparse(self.profile['base_url'])
         self.settings = dict(provider=self.provider, model=self.profile['model'],
                              profile_id=key, profile_name=self.profile.get('name', key),
-                             endpoint_host=urlparse(self.profile['base_url']).hostname)
+                             endpoint_host=endpoint.hostname)
+        self.proxies = None
+        if (self.provider == 'openai' and endpoint.scheme == 'https'
+                and endpoint.netloc.lower() in ('api.openai.com', 'api.openai.com:443')
+                and openai_proxy_port_file is not None):
+            try:
+                port = openai_proxy_port_file.read_text(encoding='ascii').strip()
+            except FileNotFoundError:
+                return
+            except (OSError, UnicodeError):
+                raise ModelConfigurationError('model_proxy_failed') from None
+            if not (1 <= len(port) <= 5 and port.isdecimal() and 1 <= int(port) <= 65535):
+                raise ModelConfigurationError('model_proxy_failed')
+            self.proxies = {'https': f'http://127.0.0.1:{int(port)}'}
 
-    def decide(self, messages):
+    def decide(self, messages, *, diagnostic=False):
         import requests
         base = self.profile['base_url'].rstrip('/')
         headers = {'Content-Type': 'application/json'}
@@ -198,11 +253,18 @@ class ExperimentAPIModel:
                         system='\n'.join(m['content'] for m in messages if m['role'] == 'system'), messages=converted)
             endpoint = base + '/messages'
         try:
-            response = requests.post(endpoint, headers=headers, json=body, timeout=self.timeout_s, allow_redirects=False)
+            response = requests.post(endpoint, headers=headers, json=body, timeout=self.timeout_s,
+                                     proxies=self.proxies, allow_redirects=False)
         except (UnicodeEncodeError, requests.exceptions.InvalidHeader):
             raise ModelConfigurationError('model_configuration_error_request_header') from None
         except requests.Timeout:
             raise RuntimeError('model_request_timeout') from None
+        except requests.exceptions.ProxyError:
+            raise RuntimeError('model_proxy_failed' if diagnostic else 'model_transport_failed') from None
+        except requests.exceptions.SSLError:
+            raise RuntimeError('model_tls_failed' if diagnostic else 'model_transport_failed') from None
+        except requests.ConnectionError:
+            raise RuntimeError('model_connection_failed' if diagnostic else 'model_transport_failed') from None
         except requests.RequestException:
             raise RuntimeError('model_transport_failed') from None
         if response.status_code in (401, 403):

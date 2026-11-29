@@ -108,6 +108,12 @@ class FrankyDriver:
                 control_profile=self.control_profile, control_trace=self.save_trace(token, motion))
         except Exception as error:
             failure = self._unknown('franky_terminal_receipt_unavailable', error)
+            # A fault receipt needs measured contact/load/state context, not only
+            # the exception string. This is read-only; never recover or move here.
+            try:
+                failure.diagnostics['terminal_robot_state'] = self.read()
+            except Exception as state_error:
+                failure.diagnostics['terminal_state_error_type'] = type(state_error).__name__
             try:
                 failure.diagnostics['control_trace'] = self.save_trace(token, motion)
             except Exception as trace_error:

@@ -55,7 +55,7 @@ a.connect-large:hover{text-decoration:none}[hidden]{display:none!important}@medi
 .exp-flow-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px 14px;box-shadow:var(--shadow);margin:0;min-width:0;display:flex;flex-direction:column}
 .exp-flow-wrap figcaption{font-size:13px;font-weight:650;color:var(--ink);margin-bottom:10px}
 .exp-flow-wrap figcaption small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
-.exp-flow{flex:1;min-height:0;max-height:min(940px,78vh);overflow:auto;scrollbar-gutter:stable}
+.exp-flow{flex:1;min-height:0;overflow:hidden}
 .exp-flow svg{display:block;width:100%;height:auto}
 .exp-shape{fill:#fff;stroke:#cfd8de;stroke-width:1.5}
 .exp-node .exp-label{font-size:11px;fill:#53657a;font-weight:500}
@@ -247,3 +247,143 @@ a.connect-large:hover{text-decoration:none}[hidden]{display:none!important}@medi
 
 @media(max-width:1100px){.exp-hero{grid-template-columns:1fr}.exp-flow{max-height:none}.exp-flow-wrap{position:static}}
 @media(max-width:620px){.exp-budget{flex-wrap:wrap}.exp-slot{flex:0 0 calc(25% - 4px)}.exp-profile{flex-wrap:wrap}.exp-record-row>summary{flex-direction:column;gap:4px}}
+
+.desk-password-row{display:flex;align-items:center;gap:8px}.desk-password-row input{flex:1;min-width:0}.desk-password-row button{flex-shrink:0}@media(max-width:480px){.desk-password-row{flex-wrap:wrap}.desk-password-row input{flex-basis:100%}}
+
+/* Device recovery uses the same typography, controls and card tokens as the console. */
+#exp-desk-card .desk-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+#exp-desk-card .desk-heading h3{margin:0}
+#exp-desk-card .badge{white-space:normal}
+#exp-desk-card h4{font-size:14px;line-height:1.6;margin:0;font-weight:600}
+#exp-desk-card .desk-en{display:block;font-size:12px;line-height:1.6;color:var(--muted);margin:2px 0 0;font-weight:400}
+#exp-desk-card .desk-notice{padding:12px 14px;border-radius:8px;background:#f5f8fa;border:1px solid var(--line);border-left:3px solid var(--brand);margin-bottom:14px}
+#exp-desk-card .desk-notice strong{display:block;font-size:14px;line-height:1.6;color:var(--ink)}
+#exp-desk-card .desk-notice p{font-size:13px;margin:6px 0 0;color:var(--ink)}
+#exp-desk-card #exp-desk-guidance{white-space:pre-line;overflow-wrap:anywhere}
+#exp-desk-card .desk-notice[data-tone=busy]{background:var(--exp-human-bg);border-left-color:var(--exp-human)}
+#exp-desk-card .desk-notice[data-tone=busy] strong{color:var(--exp-human)}
+#exp-desk-card .desk-notice[data-tone=error]{background:#fff7f6;border-left-color:#b95449}
+#exp-desk-card .desk-notice[data-tone=error] strong{color:#9d4038}
+#exp-desk-card .desk-notice[data-tone=ready]{background:var(--soft)}
+#exp-desk-card .desk-toolbar,#exp-desk-card .desk-buttons{display:flex;flex-wrap:wrap;gap:8px}
+#exp-desk-card button{white-space:normal;overflow-wrap:anywhere}
+#exp-desk-card button .desk-en{display:inline;font:inherit;color:inherit;margin:0}
+#exp-desk-card button .desk-en::before{content:' / '}
+:is(#exp-desk-card,.exp-monitor-device) .desk-stamp{font-size:12px;margin:12px 0 8px}
+:is(#exp-desk-card,.exp-monitor-device) .desk-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+:is(#exp-desk-card,.exp-monitor-device) .desk-metric{background:#f7f9fa;padding:10px 12px;min-width:0}
+:is(#exp-desk-card,.exp-monitor-device) .desk-metric span{display:block;font-size:12px;color:var(--muted)}
+:is(#exp-desk-card,.exp-monitor-device) .desk-metric strong{display:block;font-size:14px;color:var(--ink);margin-top:3px;overflow-wrap:anywhere}
+#exp-desk-card .desk-recovery{border:1px solid var(--exp-human-line);background:var(--exp-human-bg);border-radius:8px;padding:12px 14px;margin-top:12px}
+#exp-desk-card .desk-recovery strong{font-size:13px;color:var(--exp-human)}
+#exp-desk-card .desk-recovery p{white-space:pre-line;margin-bottom:0;color:var(--ink)}
+#exp-desk-card .desk-action-groups{display:grid;gap:16px;margin-top:18px}
+#exp-desk-card .desk-action-group{border-top:1px solid var(--line);padding-top:14px}
+#exp-desk-card .desk-group-heading{display:flex;gap:8px;align-items:center}
+#exp-desk-card .desk-step{display:grid;place-items:center;width:26px;height:26px;flex-shrink:0;border-radius:6px;font-weight:600;font-size:12px;background:var(--soft);color:var(--brand)}
+#exp-desk-card .desk-group-note{margin:8px 0 12px}
+#exp-desk-card .desk-action-hint{margin:8px 0 12px}
+#exp-desk-card .desk-safety{background:var(--exp-human-bg);border-left:3px solid var(--exp-human-line);padding:10px 12px;margin:12px 0 0;border-radius:4px}
+#exp-desk-card .desk-safety strong{color:var(--exp-human);font-size:13px}
+#exp-desk-card .desk-callout{background:#f5f8fa;border-radius:8px;padding:10px 12px;margin-top:12px}
+#exp-desk-card .desk-callout strong{color:var(--ink)}
+#exp-desk-card .desk-result:not(:empty){border:1px solid var(--line);border-radius:8px;background:#f5f8fa;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#exp-desk-card .desk-result:not(:empty)::before{content:'操作结果 / Result';display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+#exp-desk-card .desk-result{white-space:pre-line}
+#exp-desk-card .desk-secondary{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+#exp-desk-card .desk-secondary summary{font-size:12px;color:var(--muted)}
+#exp-desk-card [hidden]{display:none!important}
+#exp-reset-card .exp-reset-authorization{color:var(--ink);border-left:3px solid var(--exp-human-line);padding:8px 12px;background:var(--exp-human-bg);border-radius:4px}
+@media(max-width:560px){#exp-desk-card .desk-toolbar,#exp-desk-card .desk-buttons{flex-direction:column}#exp-desk-card .desk-toolbar button,#exp-desk-card .desk-buttons button{width:100%}}
+
+/* Persistent overview spans the whole experiment, including records/settings. */
+.exp-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.8fr);gap:20px;align-items:start}
+.exp-workspace{grid-column:1;grid-row:1;min-width:0}
+.exp-workspace .exp-hero{display:block;margin-bottom:20px}
+.exp-workspace .two-column{grid-template-columns:1fr}
+.exp-monitor{grid-column:2;grid-row:1;position:sticky;top:14px;height:calc(100dvh - 28px);min-height:0;display:flex;flex-direction:column;gap:12px;overflow:auto;overscroll-behavior:contain}
+.exp-monitor .exp-now,.exp-monitor .exp-monitor-device{flex-shrink:0;padding:14px;margin:0}
+.exp-monitor-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.exp-monitor-heading h3{margin:0;font-size:14px}
+.exp-monitor-heading a{font-size:12px}
+.exp-monitor .exp-actor{margin-bottom:4px}
+.exp-monitor .exp-now>strong{font-size:14px}
+.exp-monitor .exp-now-detail{max-height:58px;overflow:auto;margin-top:6px}
+.exp-monitor .exp-budget{padding-top:10px;margin:0;flex-wrap:nowrap}
+.exp-monitor .exp-slot{flex:1;height:28px}
+.exp-monitor .exp-budget-note{margin:6px 0 0}
+.exp-monitor-device #exp-monitor-status{margin:0 0 8px;font-size:12px;color:var(--ink);max-height:42px;overflow:auto}
+.exp-monitor-device[data-tone=error]{border-left:3px solid #b95449}
+.exp-monitor-device[data-tone=busy]{border-left:3px solid var(--exp-human)}
+.exp-monitor-device .desk-metric{padding:6px 8px}
+.exp-monitor-device .desk-metric strong{font-size:13px;margin-top:1px}
+.exp-monitor-device .desk-stamp{margin:6px 0 0;font-size:11px}
+.exp-monitor-device [hidden]{display:none!important}
+.exp-monitor .exp-flow-wrap{position:static;flex:1;min-height:180px;padding:12px 14px;overflow:hidden}
+.exp-monitor .exp-flow-wrap figcaption{margin-bottom:6px;font-size:12px}
+.exp-monitor .exp-flow-trail{max-height:30px;overflow:auto;flex-shrink:0}
+.exp-monitor .exp-flow{max-height:none;min-height:0;position:relative;overflow:hidden}
+.exp-monitor .exp-flow svg{position:absolute;inset:0;width:100%;height:100%}
+.exp-monitor .exp-legend{margin:6px 0 0;flex-shrink:0}
+#exp-desk-card,#exp-reset-card,#exp-versions{scroll-margin-top:20px}
+@media(max-width:900px){
+ .exp-layout{display:flex;flex-direction:column;gap:16px}
+ .exp-workspace{width:100%}
+ .exp-monitor{width:100%;height:44dvh;top:0;z-index:4;background:#f4f7f9;border-bottom:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+ .exp-monitor .exp-flow-wrap{grid-column:1/-1;min-height:180px;height:220px}
+ .exp-monitor .exp-now,.exp-monitor .exp-monitor-device{padding:10px;min-width:0}
+ .exp-monitor .desk-metrics{grid-template-columns:1fr}
+ .exp-monitor .exp-now-detail{max-height:48px}
+ #exp-desk-card,#exp-reset-card,#exp-versions{scroll-margin-top:calc(44dvh + 20px)}
+}
+
+#exp-monitor-device .desk-metric{padding:6px 8px}
+#exp-monitor-device .desk-metric span{font-size:11px}
+#exp-monitor-device .desk-metric strong{font-size:13px;margin-top:1px}
+#exp-monitor-device .desk-stamp{margin:6px 0 0;font-size:11px}
+.exp-current-detail .exp-now-detail{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.exp-monitor .badge{white-space:normal}
+.exp-monitor .exp-actor{display:none}
+.exp-monitor .exp-flow-trail{display:none}
+@media(max-width:560px){
+ .exp-monitor{grid-template-columns:minmax(0,1fr);height:42dvh;align-content:start}
+ .exp-monitor .exp-flow-wrap{grid-column:1}
+ #exp-monitor-device .desk-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #exp-desk-card,#exp-reset-card,#exp-versions{scroll-margin-top:calc(42dvh + 20px)}
+}
+
+/* Keep the original two-column layout; compact only the upper readouts. */
+.exp-monitor .exp-now,.exp-monitor .exp-monitor-device{padding:10px 12px;font-size:12px;line-height:1.4}
+.exp-monitor-heading{margin-bottom:6px}
+.exp-monitor-heading h3{font-size:13px}
+.exp-monitor-heading a{font-size:11px}
+.exp-monitor .exp-now>strong{font-size:13px}
+.exp-monitor .exp-budget{padding-top:6px}
+.exp-monitor .exp-slot{height:24px}
+.exp-monitor .exp-budget-note{font-size:11px;margin-top:4px}
+.exp-monitor-device #exp-monitor-status{font-size:11px;margin-bottom:6px}
+#exp-monitor-device .desk-metric{padding:4px 7px}
+#exp-monitor-device .desk-metric span{font-size:10px}
+#exp-monitor-device .desk-metric strong{font-size:12px}
+#exp-monitor-device .desk-stamp{font-size:10px;margin-top:4px}
+@media(max-width:900px){
+ .exp-monitor .exp-flow-wrap{flex:none;height:auto;min-height:0;overflow:visible}
+ .exp-monitor .exp-flow{flex:none;aspect-ratio:620 / 980;overflow:hidden}
+}
+
+/* A steady green outline locates the current stage without moving the page. */
+.exp-workspace .card.exp-stage-active{border-color:#258258;box-shadow:0 0 0 2px #258258,0 3px 16px #17344606}
+
+/* Desk handover uses the same type and colours as the recovery panel. */
+.desk-grant-dialog{width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:26px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;box-shadow:0 18px 64px #172b3b30}
+.desk-grant-dialog::backdrop{background:#172b3b66}
+.desk-grant-dialog h2{font-size:18px;margin:0 0 18px}
+.desk-grant-dialog h2 small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.desk-grant-dialog ol{padding-left:24px;margin:0 0 18px}
+.desk-grant-dialog li{padding-left:4px;margin-bottom:14px}
+.desk-grant-dialog .desk-en{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.desk-grant-dialog p{font-size:14px;color:var(--ink)}
+.desk-grant-dialog .desk-grant-status{padding:14px;margin:0;background:#fff4df;border:1px solid #e3c893;border-radius:8px;color:#68460f;white-space:pre-line;overflow-wrap:anywhere}
+.desk-grant-dialog[data-phase=error] .desk-grant-status{background:#fff7f6;border-color:#e3b5ad;color:#9d4038}
+.desk-grant-dialog .actions{justify-content:flex-end}
+.desk-grant-dialog [hidden]{display:none!important}

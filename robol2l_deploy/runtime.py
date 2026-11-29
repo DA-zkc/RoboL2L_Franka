@@ -56,6 +56,7 @@ class StationRuntime:
         self.allow_motion = allow_motion
         self.physical_session = None
         self.paused = False; self.faulted = False; self.closed = False
+        self.motion_dispatch_count = 0
         self.connection = dict(status='not_connected', robot_state=None, cameras={})
         self.last_execution = None
         self.home_path = self.directory / "home.json"
@@ -174,17 +175,35 @@ class StationRuntime:
                     execution_requirements='motion enabled, not paused, no unresolved device failure',
                     trajectory_gripper_timing='blocking hand commands at change waypoints; adds dwell to arm timing')
 
+    @contextmanager
+    def monitor_attempt_motion(self):
+        from .motion_evidence import MotionEvidence
+        previous = getattr(self._local, 'motion_evidence', None)
+        evidence = MotionEvidence(self.motion_dispatch_count)
+        self._local.motion_evidence = evidence
+        try:
+            yield evidence
+        finally:
+            self._local.motion_evidence = previous
+
+    def _observe_motion(self, state):
+        evidence = getattr(self._local, 'motion_evidence', None)
+        if evidence is not None:
+            evidence.observe(state)
+
     def get_robot_state(self):
         with self.lease():
             try:
                 state = self.adapter.get_robot_state()
             except Exception as error:
+                self._observe_motion(None)  # Missing telemetry invalidates no-reset evidence.
                 self.connection.update(status='error', error=str(error),
                     error_details=public(error) if isinstance(error,ApiError) else None)
                 raise
             self.connection.update(status='state_read', error=None,
                 robot_state=public(state), checked_at_s=time.time())
             self._capture_home(state)
+            self._observe_motion(state)
             return state
 
     def get_observation(self, camera_names=None):
@@ -193,8 +212,14 @@ class StationRuntime:
             try:
                 obs = self.adapter.get_observation(camera_names)
             except Exception as error:
+                self._observe_motion(None)
                 self.connection.update(status='error', error=str(error))
+                from .cameras import CameraUnavailable
+                if isinstance(error,CameraUnavailable):
+                    self.connection['camera_failure']=error.details()
+                    self.event('camera_observation_failed',**error.details())
                 raise
+            self._observe_motion(obs.robot_state)
             self._capture_home(obs.robot_state)
             key = uuid4().hex
             folder = self.directory / ('observation-'+key); folder.mkdir()
@@ -213,7 +238,7 @@ class StationRuntime:
             (folder/'metadata.json').write_text(json.dumps(metadata))
             self.observations[key] = (time.monotonic(), obs, self.adapter.binding())
             self.event('observation', observation_id=key, artifact=folder.name)
-            self.connection.update(status='observation_read', error=None,
+            self.connection.update(status='observation_read', error=None,camera_failure=None,
                 robot_state=public(obs.robot_state), checked_at_s=time.time(), observation_id=key,
                 cameras={name:dict(rgb_shape=list(cam.rgb.shape), depth_shape=list(cam.depth_m.shape),
                     valid_depth_fraction=float(np.mean(cam.depth_m>0))) for name,cam in obs.cameras.items()})
@@ -276,6 +301,7 @@ class StationRuntime:
         if self.physical_session:
             if not self.physical_session.permits(self.physical_session.task_name):return failure(ErrorCode.SAFETY_INTERLOCK,'physical_session_expired')
             self.physical_session.dispatches+=1
+        self.motion_dispatch_count += 1
         job = getattr(self._local, 'job', None)
         self.event('dispatch', operation=operation, job_id=job, dispatch='sent')
         if job:
@@ -432,21 +458,54 @@ class StationRuntime:
     def pause(self, paused=True):
         self.paused = bool(paused); self.event('operator_pause', paused=self.paused)
 
-    def unlock(self):
-        """Operator-pressed controller unlock: the library's own error recovery.
-
-        Pressed in the console by the human standing at the station, in place of
-        the same recovery in Franka Desk; nothing in the dispatch path reaches it.
-        It clears the controller's error state and moves nothing, so it works
-        while this runtime still holds a latched fault. Dropping that latch stays
-        with the console's human gates, which read the device back as idle first.
-        """
+    def unlock(self, confirmed=False):
+        """Explicit human confirmation opens Desk joint brakes, never clears faults."""
+        if confirmed is not True:
+            raise ValueError('joint_unlock_safety_confirmation_required')
         with self.lease():
-            if not hasattr(self.adapter, 'recover'):
-                raise ApiError(ErrorCode.UNSUPPORTED, 'recovery_not_supported_by_adapter')
-            receipt = self.adapter.recover()
-            self.event('human_unlock', receipt=receipt, synthetic=self.adapter.synthetic)
+            if not hasattr(self.adapter, 'unlock_joints'):
+                raise ApiError(ErrorCode.UNSUPPORTED, 'joint_unlock_not_supported')
+            self.event('human_joint_unlock_requested', confirmed=True, synthetic=self.adapter.synthetic)
+            receipt = self.adapter.unlock_joints()
+            self.event('human_joint_unlock_result', receipt=receipt, synthetic=self.adapter.synthetic)
             return receipt
+
+    def release_desk_control(self):
+        with self.lease():
+            if not hasattr(self.adapter, 'release_desk_control'):
+                raise ApiError(ErrorCode.UNSUPPORTED, 'joint_unlock_not_supported')
+            receipt = self.adapter.release_desk_control()
+            self.event('human_desk_control_release', receipt=receipt, synthetic=self.adapter.synthetic)
+            return receipt
+
+    def desk_operation(self, action, confirmed=False, recovery_view_id=None):
+        allowed = {'status', 'acquire', 'programming', 'execution', 'enable_fci', 'confirm_recovery', 'controller_recover'}
+        if action not in allowed: raise ValueError('invalid_desk_action')
+        if action != 'status' and confirmed is not True:
+            raise ValueError('desk_action_confirmation_required')
+        with self.lease():
+            if self.allow_motion: raise ValueError('desk_operation_requires_revoked_motion')
+            if not hasattr(self.adapter, 'desk_operation'): raise ValueError('desk_operation_not_supported')
+            if action != 'status':
+                self.event('human_desk_action_requested', action=action, confirmed=True, synthetic=self.adapter.synthetic)
+            receipt = self.adapter.desk_operation(action, recovery_view_id)
+            if action != 'status':
+                self.event('human_desk_action_result', action=action, receipt=receipt, synthetic=self.adapter.synthetic)
+            return receipt
+
+    def handle_execution_fault(self):
+        """Host-only stopped-attempt handling. Never clear the fault latch."""
+        with self.lease():
+            if self.allow_motion or not self.faulted:
+                raise ValueError('fault_handling_requires_revoked_motion_and_latched_fault')
+            self.event('execution_fault_handling_started', synthetic=self.adapter.synthetic)
+            try:
+                handler = getattr(self.adapter, 'handle_execution_fault', None)
+                result = handler() if handler else dict(kind='unknown', error='fault_status_unavailable')
+            except Exception as error:
+                result = dict(kind='unknown', error='fault_status_unavailable', error_type=type(error).__name__)
+            self.event('execution_fault_handling_result', result=result, synthetic=self.adapter.synthetic)
+            return result
 
     def acknowledge_fault(self, reason):
         """Clear the latched execution fault on an explicit human acknowledgement.

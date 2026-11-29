@@ -121,9 +121,19 @@ function cameraPanels(names) {
     const option=new Option(name,name);$('perception-camera').add(option);
     const card=document.createElement('article');card.className='camera-card';
     const heading=document.createElement('div');heading.className='camera-heading';
-    const title=document.createElement('h3');title.textContent=name+' · RGB-D';
+    const info=state?.capabilities?.camera_configuration?.[name];
+    const title=document.createElement('h3');title.textContent=name+' · '+(info?.model ? info.model+' · ' : '')+'RGB-D';
     const live=document.createElement('button');live.className='quiet';live.textContent='实时 / Live';
     heading.append(title,live);card.append(heading);
+    if(info){
+      const details=document.createElement('p');details.className='muted';
+      details.textContent='S/N '+info.serial+' · '+info.resolution.join('×');
+      if(info.calibration_status==='accepted_under_relaxed_thresholds'){
+        const t=info.accepted_thresholds;
+        details.textContent+=' · 标定已按放宽标准接纳 / Calibration accepted with relaxed limits: '+t.prediction_rms_px+' px / '+t.board_origin_difference_mm+' mm / '+t.board_rotation_difference_deg+'°';
+      }
+      card.append(details);
+    }
     const grid=document.createElement('div');grid.className='camera-images';
     for (const depth of [0,1]) {
       const figure=document.createElement('figure'),img=document.createElement('img'),caption=document.createElement('figcaption');

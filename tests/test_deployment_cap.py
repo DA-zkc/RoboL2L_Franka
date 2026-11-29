@@ -21,6 +21,37 @@ class CapTests(unittest.TestCase):
     def tearDown(self):self.runtime.close();self.temp.cleanup()
     def execute(self,source,**kwargs):
         self.index+=1;return self.executor.execute(source,self.root/f'program-{self.index}',**kwargs)
+    def test_documented_result_access_in_isolated_program(self):
+        # Execute the expressions actually advertised to the model, including
+        # missing diagnostics. MockAdapter never contacts physical hardware.
+        examples=self.executor.api.describe()['return_contract']['examples']
+        fields=('plan_speed','plan_duration','joint_positions','gripper_position',
+                'grasp_confirmed','grasp_width_m')
+        values=', '.join(f'{name!r}: {examples[name]}' for name in fields)
+        result=self.execute('state=get_robot_state()\n'
+            'plan=plan_motion(state.end_effector_poses["primary"])\n'
+            'execution=set_gripper(0.25)\n'
+            f'result={{{values}}}')
+        self.assertTrue(result['ok'],result)
+        self.assertEqual(result['result']['joint_positions'],[0.]*7)
+        self.assertEqual(result['result']['gripper_position'],1.)
+        self.assertEqual(self.adapter.gripper,.25)
+        for key in ('plan_speed','plan_duration','grasp_confirmed','grasp_width_m'):
+            self.assertIsNone(result['result'][key])
+
+    def test_documented_segmentation_access_uses_item_and_handles_failure(self):
+        import numpy as np
+        from robol2l_deploy.contracts import Segmentation,SegmentationSet
+        from robol2l_deploy.errors import ApiError,ErrorCode
+        expression=self.executor.api.describe()['return_contract']['examples']['segmentation_mask']
+        item=Segmentation(np.ones((2,3),dtype=bool),'object',.9,'global','global')
+        for segments in (SegmentationSet(True,[item]),
+                         SegmentationSet(False,error=ApiError(ErrorCode.NOT_FOUND,'no mask'))):
+            value=eval(expression,{'__builtins__':{}},{'segments':segments})
+            if segments.ok:np.testing.assert_array_equal(value,item.mask)
+            else:self.assertIsNone(value)
+            self.assertFalse(hasattr(segments,'mask'))
+
     def test_robol2l_format_functions_math_types_print(self):
         result=self.execute('''import math
 def distance(v):

@@ -1,0 +1,383 @@
+{
+  "success": true,
+  "status": "validated",
+  "sample_count": 12,
+  "T_EE_camera": [
+    [
+      -0.033106187376883534,
+      0.76865887003388,
+      0.6388016295185897,
+      -0.0780761125163924
+    ],
+    [
+      -0.9993787896110112,
+      -0.017731918831375704,
+      -0.030456755083028864,
+      0.012252850864534927
+    ],
+    [
+      -0.01208367630304541,
+      -0.6394131063505004,
+      0.7687684073856098,
+      -0.03763395982654877
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "T_base_board": [
+    [
+      0.6385642563572186,
+      0.7695662981524897,
+      -0.001844790184729043,
+      0.3473796339106987
+    ],
+    [
+      0.7695484025865827,
+      -0.63856306614535,
+      -0.0056979497617886295,
+      -0.11470837813210366
+    ],
+    [
+      -0.00556296498199396,
+      0.002218851712631705,
+      -0.9999820648980092,
+      0.0046029875999930095
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "joint_rms_px": 1.1726144850669646,
+  "per_view": [
+    {
+      "index": 1,
+      "corners": 104,
+      "rms_px": 1.4520328438661882,
+      "board_origin_error_mm": 1.1426822253690108,
+      "board_rotation_error_deg": 0.23773395082073195
+    },
+    {
+      "index": 2,
+      "corners": 104,
+      "rms_px": 1.0594055890331118,
+      "board_origin_error_mm": 1.0052991843129329,
+      "board_rotation_error_deg": 0.18842358710564824
+    },
+    {
+      "index": 3,
+      "corners": 104,
+      "rms_px": 0.9064182393839748,
+      "board_origin_error_mm": 0.36493514515593656,
+      "board_rotation_error_deg": 0.21376503422598428
+    },
+    {
+      "index": 4,
+      "corners": 104,
+      "rms_px": 0.4124486472806429,
+      "board_origin_error_mm": 0.5987168562046223,
+      "board_rotation_error_deg": 0.29324546879793645
+    },
+    {
+      "index": 5,
+      "corners": 103,
+      "rms_px": 0.8493365176317067,
+      "board_origin_error_mm": 0.39502070191948246,
+      "board_rotation_error_deg": 0.3420446628152347
+    },
+    {
+      "index": 6,
+      "corners": 98,
+      "rms_px": 1.9243867487612913,
+      "board_origin_error_mm": 0.8410890744522863,
+      "board_rotation_error_deg": 0.29466106576904055
+    },
+    {
+      "index": 7,
+      "corners": 101,
+      "rms_px": 0.739701946051247,
+      "board_origin_error_mm": 0.3759980736279818,
+      "board_rotation_error_deg": 0.14840679114410596
+    },
+    {
+      "index": 8,
+      "corners": 70,
+      "rms_px": 2.322716143922035,
+      "board_origin_error_mm": 0.8003822439360626,
+      "board_rotation_error_deg": 0.21847699125028874
+    },
+    {
+      "index": 9,
+      "corners": 101,
+      "rms_px": 0.5150570015116113,
+      "board_origin_error_mm": 0.3662250567214987,
+      "board_rotation_error_deg": 0.1812862060768566
+    },
+    {
+      "index": 10,
+      "corners": 83,
+      "rms_px": 0.5861804145859877,
+      "board_origin_error_mm": 0.20287229257323475,
+      "board_rotation_error_deg": 0.24908464885325513
+    },
+    {
+      "index": 11,
+      "corners": 91,
+      "rms_px": 0.2743658174871852,
+      "board_origin_error_mm": 0.35267545923986915,
+      "board_rotation_error_deg": 0.1515380543912699
+    },
+    {
+      "index": 12,
+      "corners": 102,
+      "rms_px": 1.5031697639674138,
+      "board_origin_error_mm": 0.36507249173511536,
+      "board_rotation_error_deg": 0.5279941395364122
+    }
+  ],
+  "leave_one_out": [
+    {
+      "index": 1,
+      "corners": 104,
+      "rms_px": 2.799704351715414,
+      "board_origin_error_mm": 1.415645730384941,
+      "board_rotation_error_deg": 0.20909810061700668,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.8997031260953684,
+      "extrinsic_rotation_change_deg": 0.15761362365691778
+    },
+    {
+      "index": 2,
+      "corners": 104,
+      "rms_px": 1.5251577738249675,
+      "board_origin_error_mm": 0.9087594085613823,
+      "board_rotation_error_deg": 0.1870750095218137,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.354063680871799,
+      "extrinsic_rotation_change_deg": 0.04310127203725961
+    },
+    {
+      "index": 3,
+      "corners": 104,
+      "rms_px": 1.9557514658909052,
+      "board_origin_error_mm": 0.780709770906946,
+      "board_rotation_error_deg": 0.24177108510851164,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.6194327897312127,
+      "extrinsic_rotation_change_deg": 0.26626043933898674
+    },
+    {
+      "index": 4,
+      "corners": 104,
+      "rms_px": 0.5512131010439995,
+      "board_origin_error_mm": 0.653480978497566,
+      "board_rotation_error_deg": 0.335593355231237,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.09541885821077052,
+      "extrinsic_rotation_change_deg": 0.03113436486250624
+    },
+    {
+      "index": 5,
+      "corners": 103,
+      "rms_px": 1.224794431048137,
+      "board_origin_error_mm": 0.37740644469431556,
+      "board_rotation_error_deg": 0.3503005719021025,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.3204358859637858,
+      "extrinsic_rotation_change_deg": 0.10609994962821394
+    },
+    {
+      "index": 6,
+      "corners": 98,
+      "rms_px": 2.1291205860698277,
+      "board_origin_error_mm": 0.9351660585840839,
+      "board_rotation_error_deg": 0.31703215894472975,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.17908859309481895,
+      "extrinsic_rotation_change_deg": 0.040983117406219585
+    },
+    {
+      "index": 7,
+      "corners": 101,
+      "rms_px": 0.940606018520535,
+      "board_origin_error_mm": 0.41761296048927576,
+      "board_rotation_error_deg": 0.14302174676656756,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.25697933998824884,
+      "extrinsic_rotation_change_deg": 0.0590405945226547
+    },
+    {
+      "index": 8,
+      "corners": 70,
+      "rms_px": 3.0186540862963094,
+      "board_origin_error_mm": 1.0534020273233782,
+      "board_rotation_error_deg": 0.25251670416864647,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.22286662157274556,
+      "extrinsic_rotation_change_deg": 0.12170121994706513
+    },
+    {
+      "index": 9,
+      "corners": 101,
+      "rms_px": 0.7315243661383345,
+      "board_origin_error_mm": 0.48076756721594727,
+      "board_rotation_error_deg": 0.21735919766149137,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.16760811319304125,
+      "extrinsic_rotation_change_deg": 0.039678545393090216
+    },
+    {
+      "index": 10,
+      "corners": 83,
+      "rms_px": 0.8825821808988418,
+      "board_origin_error_mm": 0.2919267122677912,
+      "board_rotation_error_deg": 0.2765443198191466,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.14691212051354335,
+      "extrinsic_rotation_change_deg": 0.06083584568657861
+    },
+    {
+      "index": 11,
+      "corners": 91,
+      "rms_px": 0.4643713568990189,
+      "board_origin_error_mm": 0.4206178467401031,
+      "board_rotation_error_deg": 0.1838620173083735,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.22615058014439948,
+      "extrinsic_rotation_change_deg": 0.041550261829718875
+    },
+    {
+      "index": 12,
+      "corners": 102,
+      "rms_px": 2.431736682082783,
+      "board_origin_error_mm": 0.6743360557935225,
+      "board_rotation_error_deg": 0.609880467644369,
+      "fit_success": true,
+      "extrinsic_translation_change_mm": 0.3619921097133057,
+      "extrinsic_rotation_change_deg": 0.0357220333022442
+    }
+  ],
+  "rotation_singular_values_rad": [
+    2.9658221698148775,
+    1.222468270327098,
+    0.6582122064408673
+  ],
+  "projection_crosscheck_max_px": 2.6147972675971687e-12,
+  "equation": "T_base_EE @ T_EE_camera @ T_camera_board = T_base_board",
+  "method": "PARK initialization; fixed-intrinsics joint soft_l1 reprojection, scale 0.5 px",
+  "camera_serial": "CV2756100018",
+  "F_T_EE": [
+    [
+      0.7071067690849304,
+      0.7071067690849304,
+      0,
+      0
+    ],
+    [
+      -0.7071067690849304,
+      0.7071067690849304,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0.10339999943971634
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ]
+  ],
+  "board_config": {
+    "type": "charuco",
+    "squares_x": 14,
+    "squares_y": 9,
+    "square_length_m": 0.02,
+    "marker_length_m": 0.015,
+    "dictionary": "DICT_5X5_100",
+    "legacy_pattern": false,
+    "measurement_source": "Square 20 mm and model CC300-20-15 confirmed by user 2026-11-13; nominal marker 15 mm inferred from model suffix, supersedes prior 14.9 mm manual measurement",
+    "dictionary_note": "Observed IDs 0-62 match this dictionary; larger nested dictionaries may also match. Standard board ordering verified by image homography.",
+    "model": "CC300-20-15",
+    "marker_size_source": "Model-code inference; manufacturer dimensional drawing not available"
+  },
+  "intrinsics": {
+    "width": 1280,
+    "height": 800,
+    "fx": 613.778564453125,
+    "fy": 613.8186645507812,
+    "ppx": 637.1221923828125,
+    "ppy": 400.4034729003906,
+    "model": "brown_conrady",
+    "distortion_model_enum": 4,
+    "coeffs": [
+      -1.2537709474563599,
+      0.825927197933197,
+      6.70183144393377e-05,
+      -0.00015112137771211565,
+      -0.18017928302288055,
+      -1.2362768650054932,
+      0.8020040988922119,
+      -0.1708068996667862
+    ]
+  },
+  "parent_frame": "EE",
+  "camera_frame": "color_optical",
+  "units": "meters",
+  "uses_global_camera": false,
+  "camera_model": "Orbbec Gemini 305",
+  "session_id": "wrist-panel-20261129T114118.608613Z",
+  "saved_at_utc": "2026-11-29T11:46:34.744157+00:00",
+  "baseline_role": "authoritative_reference_for_this_camera_and_unchanged_mount",
+  "validation_basis": "three_heldout_poses_passed_default_2px_3mm_1deg",
+  "accepted_thresholds": {
+    "prediction_rms_px": 2,
+    "board_origin_difference_mm": 3,
+    "board_rotation_difference_deg": 1
+  },
+  "validation_samples": [
+    {
+      "index": 13,
+      "prediction_rms_px": 1.3204166594474906,
+      "board_origin_difference_mm": 0.5534723847484422,
+      "board_rotation_difference_deg": 0.09694291569370596,
+      "passed": true,
+      "candidate_sha256": "3bcbbb0626ee30a1f98340e68b8ca04b8d42c2a32b1b728c36f676fec3ee753b"
+    },
+    {
+      "index": 14,
+      "prediction_rms_px": 1.5629039575883366,
+      "board_origin_difference_mm": 0.6544986558199242,
+      "board_rotation_difference_deg": 0.14274737389106637,
+      "passed": true,
+      "candidate_sha256": "3bcbbb0626ee30a1f98340e68b8ca04b8d42c2a32b1b728c36f676fec3ee753b"
+    },
+    {
+      "index": 15,
+      "prediction_rms_px": 0.6576191169261891,
+      "board_origin_difference_mm": 0.2626108363809585,
+      "board_rotation_difference_deg": 0.15629278347176895,
+      "passed": true,
+      "candidate_sha256": "3bcbbb0626ee30a1f98340e68b8ca04b8d42c2a32b1b728c36f676fec3ee753b"
+    }
+  ],
+  "source_candidate": "/home/solution/RoboL2L/projects/fr3_capx/runs/wrist-panel-20261129T114118.608613Z/candidate-20261129T114338.430840Z.json",
+  "source_candidate_sha256": "3bcbbb0626ee30a1f98340e68b8ca04b8d42c2a32b1b728c36f676fec3ee753b",
+  "acceptance_record": "/home/solution/RoboL2L/projects/fr3_capx/config/hardware-parameters/gemini-CV2756100018/wrist-panel-20261129T114118.608613Z/acceptance.json",
+  "acceptance_record_sha256": "89b7b3eb257c3a49956b19d36d11f052587bb91af5dddf0c161321e7c1ad192c",
+  "baseline_authorization": "用户：我已经采集好了，帮我更新",
+  "runtime_deployed": false,
+  "motion_sent": false,
+  "applicability_note": "仅用于 CV2756100018 当前安装、F_T_EE 和 1280×800 彩色光学坐标系；安装关系改变需重新标定。",
+  "runtime_note": "配置已更新；控制台设备会话尚未重新连接。部署及加载状态见 calibration-provenance.json。"
+}

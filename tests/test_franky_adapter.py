@@ -67,6 +67,17 @@ class FrankyAdapterTests(unittest.TestCase):
         read.assert_called_once_with()
         self.assertFalse(state['has_errors'])
 
+    def test_failure_contains_readonly_terminal_contact_feedback(self):
+        self.driver.allow_motion=True
+        plan=self.driver.plan([[0]*7,[.01]*7]);self.driver.robot=Mock()
+        self.driver.robot.move.side_effect=RuntimeError('cartesian_reflex')
+        terminal=dict(mode_name='reflex',external_wrench=[1,2,3,0,0,0],load={'total_mass_kg':.73})
+        with patch.object(self.driver,'read',return_value=terminal), self.assertRaises(OutcomeUnknown) as caught:
+            self.driver.execute(plan['token'])
+        self.assertEqual(caught.exception.diagnostics['terminal_robot_state'],terminal)
+        self.assertEqual(caught.exception.diagnostics['cause_message'],'cartesian_reflex')
+        self.driver.robot.recover_from_errors.assert_not_called()
+
     def test_negative_terminal_receipt_is_not_promoted_to_success(self):
         self.driver.allow_motion = True
         plan = self.driver.plan([[0]*7, [.01]*7])

@@ -5,6 +5,23 @@ import time
 import cv2
 import numpy as np
 
+class RejectedCameraFrame(ValueError):
+    """A complete frame was read but must not be used; keep draining the stream."""
+    def __init__(self, code, diagnostics):
+        super().__init__(code)
+        self.code=code;self.diagnostics=diagnostics
+
+
+class CameraUnavailable(RuntimeError):
+    code='camera_stream_unavailable'
+    def __init__(self,camera,reason,diagnostics=None):
+        # Only known internal reasons are exposed, never arbitrary vendor stderr.
+        super().__init__(self.code)
+        self.camera=camera;self.reason=reason;self.diagnostics=diagnostics or {}
+
+    def details(self):
+        return dict(camera=self.camera,reason=self.reason,diagnostics=self.diagnostics)
+
 @dataclass(frozen=True)
 class Frame:
     rgb: np.ndarray
@@ -29,9 +46,10 @@ def rectify(frame):
     return rgb,depth,k
 
 class CameraOwner:
-    def __init__(self, source):
+    def __init__(self, source, *, name='camera', rejection_grace_s=2.):
         self.source=source; self.condition=threading.Condition();self.frame=None;self.error=None
         self.stop=threading.Event();self.thread=None
+        self.name=name;self.rejection_grace_s=rejection_grace_s
     def start(self):
         with self.condition:
             if self.thread: return
@@ -39,23 +57,37 @@ class CameraOwner:
     def _run(self):
         try:
             self.source.open()
+            rejected_since=None
             while not self.stop.is_set():
-                frame=self.source.read()
+                try:
+                    frame=self.source.read()
+                except RejectedCameraFrame as error:
+                    now=time.monotonic()
+                    if rejected_since is None:rejected_since=now
+                    with self.condition:
+                        self.frame=None
+                        if now-rejected_since>=self.rejection_grace_s:
+                            self.error=CameraUnavailable(self.name,error.code,error.diagnostics)
+                        self.condition.notify_all()
+                    continue
+                rejected_since=None
                 with self.condition:
                     self.frame=frame;self.error=None;self.condition.notify_all()
         except Exception as error:
             with self.condition:
-                self.frame=None;self.error=str(error);self.condition.notify_all()
+                self.frame=None;self.error=CameraUnavailable(self.name,'camera_acquisition_failed',{'error_type':type(error).__name__});self.condition.notify_all()
         finally: self.source.close()
-    def latest(self, *, after=0, timeout=None):
+    def latest(self, *, after=0, timeout=20.):
         self.start(); deadline=None if timeout is None else time.monotonic()+timeout
         with self.condition:
             while True:
-                if self.error: raise RuntimeError(self.error)
+                if self.error: raise self.error
                 if self.stop.is_set():raise RuntimeError('camera_closed')
-                if self.frame and self.frame.monotonic_s>after: return self.frame
+                max_age=getattr(self.source,'max_frame_age_s',float('inf'))
+                if self.frame and self.frame.monotonic_s>after and 0<=time.monotonic()-self.frame.monotonic_s<=max_age:
+                    return self.frame
                 remaining=None if deadline is None else deadline-time.monotonic()
-                if remaining is not None and remaining<=0: raise TimeoutError('camera_frame_unavailable')
+                if remaining is not None and remaining<=0: raise CameraUnavailable(self.name,'camera_frame_timeout')
                 self.condition.wait(remaining)
     def close(self):
         self.stop.set()

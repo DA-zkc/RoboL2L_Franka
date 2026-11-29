@@ -106,6 +106,12 @@ class ProgramExecutor:
                     finally:
                         trace['finished_s']=time.time();self.runtime.event('program_call',source_sha256=report['source_sha256'],call=trace)
                         waiting_since=time.monotonic()
+                    if self.runtime.faulted:
+                        # The native call has returned; do not wait for generated
+                        # Python to finish loops or ask for more images after a fault.
+                        report.update(ok=False, error={'code':'runtime_fault_latched',
+                            'message':'runtime_fault_latched'}, result=trace.get('output'))
+                        break
         except Exception as error:
             report['error']={'type':type(error).__name__,'message':str(error)[:1000],
                 'code':'host_stopped' if isinstance(error,(TimeoutError,RuntimeError)) else 'program_error'}

@@ -61,8 +61,12 @@ class ExperimentTests(unittest.TestCase):
         return self.wait()
 
     def confirm(self):
-        self.controller.confirm_reset(self.controller.state['session_id'], True, 'Objects and gripper restored', self.controller.state['attempts'])
-        return self.wait()
+        # These tests exercise the human-reset path with unavailable motion
+        # evidence. Verified no-motion continuation has its own integration suite.
+        with patch.object(self.controller, '_stationary_evidence',
+                          return_value={'verified_no_motion':False, 'reason':'measurement_unavailable'}):
+            self.controller.confirm_reset(self.controller.state['session_id'], True, 'Objects and gripper restored', self.controller.state['attempts'], return_authorized=True)
+            return self.wait()
 
     def test_start_captures_initial_without_motion_and_requires_confirmation(self):
         state=self.start()
@@ -82,7 +86,7 @@ class ExperimentTests(unittest.TestCase):
             self.assertEqual(state['attempts'],n)
             self.assertEqual(state['status'],'exhausted' if n==8 else 'waiting_reset',state)
         self.assertEqual([v['version'] for v in state['versions']],[f'v{i:02d}' for i in range(8)])
-        self.assertEqual(len(state['interventions']),8)
+        self.assertEqual(sum(i['kind'] in ('human_reset_confirmed', 'human_reset_authorized') for i in state['interventions']),8)
         with self.assertRaises(ValueError):self.confirm()
         self.assertFalse(self.runtime.allow_motion)
         context=json.loads(self.model.requests[-1][-1]['content'][0]['text'])
@@ -125,6 +129,76 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(state['attempts'],0)
         self.assertEqual(self.runtime.adapter.executions,1)
 
+    def test_reset_authorization_returns_to_original_joints_before_next_generation(self):
+        self.runtime.adapter.q[:] = .02
+        self.start(); self.confirm()
+        initial = self.controller.state['initial']['observation']['robot_state']['joint_positions']['primary'][:]
+        self.runtime.adapter.q[:] = .08
+        self.runtime.adapter.gripper = .4
+        original = self.model.decide
+        def check(messages):
+            self.assertEqual(self.runtime.adapter.q.tolist(), initial)
+            self.assertFalse(self.runtime.allow_motion)
+            return original(messages)
+        with patch.object(self.model, 'decide', side_effect=check):
+            state = self.confirm()
+        self.assertEqual(state['attempts'], 2)
+        self.assertEqual(self.runtime.adapter.executions, 1)
+        self.assertEqual(self.runtime.adapter.gripper, .4)
+        self.assertEqual(state['initial']['observation']['robot_state']['joint_positions']['primary'], initial)
+        self.assertTrue(state['interventions'][-1]['result']['ok'])
+        self.assertEqual(state['interventions'][-1]['result']['actual_joints'], initial)
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_old_reset_confirmation_does_not_authorize_motion(self):
+        self.start(); self.confirm()
+        with self.assertRaisesRegex(ValueError, 'explicit_return_confirmation_required'):
+            self.controller.confirm_reset(self.controller.state['session_id'], True, expected_attempt=1)
+        self.assertEqual(self.runtime.adapter.executions, 0)
+        self.assertEqual(self.controller.state['attempts'], 1)
+
+    def test_failed_reset_never_generates_or_spends_attempt(self):
+        from robol2l_deploy.errors import ApiError, ErrorCode
+        self.start(); self.confirm()
+        requests = len(self.model.requests)
+        with patch.object(self.runtime.adapter, 'plan_motion', side_effect=ApiError(ErrorCode.PLANNING_FAILED, 'mock failure')):
+            state = self.confirm()
+        self.assertEqual(state['status'], 'waiting_operator')
+        self.assertEqual(state['error_category'], 'reset')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        self.assertEqual(self.runtime.adapter.executions, 0)
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_success_receipt_without_actual_arrival_does_not_continue(self):
+        from robol2l_deploy.contracts import ExecutionResult
+        self.start(); self.confirm()
+        self.runtime.adapter.q[:] = .2
+        requests = len(self.model.requests)
+        with patch.object(self.runtime.adapter, 'execute', return_value=ExecutionResult(True, 1)):
+            state = self.confirm()
+        self.assertEqual(state['status'], 'waiting_operator')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        self.assertEqual(state['interventions'][-1]['result']['error']['message'], 'arm_return_position_not_reached')
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_pause_during_reset_planning_prevents_motion_and_generation(self):
+        self.start(); self.confirm()
+        requests = len(self.model.requests)
+        planning = self.runtime.adapter.plan_motion
+        def pause(*args, **kwargs):
+            result = planning(*args, **kwargs)
+            self.controller.pause(self.controller.state['session_id'])
+            return result
+        with patch.object(self.runtime.adapter, 'plan_motion', side_effect=pause):
+            state = self.confirm()
+        self.assertEqual(state['status'], 'paused')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        self.assertEqual(self.runtime.adapter.executions, 0)
+        self.assertFalse(self.runtime.allow_motion)
+
     def test_human_return_acknowledges_a_cleared_fault_but_never_a_live_device_error(self):
         from robol2l_deploy.contracts import ExecutionResult
         from robol2l_deploy.errors import ApiError, ErrorCode
@@ -164,14 +238,15 @@ class ExperimentTests(unittest.TestCase):
     def test_operator_unlock_is_recorded_in_the_live_run_only(self):
         self.controller.record_unlock({'has_errors': False})  # No run yet: nothing to record.
         self.start()
-        self.controller.record_unlock(self.runtime.unlock())
+        self.controller.record_unlock(self.runtime.unlock(confirmed=True))
         entry=self.controller.snapshot()['interventions'][-1]
-        self.assertEqual(entry['kind'],'human_unlocked_controller')
-        self.assertFalse(entry['receipt']['has_errors'])
+        self.assertEqual(entry['kind'],'human_joint_unlock_result')
+        self.assertTrue(entry['receipt']['ok'])
+        self.assertEqual(entry['receipt']['brake_state'], 'Unlocked')
         self.controller.save('stopped')
         self.controller.record_unlock({'has_errors': False})
         kinds=[i['kind'] for i in self.controller.snapshot()['interventions']]
-        self.assertEqual(kinds.count('human_unlocked_controller'),1)
+        self.assertEqual(kinds.count('human_joint_unlock_result'),1)
 
     def test_starting_the_next_experiment_acknowledges_a_latched_fault(self):
         from robol2l_deploy.contracts import ExecutionResult
@@ -217,8 +292,10 @@ class ExperimentTests(unittest.TestCase):
         self.model.decide=lambda _:dict(kind='program',reason='bad',source='import os')
         self.start();state=self.confirm()
         self.assertEqual(state['attempts'],0)
-        self.assertEqual(state['status'],'waiting_operator')
-        self.assertEqual(state['reason'],'three_invalid_model_responses')
+        self.assertEqual(state['status'],'error')
+        self.assertEqual(state['reason'],'model_response_validation_failed')
+        self.assertEqual(state['error_category'],'model_protocol')
+        self.assertIsNone(state['assistance_request'])
 
     def test_authorization_only_after_valid_program_and_revoked_before_review(self):
         self.start()
@@ -226,7 +303,7 @@ class ExperimentTests(unittest.TestCase):
         self.runtime.allow_motion = True
         events = []
         def decide(request):
-            context = json.loads(request[1]['content'][0]['text'])
+            context = json.loads(request[-1]['content'][0]['text'])
             experiment = context['experiment']
             policy = experiment['execution_authorization']
             self.assertTrue(policy['task_authorization_recorded'])
@@ -275,7 +352,7 @@ class ExperimentTests(unittest.TestCase):
     def test_review_permission_misdiagnosis_is_returned_to_agent_not_operator(self):
         reviews = []
         def decide(request):
-            phase = json.loads(request[1]['content'][0]['text'])['experiment']['phase']
+            phase = json.loads(request[-1]['content'][0]['text'])['experiment']['phase']
             if phase == 'generate':
                 return dict(kind='program', reason='mock attribute error', source='result = get_robot_state().missing_pose')
             reviews.append(request)
@@ -322,6 +399,25 @@ class ExperimentTests(unittest.TestCase):
             authorize.assert_not_called()
         self.assertEqual(state['status'], 'waiting_operator')
         self.assertEqual(state['attempts'], 0)
+        self.assertEqual(state['assistance_request']['type'], 'physical_intervention')
+        self.assertEqual(state['assistance_request']['phase'], 'generate')
+        self.assertIn('trapped object', state['assistance_request']['evidence'])
+        self.assertEqual(self.runtime.adapter.executions, 0)
+        self.controller.save('waiting_operator', reason='runtime_fault_or_unknown_outcome')
+        self.assertIsNone(self.controller.snapshot()['assistance_request'])
+
+    def test_operator_correction_reaches_model_after_assistance(self):
+        self.start()
+        self.model.decide = lambda _: dict(kind='assist', reason='Inspect tool',
+            assist_type='physical_intervention', assist_evidence='Tool geometry unknown')
+        self.confirm()
+        self.controller.confirm_reset(self.controller.state['session_id'], True,
+            'Original fingers, no extensions', 0, return_authorized=True)
+        self.wait()
+        request, context = self.controller.build_request(self.runtime.get_observation(), 'generate')
+        self.assertIn('Original fingers, no extensions', json.dumps(context))
+        self.assertIn('Do not assert extensions', request[0]['content'])
+        self.assertEqual(self.runtime.adapter.executions, 0)
 
     def test_fault_or_pause_arriving_during_review_cannot_be_overridden(self):
         for fault in (True, False):
@@ -367,11 +463,90 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(self.runtime.faulted)
         self.assertEqual(state['attempts'],2)
         self.assertEqual(state['status'],'waiting_reset',state)
-        self.assertTrue(state['interventions'][-1]['fault_acknowledged'])
-        self.assertEqual(len(state['interventions'][-1]['acknowledged_robot_state']['joint_positions']['primary']),7)
+        self.assertTrue(state['interventions'][-2]['fault_acknowledged'])
+        self.assertEqual(len(state['interventions'][-2]['acknowledged_robot_state']['joint_positions']['primary']),7)
         self.assertTrue(any(h.get('human_intervention',{}).get('fault_acknowledged') for h in state['history']))
         self.assertNotIn('acknowledged_robot_state',
             next(h['human_intervention'] for h in reversed(state['history']) if 'human_intervention' in h))
+
+    def test_hardware_fault_counts_as_failed_attempt_without_model_review_or_retry(self):
+        for kind in ('controller_fault', 'user_safety_stop', 'unknown'):
+            with self.subTest(kind=kind):
+                self.start()
+                requests = len(self.model.requests)
+                def failed(*args, **kwargs):
+                    self.runtime.faulted = True
+                    # The Python program can finish normally despite a native fault.
+                    return dict(ok=True, result={'completed':False}, calls=[])
+                def handling():
+                    self.assertFalse(self.runtime.allow_motion)
+                    self.assertEqual(self.controller.state['versions'][-1]['outcome'], 'execution_failed')
+                    return dict(kind=kind, programming=dict(ok=False, error='desk_programming_rejected'))
+                with patch('robol2l_deploy.cap.experiment.ProgramExecutor.execute', side_effect=failed), \
+                     patch.object(self.runtime.adapter, 'handle_execution_fault', side_effect=handling, create=True) as handle:
+                    state = self.confirm()
+                self.assertEqual(state['status'], 'waiting_operator')
+                self.assertEqual(state['attempts'], 1)
+                self.assertEqual(state['versions'][0]['outcome'], 'execution_failed')
+                self.assertEqual(state['fault_handling']['kind'], kind)
+                self.assertEqual(len(self.model.requests), requests+1)
+                handle.assert_called_once_with()
+                self.assertTrue(self.runtime.faulted)
+                self.assertFalse(self.runtime.allow_motion)
+                self.controller.end(state['session_id'])
+
+    def test_fault_recovery_opens_before_video_finalize_and_never_captures_or_reviews(self):
+        self.start()
+        finishing=threading.Event();release=threading.Event();order=[]
+        def failed(*args, **kwargs):
+            self.runtime.faulted=True
+            return dict(ok=False, calls=[])
+        def handling():
+            self.assertFalse(self.runtime.allow_motion)
+            self.assertTrue(self.controller.desk_busy())
+            order.append('programming')
+            return dict(kind='controller_fault', programming=dict(ok=True))
+        def finalize(*args):
+            order.append('video');finishing.set();release.wait(5)
+            return {'wrist':{'written':True}}
+        observe=self.controller.observe
+        with patch('robol2l_deploy.cap.experiment.ProgramExecutor.execute',side_effect=failed), \
+             patch.object(self.runtime.adapter,'handle_execution_fault',side_effect=handling,create=True), \
+             patch('robol2l_deploy.cap.recording.AttemptRecording.receipts',side_effect=finalize), \
+             patch.object(self.controller,'observe',wraps=observe) as capture:
+            self.controller.confirm_reset(self.controller.state['session_id'],True,expected_attempt=0)
+            try:
+                self.assertTrue(finishing.wait(5))
+                state=self.controller.snapshot()
+                self.assertEqual(order,['programming','video'])
+                self.assertTrue(state['busy']);self.assertFalse(state['desk_busy'])
+                self.assertEqual(state['status'],'waiting_operator')
+                self.assertEqual(state['versions'][0]['outcome'],'execution_failed')
+                self.assertNotIn('feedback',[event['status'] for event in state['events']])
+                self.assertNotIn('reviewing',[event['status'] for event in state['events']])
+                self.assertEqual(len(self.model.requests),1)
+                self.assertEqual(capture.call_count,1)  # Only pre-execution observation.
+                self.assertTrue(self.runtime.desk_operation('programming',True)['ok'])
+                with self.assertRaisesRegex(ValueError,'experiment_not_waiting_for_reset'):
+                    self.controller.confirm_reset(state['session_id'],True,expected_attempt=1,return_authorized=True)
+            finally:
+                release.set();self.wait()
+        self.assertFalse(self.controller.snapshot()['desk_busy'])
+        self.assertIn('videos',self.controller.state['versions'][0])
+
+    def test_fault_aborts_generated_python_without_waiting_for_more_calls(self):
+        from robol2l_deploy.contracts import ExecutionResult
+        from robol2l_deploy.errors import ApiError,ErrorCode
+        from robol2l_deploy.cap.program import ProgramExecutor
+        self.start();self.runtime.allow_motion=True
+        failure=ExecutionResult(False,0,error=ApiError(ErrorCode.CONTROLLER_FAILED,'mock_controller_error'))
+        with patch.object(self.runtime.adapter,'close_gripper',return_value=failure), \
+             patch.object(self.runtime,'get_observation',side_effect=AssertionError('no post-fault image')):
+            report=ProgramExecutor(self.runtime,self.controller.context(),timeout_s=2).execute(
+                'result = close_gripper()\nwhile True:\n    result = 1',self.controller.folder/'fault-worker')
+        self.assertEqual(report['error']['code'],'runtime_fault_latched')
+        self.assertEqual(len(report['calls']),1)
+        self.assertTrue(self.runtime.faulted)
 
     def test_review_draft_is_never_dispatched_and_records_are_kept(self):
         # The human gate is physical reset only: every dispatched program is written
@@ -412,7 +587,7 @@ class ExperimentTests(unittest.TestCase):
         answers=[dict(kind='program',reason='v00',source='result = get_robot_state()'),
                  dict(kind='program',reason='ran but did not move',source='result = get_robot_state()'),
                  dict(kind='program',reason='v01',source='result = get_robot_state()'),
-                 dict(kind='finish',reason='object is in the plate')]
+                 dict(kind='finish',reason='object is in the plate',task_outcome='success',outcome_evidence='Mock final image shows object in plate')]
         self.model.decide=lambda messages:answers.pop(0)
         self.start()
         first=self.confirm()
@@ -442,9 +617,23 @@ class ExperimentTests(unittest.TestCase):
         self.controller=ExperimentController(self.runtime,lambda:self.model,skills=library)
         self.start();self.confirm()
         sent=json.loads(self.model.requests[0][-1]['content'][0]['text'])
-        self.assertEqual(sent['skills']['name'],'kit')
-        self.assertIn('Sample inside the mask.',sent['skills']['files'][0]['content'])
-        self.assertIn('DATA',sent['skills']['how_to_use'])
+        assignment = self.model.requests[0][1]['content'][0]['text']
+        self.assertIn('Move mock object', assignment)
+        self.assertIn('Library / 资料名称: kit', assignment)
+        self.assertIn('Sample inside the mask.', assignment)
+        self.assertLess(assignment.index('# Task'), assignment.index('# AC guidance'))
+        self.assertNotIn('skills', sent)
+        self.assertNotIn('task', sent)
+        self.assertNotIn('Sample inside the mask.', json.dumps(sent))
+        for phase in ('generate', 'review'):
+            request, context = self.controller.build_request(self.runtime.get_observation(), phase)
+            self.assertEqual(request[1]['role'], 'user')
+            self.assertIn('Sample inside the mask.', request[1]['content'][0]['text'])
+            self.assertEqual(json.loads(request[2]['content'][0]['text']), context)
+            self.assertEqual(context['experiment']['phase'], phase)
+            self.assertEqual(sum('Sample inside the mask.' in str(m) for m in request), 1)
+        preview = self.controller.preview()
+        self.assertEqual(preview['task_message'], assignment)
         # Without a library the key is simply absent from the request.
         self.model.requests.clear()
         self.controller=ExperimentController(self.runtime,lambda:self.model,Path(self.tmp.name)/'plain')
@@ -616,7 +805,7 @@ class ExperimentTests(unittest.TestCase):
                                 'PLAN','CODE','GATE','RUN','RESULT','POST','SUCCESS','BUDGET','NEXT'])
         second=self.confirm()
         tail=[s['node'] for s in second['steps']][len(trace):]
-        self.assertEqual(tail,['RESET','CONFIRM','OBSERVE','PLAN','CODE','GATE','RUN','RESULT',
+        self.assertEqual(tail,['RESET','CONFIRM','RETURN','OBSERVE','PLAN','CODE','GATE','RUN','RESULT',
                                'POST','SUCCESS','DONE','END'])
         # Every step carries a real timestamp and the attempt it belonged to.
         self.assertTrue(all(s['time'] > 0 for s in second['steps']))
@@ -638,8 +827,8 @@ class ExperimentTests(unittest.TestCase):
         self.assertIsNone(self.controller.state)
         preview=self.controller.preview(goal='把绿色方块放进盘子',criteria='方块完全落在盘内')
         self.assertIn('EXPERIMENT PROTOCOL',preview['system'])
-        self.assertIn('把绿色方块放进盘子',preview['context']['task']['language'])
-        self.assertIn('方块完全落在盘内',preview['context']['task']['language'])
+        self.assertIn('把绿色方块放进盘子',preview['task_message'])
+        self.assertIn('方块完全落在盘内',preview['task_message'])
         self.assertEqual(preview['context']['experiment']['attempts'],0)
         self.assertTrue(any(b['type']=='image' for b in preview['blocks']))
         # Previewing must not create or disturb an experiment.
@@ -653,7 +842,7 @@ class ExperimentTests(unittest.TestCase):
         preview=self.controller.preview()
         self.assertIn('EXPERIMENT PROTOCOL',preview['system'])
         self.assertEqual(preview['context']['experiment']['phase'],'generate')
-        self.assertIn('Move mock object',preview['context']['task']['language'])
+        self.assertIn('Move mock object',preview['task_message'])
         self.assertEqual(preview['system_chars'],len(preview['system']))
         self.assertEqual([b['type'] for b in preview['blocks']][0],'text')
         self.assertTrue(any(b['type']=='image' for b in preview['blocks']))
@@ -665,13 +854,81 @@ class ExperimentTests(unittest.TestCase):
         def final(messages):
             context=json.loads(messages[-1]['content'][0]['text'])
             if context['experiment']['attempts']==8:
-                return dict(kind='finish',reason='Mock final assessment')
+                return dict(kind='finish',reason='Mock final assessment',task_outcome='success',outcome_evidence='Mock final task criterion met')
             return original(messages)
         self.model.decide=final
         self.start()
         for _ in range(8):state=self.confirm()
         self.assertEqual(state['status'],'completed')
         self.assertEqual(len(state['versions']),8)
+
+    def test_finish_is_not_success_without_explicit_outcome_and_evidence(self):
+        from robol2l_deploy.cap.experiment import review_outcome
+        for fields, expected in [({}, 'completion_unverified'),
+                ({'task_outcome':'failure','outcome_evidence':'Mock image: cup outside plate'}, 'task_incomplete'),
+                ({'task_outcome':'unknown'}, 'completion_unverified')]:
+            with self.subTest(fields=fields):
+                self.controller.state = None
+                self.start()
+                self.model.decide = lambda _, fields=fields: dict(kind='finish', reason='Stop now', **fields)
+                state = self.confirm()
+                self.assertEqual(review_outcome(dict(kind='finish', **fields)), expected)
+                self.assertEqual(state['status'], 'completed')
+                self.assertNotEqual(state['outcome'], 'ai_reported_complete')
+                self.assertFalse(self.controller.records()[0]['succeeded'])
+                self.assertFalse(state['physical_task_success'])
+                self.assertEqual(self.runtime.adapter.executions, 0)
+
+    def test_explicit_failed_finish_at_budget_is_exhausted_not_success(self):
+        self.start()
+        self.controller.state['attempts'] = 8
+        self.controller._handle(dict(kind='finish', reason='Task not done',
+            task_outcome='failure', outcome_evidence='Mock target remains outside plate'), 'generate')
+        state=self.controller.snapshot()
+        self.assertEqual(state['status'],'exhausted')
+        self.assertEqual(state['outcome'],'ai_reported_failure')
+        self.assertEqual(self.runtime.adapter.executions,0)
+
+    def test_legacy_finish_view_does_not_rewrite_history_or_claim_success(self):
+        self.start()
+        self.controller.state.update(status='completed', outcome='ai_reported_complete',
+            versions=[dict(version='v00',status='finished',outcome='task_complete')])
+        self.controller.save()
+        original=(self.controller.folder/'experiment.json').read_bytes()
+        for state in (self.controller.snapshot(), self.controller.record(self.controller.state['session_id'])):
+            self.assertEqual(state['completion_report']['outcome'],'unknown')
+            self.assertEqual(state['versions'][0]['outcome'],'completion_unverified')
+        self.assertFalse(self.controller.records()[0]['succeeded'])
+        self.assertEqual((self.controller.folder/'experiment.json').read_bytes(),original)
+
+    def test_note_persists_without_authorization_fault_acknowledgment_or_model_call(self):
+        self.start();self.runtime.faulted=True
+        with patch.object(self.controller,'_authorize') as authorize, patch.object(self.controller,'_acknowledge') as acknowledge:
+            state=self.controller.operator_note(self.controller.state['session_id'],'Original fingers; finger or arm contacted table')
+            authorize.assert_not_called();acknowledge.assert_not_called()
+        self.assertTrue(self.runtime.faulted)
+        self.assertFalse(self.runtime.allow_motion)
+        self.assertEqual(state['status'],'waiting_reset')
+        self.assertEqual(self.model.requests,[])
+        self.runtime.faulted=False
+        _,context=self.controller.build_request(self.runtime.get_observation(),'generate')
+        self.assertEqual(context['experiment']['operator_notes'][-1]['note'],'Original fingers; finger or arm contacted table')
+        saved=json.loads((self.controller.folder/'experiment.json').read_text())
+        self.assertEqual(saved['history'][-1]['kind'],'operator_note')
+        self.assertEqual(self.runtime.adapter.executions,0)
+        for note in ('', ' '*10, 'x'*4001):
+            with self.assertRaises(ValueError):self.controller.operator_note(state['session_id'],note)
+        with self.assertRaises(ValueError):self.controller.operator_note('stale','test')
+
+    def test_success_without_evidence_is_returned_to_model_for_correction(self):
+        self.start()
+        answers=iter([dict(kind='finish',reason='Done',task_outcome='success'),
+                      dict(kind='finish',reason='Uncertain',task_outcome='unknown')])
+        self.model.decide=lambda _:next(answers)
+        state=self.confirm()
+        self.assertEqual(state['gate']['rejected'],1)
+        self.assertEqual(state['completion_report']['outcome'],'unknown')
+        self.assertEqual(self.runtime.adapter.executions,0)
 
 
 class ModelSettingsTests(unittest.TestCase):
@@ -924,6 +1181,35 @@ class SkillLibraryTests(unittest.TestCase):
             self.assertIn(phrase,block['how_to_use'])
         self.assertIn('use plan_motion',block['files'][0]['content'])
 
+    def test_direct_markdown_batch_has_no_zip_entry_limit(self):
+        files = [{'name': f'经验-{i:03}.MD', 'content': f'# 经验 {i}'} for i in range(401)]
+        installed = self.library.install_markdown(files)
+        self.assertEqual(installed['file_count'], 401)
+        self.assertEqual(self.library.prompt_block()['files'][-1]['content'], '# 经验 400')
+        self.assertEqual(self.library.install_markdown(files[::-1])['active'], installed['active'])
+        self.assertEqual(len(self.library.describe()['libraries']), 1)
+        with patch('robol2l_deploy.cap.skills.MAX_PROMPT_BYTES', 256):
+            block = self.library.prompt_block()
+        self.assertTrue(block['truncated'])
+        self.assertLess(block['included'], 401)
+
+    def test_invalid_markdown_batch_preserves_active_library(self):
+        file = {'name': '经验.md', 'content': '# 经验'}
+        original = self.library.install_markdown([file])
+        for bad in ([], [file, file], [file, dict(file, name='../other.md')],
+                    [dict(file, name='other.zip')], [dict(file, name='.hidden.md')],
+                    [dict(file, content='界' * 90000)]):
+            with self.assertRaises(ValueError):
+                self.library.install_markdown(bad)
+        with patch('robol2l_deploy.cap.skills.MAX_UNPACKED_BYTES', 8):
+            with self.assertRaisesRegex(ValueError, 'batch_too_large'):
+                self.library.install_markdown([file, dict(file, name='more.md')])
+        self.assertEqual(self.library.describe(), original)
+        revised = self.library.install_markdown([dict(file, content='新经验')])
+        self.assertNotEqual(revised['active'], original['active'])
+        self.library.select(original['active'])
+        self.assertEqual(self.library.prompt_block()['files'][0]['content'], file['content'])
+
     def test_rejects_oversized_and_empty_archives(self):
         with self.assertRaisesRegex(ValueError,'archive_too_large'):
             self.library.install('kit',b'x'*(9*1024*1024))
@@ -1101,6 +1387,35 @@ class ExperimentHTTPTests(unittest.TestCase):
             time.sleep(.02)
         self.fail('experiment HTTP lifecycle did not settle')
 
+    def test_api_probe_does_not_hold_control_lock_or_change_experiment(self):
+        entered, release = threading.Event(), threading.Event()
+        def probe(body):
+            entered.set()
+            release.wait(5)
+            return {'ok': True, 'code': 'ok'}
+        self.post('settings', {'mode': 'fixture'})
+        self.post('start', {'goal': 'Mock', 'criteria': 'Mock', 'confirmed': True}, 202)
+        before = self.wait()
+        results = []
+        with patch.object(ModelProfiles, 'test_api', side_effect=probe):
+            thread = threading.Thread(target=lambda: results.append(self.post('test-api', {'profile_id': 'openai'})))
+            thread.start()
+            try:
+                self.assertTrue(entered.wait(3))
+                self.assertEqual(self.post('test-api', {'profile_id': 'openai'}, 409)['error'], 'model_test_busy')
+                self.post('pause', {'session_id': before['session_id']})
+                self.assertFalse(release.is_set())
+            finally:
+                release.set()
+                thread.join(5)
+        after = self.wait()
+        self.assertEqual(after['attempts'], 0)
+        self.assertEqual(after['session_id'], before['session_id'])
+        self.assertEqual(self.runtime.adapter.executions, 0)
+        self.assertTrue(results[0]['ok'])
+        response = self.client.post(self.url+'/api/hardware/experiment/test-api', json={'profile_id': 'openai'})
+        self.assertEqual(response.status_code, 403)
+
     def test_browser_routes_fixture_flow_and_access_checks(self):
         page=self.client.get(self.url+'/hardware').text
         self.assertLess(page.index('data-panel="cap-panel"'),page.index('data-panel="experiment-panel"'))
@@ -1112,16 +1427,82 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.post('start',{'goal':'Mock reach','criteria':'Mock pose and gripper target','confirmed':True},202)
         state=self.wait();session=state['session_id']
         self.assertEqual(state['status'],'waiting_reset')
+        self.post('note',{'session_id':session,'note':'Original fingers confirmed'})
+        noted=self.wait()
+        self.assertEqual(noted['status'],'waiting_reset')
+        self.assertEqual(noted['history'][-1]['note'],'Original fingers confirmed')
+        self.assertFalse(self.runtime.allow_motion)
+        self.assertEqual(self.runtime.adapter.executions,0)
         image=self.client.get(self.url+'/api/hardware/experiment/image',params={'session':session,'file':'initial-0.jpg'})
         self.assertEqual(image.status_code,200)
         self.post('settings',{'mode':'codex'},409)
         response=self.client.post(self.url+'/api/hardware/cap/start',json={'model_mode':'fixture'},headers={'X-Console-Request':'1'})
         self.assertEqual(response.status_code,409)
-        for expected in ('waiting_reset','completed'):
-            current=self.wait()
-            self.post('confirm-reset',{'session_id':session,'confirmed':True,'note':'mock reset','expected_attempt':current['attempts']},202)
-            self.assertEqual(self.wait()['status'],expected)
-        self.assertEqual(self.wait()['attempts'],2)
+        self.post('confirm-reset',{'session_id':session,'confirmed':True,'note':'mock initial scene','expected_attempt':0},202)
+        state=self.wait()
+        self.assertEqual(state['status'],'completed')
+        self.assertEqual(state['attempts'],2)
+        self.assertTrue(state['versions'][0]['motion_evidence']['verified_no_motion'])
+        self.assertTrue(any(i['kind']=='reset_skipped_no_motion' for i in state['interventions']))
+
+    def test_desk_panel_routes_require_explicit_confirmation_and_record_actions(self):
+        page=self.client.get(self.url+'/hardware').text
+        for control in ('exp-desk-recovery','exp-desk-programming','exp-desk-fci','exp-desk-state'):
+            self.assertIn(control,page)
+        self.post('settings',{'mode':'fixture'})
+        self.post('start',{'goal':'Mock','criteria':'Mock','confirmed':True},202)
+        self.wait()
+        url=self.url+'/api/hardware/desk-operation'
+        headers={'X-Console-Request':'1'}
+        self.assertEqual(self.client.post(url,json={'action':'programming'}).status_code,403)
+        for body in ({'action':'programming'}, {'action':'programming','confirmed':1},
+                     {'action':'arbitrary','confirmed':True}, {'action':'programming','confirmed':True,'extra':1}):
+            self.assertEqual(self.client.post(url,json=body,headers=headers).status_code,409)
+        self.runtime.allow_motion=True
+        self.assertEqual(self.client.post(url,json={'action':'programming','confirmed':True},headers=headers).status_code,409)
+        self.runtime.allow_motion=False
+        response=self.client.post(url,json={'action':'programming','confirmed':True},headers=headers)
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertTrue(response.json()['synthetic'])
+        self.assertEqual(self.runtime.adapter.executions,0)
+        state=self.wait()
+        self.assertEqual(state['status'],'waiting_reset')
+        self.assertEqual(state['attempts'],0)
+        self.assertEqual(state['interventions'][-1]['kind'],'human_desk_action')
+        self.assertEqual(state['interventions'][-1]['action'],'programming')
+
+    def test_desk_http_is_available_during_fault_video_cleanup_but_reset_is_not(self):
+        self.post('settings',{'mode':'fixture'})
+        self.post('start',{'goal':'Mock','criteria':'Mock','confirmed':True},202)
+        session=self.wait()['session_id']
+        finishing=threading.Event();release=threading.Event()
+        def failed(*args,**kwargs):
+            self.runtime.faulted=True
+            return dict(ok=False,calls=[])
+        def finalize(*args):
+            finishing.set();release.wait(8);return {}
+        with patch('robol2l_deploy.cap.experiment.ProgramExecutor.execute',side_effect=failed), \
+             patch('robol2l_deploy.cap.recording.AttemptRecording.receipts',side_effect=finalize):
+            self.post('confirm-reset',{'session_id':session,'confirmed':True,'expected_attempt':0,'note':'Mock initial scene'},202)
+            try:
+                self.assertTrue(finishing.wait(5))
+                state=self.client.get(self.url+'/api/hardware/experiment/state').json()
+                self.assertTrue(state['busy']);self.assertFalse(state['desk_busy'])
+                self.assertTrue(state['execution_fci_supported'])
+                headers={'X-Console-Request':'1'}
+                for action in ('status','programming','execution'):
+                    response=self.client.post(self.url+'/api/hardware/desk-operation',
+                        json={'action':action,'confirmed':True},headers=headers)
+                    self.assertEqual(response.status_code,200,response.text)
+                    self.assertTrue(response.json()['ok'])
+                self.assertEqual(response.json()['fci'],'Active')
+                self.post('confirm-reset',{'session_id':session,'confirmed':True,'expected_attempt':1,'return_authorized':True,'note':'Mock return'},409)
+                self.assertTrue(self.runtime.faulted);self.assertFalse(self.runtime.allow_motion)
+                self.assertEqual(self.runtime.adapter.executions,0)
+            finally:
+                release.set();state=self.wait()
+        self.assertEqual(state['attempts'],1)
+        self.assertEqual(state['interventions'][-1]['action'],'execution')
 
     def test_settings_dont_return_secret_or_leak_through_images(self):
         result=self.post('settings',dict(mode='api',profile=dict(api_key='test-persistent-secret',model='test')))
@@ -1129,6 +1510,24 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.assertNotIn('test-persistent-secret',(self.runtime.directory/'events.jsonl').read_text())
         response=self.client.get(self.url+'/api/hardware/experiment/image',params={'session':'../shared','file':'experiment-model-settings.json'})
         self.assertEqual(response.status_code,409)
+
+    def test_markdown_upload_reaches_preview_and_obeys_experiment_lock(self):
+        first = self.post('skills', {'markdown_files': [{'name': 'old.md', 'content': 'Old notes'}]})
+        files = [{'name': 'a.md', 'content': '# 开始'}, {'name': 'b.MD', 'content': '# 完成'}]
+        installed = self.post('skills', {'markdown_files': files})
+        self.assertNotEqual(installed['active'], first['active'])
+        self.assertEqual(installed['file_count'], 2)
+        self.post('skills', {'markdown_files': files, 'archive_base64': ''}, 409)
+        self.post('settings', {'mode': 'fixture'})
+        self.post('start', {'goal': 'Mock', 'criteria': 'Mock', 'confirmed': True}, 202)
+        self.wait()
+        self.post('skills', {'markdown_files': files}, 409)
+        preview = self.post('preview', {})
+        self.assertIn(installed['active'], preview['task_message'])
+        self.assertNotIn('skills', preview['context'])
+        for f in files:
+            self.assertIn(f['name'], preview['task_message'])
+            self.assertIn(f['content'], preview['task_message'])
 
     def test_skills_records_and_preview_routes(self):
         import io,zipfile,base64
@@ -1149,7 +1548,8 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.post('skills',{'name':'kit','archive_base64':payload},409)
         preview=self.post('preview',{})
         self.assertIn('EXPERIMENT PROTOCOL',preview['system'])
-        self.assertEqual(preview['context']['skills']['name'],'kit')
+        self.assertIn('Library / 资料名称: kit', preview['task_message'])
+        self.assertNotIn('skills', preview['context'])
         records=self.client.get(self.url+'/api/hardware/experiment/records').json()['records']
         self.assertEqual(records[0]['session_id'],session)
         full=self.client.get(self.url+'/api/hardware/experiment/record',params={'id':session}).json()

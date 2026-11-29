@@ -182,7 +182,17 @@ def plan_path(state,target_pose,cfg,wrist_calibration,*,scene_factory=CollisionS
     knots=np.linspace(0,1,count);qs=[seed]
     for fraction in knots[1:]:
         goal=np.eye(4);goal[:3,:3]=rotations(fraction).as_matrix();goal[:3,3]=start[:3,3]+fraction*(target[:3,3]-start[:3,3])
-        qs.append(kin.solve(goal,qs[-1],margin))
+        try:
+            qs.append(kin.solve(goal,qs[-1],margin))
+        except ValueError as cause:
+            error = ValueError(str(cause))
+            error.details = dict(check_stage='cartesian_path_ik', dispatch='not_sent',
+                path_fraction=float(fraction), waypoint_transform=goal.tolist(),
+                seed_joints=np.asarray(qs[-1]).tolist(),
+                joint_limit_clearance_rad=np.minimum(qs[-1]-kin.lower,kin.upper-qs[-1]).tolist(),
+                endpoint_reachability='not_determined_by_local_path_failure',
+                collision_checked=False)
+            raise error from cause
     spline=CubicSpline(knots,np.array(qs),bc_type='natural')
     t=np.linspace(0,duration,int(duration/.002)+1);u=t/duration
     progress=u**4*(35+u*(-84+u*(70-20*u)))

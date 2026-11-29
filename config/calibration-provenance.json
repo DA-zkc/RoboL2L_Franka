@@ -6,5 +6,30 @@
   "global-calibration.json": {
     "sha256": "6d68344a2c142fc67e6e84eaaabc5f4038adc0f5c627ef37e42590d2859bd001",
     "imported_from": "/home/solution/RoboL2L/projects/fr3_capx/config/global_camera.json"
+  },
+  "wrist-gemini305-calibration.json": {
+    "sha256": "8faff23a6003b8a385664e1c4e041715e34879b6b6cc5df7195441c8caf4bd08",
+    "source_candidate": "/home/solution/RoboL2L/projects/fr3_capx/runs/wrist-panel-20261129T114118.608613Z/candidate-20261129T114338.430840Z.json",
+    "source_candidate_sha256": "3bcbbb0626ee30a1f98340e68b8ca04b8d42c2a32b1b728c36f676fec3ee753b",
+    "acceptance_record": "/home/solution/RoboL2L/projects/fr3_capx/config/hardware-parameters/gemini-CV2756100018/wrist-panel-20261129T114118.608613Z/acceptance.json",
+    "acceptance_record_sha256": "89b7b3eb257c3a49956b19d36d11f052587bb91af5dddf0c161321e7c1ad192c",
+    "accepted_thresholds": {
+      "prediction_rms_px": 2,
+      "board_origin_difference_mm": 3,
+      "board_rotation_difference_deg": 1
+    },
+    "status": "validated",
+    "configured_at_utc": "2026-11-29T11:46:34.744157+00:00",
+    "authorization": "用户：我已经采集好了，帮我更新",
+    "runtime_loaded": true,
+    "complete_observation_verified": true,
+    "motion_sent": false,
+    "previous_baseline_sha256": "d113dcc7fd767e6487248dac801c4e3904f632dd778f31e26d659abc46d3cd50",
+    "note": "新标定已在控制台会话中加载，双相机实时流与完整机器人观测读取成功。运动开关为 false。",
+    "runtime_session_id": "641a2422472c4065a2656c038f978408",
+    "camera_rgbd_verified": true,
+    "observation_blocker": null,
+    "runtime_checked_at_utc": "2026-11-29T12:08:53.510794+00:00",
+    "observation_id": "cdf158597ee44ea6aa6a4c2332fff15d"
   }
 }

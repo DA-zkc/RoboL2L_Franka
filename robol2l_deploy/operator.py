@@ -139,6 +139,45 @@ class OperatorConsole:
             self.api.environment.invalidate()
         return self.runtime.snapshot()
 
+    def release_gripper(self, request_id, confirmed, *, record_result=None):
+        """One human-authorized release after measured recovery; never resume a task."""
+        self.idle()
+        if confirmed is not True:raise ValueError('gripper_release_confirmation_required')
+        def invoke(args):
+            with self.lock:
+                paused = self.runtime.paused
+                receipt = dict(ok=False,stage='verification',synthetic=self.runtime.adapter.synthetic,
+                               manual=True,fault_acknowledged=False)
+                self.runtime.event('human_gripper_release_requested', request_id=request_id)
+                try:
+                    # Reads the device and rejects reflex, stops and unknown state.
+                    was_faulted = self.runtime.faulted
+                    measured = self.runtime.acknowledge_fault('human_authorized_gripper_release_only')
+                    receipt.update(fault_acknowledged=was_faulted,verified_robot_state=compact(measured))
+                    if paused:self.runtime.pause(False)
+                    if self.runtime.adapter.synthetic:
+                        self.runtime.allow_motion=True
+                    else:
+                        from .physical import authorize
+                        authorize(self.runtime,MANUAL_TASK.task_name,
+                            'Human authorized gripper release only',maximum_dispatches=1,require_probe=False)
+                    self.api.environment.invalidate()
+                    receipt['stage']='execution'
+                    execution=self.tools['set_gripper'](position=1.)
+                    receipt.update(ok=execution.ok,execution=compact(execution),error=compact(execution.error))
+                    return receipt
+                except Exception as error:
+                    from .errors import ApiError
+                    from .runtime import public
+                    receipt['error']=public(error) if isinstance(error,ApiError) else dict(message=str(error))
+                    raise
+                finally:
+                    self.revoke()
+                    if paused:self.runtime.pause(True)
+                    self.runtime.event('human_gripper_release_result',request_id=request_id,result=receipt)
+                    if record_result is not None:record_result(receipt)
+        return self.runtime._submit(request_id,'manual:release_gripper',{'confirmed':True},invoke=invoke)
+
     def manual_action(self, request_id, action, arguments):
         """One explicit human click, using the same public API as CaP."""
         self.idle()

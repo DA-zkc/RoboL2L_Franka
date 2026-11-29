@@ -12,11 +12,16 @@
 
 - **移动**：填写相对当前位置的 X/Y/Z 位移（mm），点击“移动”。读取机器人状态、IK、规划和执行都走公共 API 与唯一 Runtime，不触发感知或建模。“只预览”不执行动作。
 - **夹爪**：填写开口宽度（mm），或点“打开”“闭合”。
+- **实验页松爪**：在“设备状态与恢复”中点击“松爪（张开到 80 mm）”。先托稳物体；点击即授权这一次张开。通过 Runtime 读取并核验设备空闲且无错误后，才确认解除软件故障闭锁，执行一次张开并撤销运动授权；原暂停状态保留。设备仍停止、反射、连接失败或正在执行时不能松爪。人工操作及回执持久记录；结果区显示成功、实测宽度或失败原因，通信异常不自动重试。不回位、不继续实验。
 - **相机**：默认显示 RGB，展开“查看深度”查看深度图。点击“冻结并测量”后，可在图像上点选坐标。
 - **断开或换库**：点击“断开”，或顶部“连接 / 换控制库”。在连接页选择控制库后直接连接。
 - **CaP**：单独放在“CaP 任务”页。位姿、感知、完整 API 和记录收在“高级工具”。
 
 手动操作不再要求填写授权文字、单独求 IK 或完成一段指定的离台试运动。每次实际点击“移动”或夹爪按钮才派发该动作；连接、刷新页面和“只预览”都不派发动作。硬件错误反馈和故障后停止仍生效；不会自动恢复或 Home。Pause 在下一次派发边界生效。
+
+独立松爪适用于实验等待人工处理期间，不需要结束实验或授权回位。设备恢复操作完成后，即使页面仍显示软件故障闭锁，也可点击松爪：后台以新的设备读数核验 `idle` 且无错误，通过后才解除闭锁。FCI 未开启或设备仍处于 `user_stopped` / `reflex` 等状态时，显示“松爪未发出”及原因；必须先处理设备状态。执行结果未知时不自动重试。松爪结果和核验状态同时写入 Runtime 回执及当前实验的人工干预记录，不改变实验状态、尝试次数或下一版流程。
+
+相关软件回归：`PYTHONPATH=tests .venv/bin/python -m unittest test_gripper_release`；前端交互：`node tests/test_gripper_release_ui.cjs`。测试只使用模拟设备；HTTP 测试需要绑定本机临时端口。
 
 **Mock 是软件模拟，不连接任何真实机器人或相机。** 它只位于连接页折叠的“开发调试”中，进入后显示明确的模拟横幅，可直接返回连接页切回真机。
 
@@ -81,7 +86,18 @@ else:
     result = plan.error
 ```
 
-`station` provider 将本次规划的 `time_dilation_factor` 映射到控制库的速度系数，较小值较慢，最终时间以 `plan.diagnostics.duration_s` 为准。省略策略使用默认 `0.05`，AI 可选择原生范围内的系数。零、负值、非有限值及超过原生范围的值返回 `invalid_request`。参数只影响本次规划的机械臂轨迹，不修改下一次规划的默认值、夹爪速度、负载、控制增益或碰撞设置。
+`station` provider 将本次规划的 `time_dilation_factor` 映射到控制库的速度系数，较小值较慢，计划时间读取 `plan.diagnostics.get("duration_s")`，接受的速度系数读取 `plan.diagnostics.get("speed_factor")`。这些诊断键可能缺失（例如规划失败或使用其他 provider），缺失表示未知，不能当作零或成功。省略策略使用默认 `0.05`，AI 可选择原生范围内的系数。零、负值、非有限值及超过原生范围的值返回 `invalid_request`。参数只影响本次规划的机械臂轨迹，不修改下一次规划的默认值、夹爪速度、负载、控制增益或碰撞设置。
+
+### Agent 返回值读取约定
+
+每轮发送给 Agent 的 `api.return_contract` 包含返回类型、可选字段与读取示例；系统提示使用相同约定。修订仅澄清现有接口，不改变返回类型或执行行为。
+
+- 程序拿到的是类型对象，使用 `plan.ok`、`plan.trajectory` 等属性；历史 JSON 是序列化展示，不能据此假设程序中也是字典。
+- `diagnostics`、`metadata`、`error.details` 是只读映射，使用 `[key]` 或 `.get(key)`。先检查 `.ok`，失败时读取 `.error.code/message/recoverable`，不要继续使用失败结果中的轨迹。
+- `RobotState` 的每臂字段使用 `state.joint_positions["primary"]` 等；不存在 `state.gripper.is_grasped`。`state.gripper_positions["primary"]` 和 `set_gripper(position)` 都是 0–1 归一化开度，FR3 Hand 对应 0–0.08 米；`GraspCandidate.width_m` 才是米。
+- FR3 `close_gripper()` 的抓取反馈读取 `execution.diagnostics.get("native_receipt", {}).get("is_grasped")` / `.get("width_m")`，同时检查 `execution.ok/error`。回执或键缺失表示未知；其他命令/后端不保证相同回执布局。
+- 分割返回 `SegmentationSet`：成功后选择 `segments.segmentations` 中的项，再读该项 `.mask`，集合本身没有 `.mask`。`select_grasp` 可能返回 `None`。
+- 定位结果的 OBB `geometry.extents` 是包围盒自身坐标轴的全长，第三项不保证是世界坐标竖直高度；定位成功也不等于深度和几何可信。
 
 面板顶部显示默认值和控制库最大系数，规划结果及 CaP 调用卡片显示本次实际系数和计划时间。系数变化与实际运动耗时并非线性关系。较早的离线历史路径重算中，franky 示例路径在 `0.01/0.05/0.1` 下分别约 `53.52/24.05/17.07` 秒；panda_py 同一路径约 `21.14/4.35/2.25` 秒。记录位于 `runs/harness-verification/speed-planning-franky.json` 与 `speed-planning-panda_py.json`，不代表本轮的实机运动验证。
 

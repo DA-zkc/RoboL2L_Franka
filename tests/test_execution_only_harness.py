@@ -108,6 +108,16 @@ class ExecutionOnlyHarnessTests(unittest.TestCase):
         self.assertTrue(tools['go_home']().ok)
         self.assertTrue(tools['set_grippers']({'primary':.25}).ok)
 
+    def test_native_planning_rejection_is_tool_feedback_without_dispatch_or_fault(self):
+        with patch.object(self.driver,'plan',side_effect=RuntimeError('mock native curve rejected')):
+            plan=self.plan()
+        self.assertFalse(plan.ok)
+        self.assertEqual(plan.error.code.value,'planning_failed')
+        self.assertEqual(plan.error.details['check_stage'],'native_time_parameterization')
+        self.assertEqual(plan.error.details['dispatch'],'not_sent')
+        self.assertEqual(self.driver.commands,[])
+        self.assertFalse(self.runtime.faulted)
+
     def test_gripper_dispatches_without_scene_or_target_and_preserves_native_feedback(self):
         self.driver.raw['gripper']['is_grasped']=True
         result=self.api.tools()['set_gripper'](.25)
@@ -125,6 +135,20 @@ class ExecutionOnlyHarnessTests(unittest.TestCase):
         self.assertFalse(self.runtime.faulted)
         self.assertTrue(self.api.tools()['open_gripper']().ok)
         self.assertEqual(len(self.driver.commands),2)
+
+    def test_advertised_gripper_receipt_examples_match_fr3_public_results(self):
+        examples=self.api.describe()['return_contract']['examples']
+        for confirmed in (True,False):
+            self.driver.grasp_confirmed=confirmed
+            execution=self.api.tools()['close_gripper']()
+            values={key:eval(examples[key],{'__builtins__':{}},{'execution':execution})
+                    for key in ('grasp_confirmed','grasp_width_m')}
+            self.assertEqual(execution.ok,confirmed)
+            self.assertIs(values['grasp_confirmed'],confirmed)
+            self.assertEqual(values['grasp_width_m'],.04 if confirmed else 0.)
+            state=self.api.tools()['get_robot_state']()
+            self.assertAlmostEqual(state.gripper_positions['primary'],.5 if confirmed else 0.)
+            self.assertFalse(hasattr(state,'gripper'))
 
     def test_authorization_does_not_require_empty_gripper(self):
         self.driver.raw['gripper']['is_grasped']=True

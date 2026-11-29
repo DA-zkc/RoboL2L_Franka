@@ -4,37 +4,43 @@
  * The flow diagram is the panel's instrument: it draws the approved experiment
  * graph once and then only toggles classes, so polling never relayouts. The
  * human gate in this graph is physical reset only - the operator confirms that
- * the scene and device are safe, and the agent then writes that version against
+ * props/gripper and device are safe, then authorizes Runtime return before writing against
  * the fresh observation. There is no human code gate. */
 (() => {
   const R = window.capRender;
   const el = R.el, fold = R.fold, errorText_ = R.errorText, feedbackBody = R.feedbackBody;
   const NS = 'http://www.w3.org/2000/svg';
   let experiment = {status: 'idle', attempts: 0}, settings = null;
+  let experimentLoaded = false, experimentStatusError = false;
+  let referenceFormBusy = false;
+  let apiTestBusy = false;
+  let releasingGripper = false;
   let refreshing = false, draft = null, jumpTo = null;
 
   /* ---------------------------------------------------------------- flow graph */
   /* Prologue runs once; the cycle repeats for every version v00..v07. */
   const PROLOGUE = ['START', 'SETUP', 'CLICK', 'SNAP'];
-  const CYCLE = ['RESET', 'CONFIRM', 'OBSERVE', 'PLAN', 'CODE', 'GATE',
+  const CYCLE = ['RESET', 'CONFIRM', 'RETURN', 'OBSERVE', 'PLAN', 'CODE', 'GATE',
                  'RUN', 'RESULT', 'POST', 'SUCCESS', 'BUDGET', 'NEXT'];
   const NODES = {
     START:   {cx: 46, cy: 33, w: 72, h: 30, shape: 'pill', kind: 'terminal', one: '开始 / Start'},
     SETUP:   {x: 100, y: 14, w: 146, h: 38, kind: 'human', zh: '布置初始场景与任务', en: 'Prepare scene & task'},
     CLICK:   {x: 262, y: 14, w: 146, h: 38, kind: 'human', zh: '点击「开始实验」', en: 'Start the experiment'},
     SNAP:    {x: 424, y: 14, w: 172, h: 38, kind: 'machine', zh: '冻结任务初始状态', en: 'Freeze initial state'},
-    RESET:   {x: 132, y: 104, w: 196, h: 42, kind: 'human', zh: '复位场景与机械臂', en: 'Restore scene & arm'},
-    CONFIRM: {cx: 230, cy: 196, w: 168, h: 58, shape: 'diamond', kind: 'human', zh: '复位已确认？', en: 'Reset confirmed?'},
+    RESET:   {x: 132, y: 104, w: 196, h: 42, kind: 'human', zh: '整理道具并检查安全', en: 'Prepare props & safety'},
+    CONFIRM: {cx: 230, cy: 196, w: 168, h: 58, shape: 'diamond', kind: 'human', zh: '人工授权复位？', en: 'Return authorized?'},
     WAIT:    {x: 415, y: 175, w: 170, h: 42, kind: 'human', zh: '等待人工处理，不派发', en: 'Waiting — no dispatch'},
-    OBSERVE: {x: 132, y: 248, w: 196, h: 42, kind: 'machine', zh: '读取复位后的新观测', en: 'Fresh observation'},
+    RETURN:  {x: 132, y: 248, w: 196, h: 42, kind: 'machine', zh: 'Runtime 回位·首轮跳过', en: 'Return & verify; skip first'},
+    OBSERVE: {x: 415, y: 248, w: 196, h: 42, kind: 'machine', zh: '读取复位后的新观测', en: 'Fresh observation'},
     PLAN:    {x: 132, y: 316, w: 196, h: 42, kind: 'machine', zh: 'Agent 分析任务与反馈', en: 'Agent analyses feedback'},
     CODE:    {x: 132, y: 384, w: 196, h: 42, kind: 'machine', zh: 'PRE-A → 写程序 → PRE-B', en: 'Write this version'},
     GATE:    {cx: 230, cy: 478, w: 168, h: 58, shape: 'diamond', kind: 'machine', zh: '机器检查通过？', en: 'Machine check passed?'},
     RUN:     {x: 132, y: 530, w: 196, h: 42, kind: 'machine', zh: 'Runtime 授权并执行', en: 'Authorize & execute'},
-    RESULT:  {x: 132, y: 598, w: 196, h: 42, kind: 'machine', zh: '保存结果·轨迹·图像', en: 'Save results & evidence'},
+    RESULT:  {x: 132, y: 598, w: 196, h: 42, kind: 'machine', zh: '核对执行结果·故障优先', en: 'Check result; faults first'},
     POST:    {x: 132, y: 666, w: 196, h: 42, kind: 'machine', zh: 'Agent 记录 POST', en: 'Agent records POST'},
     SUCCESS: {cx: 230, cy: 760, w: 168, h: 58, shape: 'diamond', kind: 'machine', zh: '任务完成？', en: 'Task complete?'},
     BUDGET:  {cx: 230, cy: 854, w: 168, h: 58, shape: 'diamond', kind: 'machine', zh: '已执行 8 版？', en: 'Eight versions used?'},
+    SKIP_RESET: {x: 415, y: 316, w: 170, h: 42, kind: 'machine', zh: '无运动：跳过复位', en: 'No motion: skip reset'},
     NEXT:    {x: 132, y: 906, w: 196, h: 42, kind: 'machine', zh: '推进下一版，留存证据', en: 'Next version, keep evidence'},
     DONE:    {x: 415, y: 800, w: 170, h: 42, kind: 'machine', zh: '归档实验结果', en: 'Archive results'},
     END:     {cx: 500, cy: 900, w: 84, h: 30, shape: 'pill', kind: 'terminal', one: '结束 / End'}
@@ -48,8 +54,9 @@
     {id: 'RESET>CONFIRM', to: 'CONFIRM', d: 'M230,146 V159', head: [230, 163, 's']},
     {id: 'CONFIRM>WAIT', to: 'WAIT', d: 'M314,196 H407', head: [411, 196, 'e'], label: ['否 / no', 358, 189]},
     {id: 'WAIT>RESET', to: 'RESET', d: 'M500,175 V126 a6,6 0 0 0 -6,-6 H338', head: [332, 120, 'w']},
-    {id: 'CONFIRM>OBSERVE', to: 'OBSERVE', d: 'M230,225 V240', head: [230, 244, 's'], label: ['是 / yes', 244, 239]},
-    {id: 'OBSERVE>PLAN', to: 'PLAN', d: 'M230,290 V308', head: [230, 312, 's']},
+    {id: 'CONFIRM>RETURN', to: 'RETURN', d: 'M230,225 V240', head: [230, 244, 's'], label: ['是 / yes', 244, 239]},
+    {id: 'RETURN>OBSERVE', to: 'OBSERVE', d: 'M328,269 H407', head: [411, 269, 'e']},
+    {id: 'OBSERVE>PLAN', to: 'PLAN', d: 'M500,290 V303 H230 V308', head: [230, 312, 's']},
     {id: 'PLAN>CODE', to: 'CODE', d: 'M230,358 V376', head: [230, 380, 's']},
     {id: 'CODE>GATE', to: 'GATE', d: 'M230,426 V441', head: [230, 445, 's']},
     {id: 'GATE>CODE', to: 'CODE', d: 'M146,478 H70 a6,6 0 0 1 -6,-6 V411 a6,6 0 0 1 6,-6 H122', head: [128, 405, 'e'], label: ['否 / no', 104, 471]},
@@ -61,6 +68,8 @@
     {id: 'SUCCESS>BUDGET', to: 'BUDGET', d: 'M230,789 V817', head: [230, 821, 's'], label: ['否 / no', 244, 806]},
     {id: 'BUDGET>DONE', to: 'DONE', d: 'M314,854 H594 a6,6 0 0 0 6,-6 V827 a6,6 0 0 0 -6,-6 H591', head: [585, 821, 'w'], label: ['是 / yes', 400, 847]},
     {id: 'BUDGET>NEXT', to: 'NEXT', d: 'M230,883 V898', head: [230, 902, 's'], label: ['否 / no', 244, 896]},
+    {id: 'NEXT>SKIP_RESET', to: 'SKIP_RESET', d: 'M328,927 H610 V337 H589', head: [585, 337, 'w']},
+    {id: 'SKIP_RESET>OBSERVE', to: 'OBSERVE', d: 'M500,316 V298', head: [500, 294, 'n']},
     {id: 'NEXT>RESET', to: 'RESET', d: 'M132,927 H40 a6,6 0 0 1 -6,-6 V131 a6,6 0 0 1 6,-6 H122', head: [128, 125, 'e']},
     {id: 'DONE>END', to: 'END', d: 'M500,842 V881', head: [500, 885, 's']}
   ];
@@ -82,6 +91,7 @@
       group.append(make('path', {class: 'exp-edge', d: edge.d}));
       const [hx, hy, dir] = edge.head, s = 4.5;
       const points = dir === 's' ? `${hx},${hy} ${hx - s},${hy - s * 1.6} ${hx + s},${hy - s * 1.6}` :
+        dir === 'n' ? `${hx},${hy} ${hx - s},${hy + s * 1.6} ${hx + s},${hy + s * 1.6}` :
         dir === 'e' ? `${hx},${hy} ${hx - s * 1.6},${hy - s} ${hx - s * 1.6},${hy + s}` :
                       `${hx},${hy} ${hx + s * 1.6},${hy - s} ${hx + s * 1.6},${hy + s}`;
       group.append(make('polygon', {class: 'exp-edge-head', points}));
@@ -122,11 +132,13 @@
     idle:             {node: 'SETUP', actor: 'idle'},
     capturing:        {node: 'SNAP', actor: 'machine'},
     waiting_reset:    {node: 'CONFIRM', actor: 'human'},
-    returning:        {node: 'RESET', actor: 'machine'},
+    retrying:         {node: 'SKIP_RESET', actor: 'machine'},
+    returning:        {node: 'RETURN', actor: 'machine'},
     observing:        {node: 'OBSERVE', actor: 'machine'},
     generating:       {node: 'CODE', actor: 'machine'},
     executing:        {node: 'RUN', actor: 'machine'},
     feedback:         {node: 'RESULT', actor: 'machine'},
+    handling_fault:   {node: 'RESULT', actor: 'machine'},
     reviewing:        {node: 'POST', actor: 'machine'},
     paused:           {node: 'WAIT', actor: 'human', stop: true},
     interrupted:      {node: 'WAIT', actor: 'human', stop: true},
@@ -139,18 +151,20 @@
   const TITLES = {
     idle: ['填写任务，布置好场景再开始', 'Describe the task, prepare the scene, then start.'],
     capturing: ['正在冻结初始状态', 'Freezing the initial state. No motion is sent.'],
-    waiting_reset: ['轮到你：复位场景并确认', 'Your turn — restore the scene, then confirm below. The agent writes the next version only after you confirm.'],
+    waiting_reset: ['轮到你：检查安全并授权复位（首轮确认场景）', 'Prepare props and gripper, then authorize arm return. The first attempt only needs scene confirmation.'],
+    retrying: ['已核验本轮未下发动作且实测未变化，跳过复位授权', 'No action dispatched and measured state unchanged; proceeding with a fresh observation.'],
     returning: ['机械臂正在回到实验起点', 'The arm is planning back to the recorded initial joints.'],
     observing: ['正在读取复位后的新观测', 'Reading a fresh observation of the scene you just confirmed.'],
     generating: ['Agent 正在写这一版程序', 'The agent is analysing and writing this version. Machine checks run before dispatch.'],
     executing: ['Runtime 正在执行这一版', 'The runtime is executing this version.'],
+    handling_fault: ['本轮已失败：优先处理设备，控制器故障先切 Programming', 'Attempt failed: device recovery first; switch controller faults to Programming.'],
     feedback: ['正在保存执行结果与证据', 'Saving results, trajectory and images.'],
     reviewing: ['Agent 正在分析执行结果', 'The agent is reading the feedback and fresh images.'],
     paused: ['已暂停派发，等你确认后继续', 'Dispatch is paused. Pause is not an emergency stop. Confirm a reset to continue.'],
     interrupted: ['进程重启过，需重新检查并确认', 'The process restarted. Nothing was replayed — inspect the device, then confirm a reset.'],
     waiting_operator: ['需要你处理后才能继续', 'The agent asked for help, or the run stopped. Resolve it, then confirm a reset.'],
     error: ['出错了，等你处理', 'The experiment stopped on an error. Nothing is dispatched until you confirm a reset.'],
-    completed: ['Agent 报告任务完成', 'The agent reported completion. This is an AI-reported outcome, not an independent physical verification.'],
+    completed: ['Agent 已结束实验 / Agent ended the experiment', '结束不等于任务成功；请查看结果依据。 / Ending does not imply success; inspect the outcome evidence.'],
     exhausted: ['八版额度已用完', 'All eight versions have been executed. A ninth is never dispatched.'],
     stopped: ['实验已由你结束', 'You ended this experiment.']
   };
@@ -229,7 +243,9 @@
     }
     done.delete(current);
     const rejected = current === 'CODE' && (experiment.gate || {}).rejected > 0;
-    const edgeIn = rejected ? 'GATE>CODE' : EDGES.filter(e => e.to === current).map(e => e.id)[0];
+    const previous = list.slice(0, shown).reverse().find(item => item.node !== current);
+    const tracedEdge = previous && EDGES.find(edge => edge.id === `${previous.node}>${current}`);
+    const edgeIn = rejected ? 'GATE>CODE' : tracedEdge ? tracedEdge.id : EDGES.filter(e => e.to === current).map(e => e.id)[0];
 
     const depth = new Map();
     trail.slice(1).forEach((item, i) => {
@@ -256,27 +272,13 @@
     return Object.assign({}, stage, {node: current});
   }
 
-  function scrollToActive(node) {
-    const box = $('exp-flow'), target = nodeElements[node];
-    if (!box || !target) return;
-    // Never chase the active node when the graph nearly fits: scrolling a little
-    // would push the Start terminal out of view and hide where the flow begins.
-    const overflow = box.scrollHeight - box.clientHeight;
-    if (overflow < Math.max(90, box.clientHeight * 0.25)) return;
-    const scale = box.firstChild.getBoundingClientRect().height / 980;
-    const [, cy] = centre(NODES[node]);
-    const wanted = cy * scale - box.clientHeight / 2;
-    if (Math.abs(wanted - box.scrollTop) < 40) return;
-    box.scrollTo({top: Math.max(0, wanted),
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-  }
-
   /* ------------------------------------------------------------------ readouts */
   /* A version is green only when the agent's review judged the TASK complete.
      `feedback.ok` only means the Python program did not raise: a program can run
      cleanly and move nothing, so colouring by it reads as success when it is not. */
   const VERDICTS = {
-    ok:       ['任务完成 / Task complete', '这一版被判定完成任务 / Review judged the task complete'],
+    ok:       ['AI 报告成功 / AI reported success', '有明确成功声明与依据；未经独立物理验证 / Explicit success and evidence; not independently verified'],
+    unverified: ['结果未确认 / Outcome unknown', '只有结束信号，没有明确成功声明与依据 / End signal without explicit success and evidence'],
     failed:   ['未完成 / Not complete', '程序结束但任务未完成 / Program finished, task did not'],
     crashed:  ['程序报错 / Program error', '程序抛出异常 / The program raised'],
     blocked:  ['需人工处理 / Blocked', 'Agent 请求人工协助 / The agent asked for help'],
@@ -288,7 +290,9 @@
   function verdict(version) {
     if (!version) return 'empty';
     if (version.status !== 'finished') return 'running';
+    if (version.outcome === 'execution_failed') return 'failed';
     if (version.outcome === 'task_complete') return 'ok';
+    if (version.outcome === 'completion_unverified') return 'unverified';
     if (version.outcome === 'blocked') return 'blocked';
     if (!version.outcome) return (version.feedback || {}).ok === false ? 'crashed' : 'pending';
     return (version.feedback || {}).ok === false ? 'crashed' : 'failed';
@@ -325,7 +329,7 @@
     $('exp-versions-empty').hidden = versions.length > 0;
     for (const entry of versions) {
       const outcome = verdict(entry);
-      const signature = JSON.stringify([outcome, entry.pre_a, entry.pre_b, entry.post, entry.rejected,
+      const signature = JSON.stringify([outcome, entry.pre_a, entry.pre_b, entry.post, entry.rejected, entry.failure, entry.motion_evidence,
         (entry.feedback || {}).calls ? entry.feedback.calls.length : 0]);
       let box = host.querySelector(`[data-version="${entry.version}"]`);
       if (box && box.dataset.signature === signature) continue;
@@ -338,6 +342,10 @@
         el('span', `chat-tag ${['failed', 'crashed'].includes(outcome) ? 'error' : ''}`, VERDICTS[outcome][0]),
         el('span', 'exp-version-sum', entry.reason || ''));
       const body = el('div', 'exp-version-body');
+      if (entry.motion_evidence) body.append(el('p', '', (entry.motion_evidence.synthetic ? 'Mock 软件证据 / Synthetic evidence: ' : '') + (entry.motion_evidence.verified_no_motion
+        ? '运动核验：未下发动作，实测关节/夹爪未变化（记录容差内）；可跳过本轮复位。 / No action dispatched; joint/gripper measurements unchanged within recorded tolerances. Reset may be skipped.'
+        : '运动核验：有动作下发、实测变化或证据不足；仍需人工复位授权。 / Action dispatched, measured change or insufficient evidence; reset authorization required.')));
+      if (entry.failure) body.append(el('p', 'exp-rejected', faultText(entry.failure)));
       if (entry.rejected) body.append(el('p', 'exp-rejected',
         `机器检查退回 ${entry.rejected} 次后通过，未占用尝试次数 / Bounced by the machine check ${entry.rejected} time(s) before passing; no attempt spent`));
       for (const [key, label] of RECORDS) {
@@ -409,9 +417,28 @@
     }
   }
 
+  function faultText(failure) {
+    if (!failure) return '';
+    if (failure.kind === 'user_safety_stop') return '本轮失败：检测到用户/安全停止，不能仅凭此状态确定是哪一个急停输入。请检查现场、现场解除急停，并在下方设备面板读取状态、确认当前故障；确认工作区安全后再点击解锁。不会自动解锁、回位或继续。 / Attempt failed: user/safety stop detected. Release the physical stop, inspect and acknowledge the current recovery in the device panel below, then confirm workspace safety before unlocking. No automatic unlock, return or resume.';
+    if (failure.kind === 'controller_fault') {
+      const mode = failure.programming || {};
+      return '本轮失败：控制器 Reflex 故障。 / Attempt failed: controller reflex. ' +
+        (mode.ok ? '已核验 Programming 模式，请人工处理接触/故障并复位；下一次授权前在下方设备面板切到 Execution 并启用 FCI。 / Programming verified. Resolve the fault and reset manually; restore Execution/FCI readiness in the device panel before the next authorization.'
+          : '未确认切换到 Programming，请在下方设备面板读取状态并切换模式。 / Programming not confirmed; inspect and switch in the device panel. ' + errorText_({message: mode.error || 'desk_programming_not_confirmed'})) +
+        (mode.cleanup_warning ? ' ' + errorText_({message: mode.cleanup_warning}) : '');
+    }
+    return '本轮失败：停止原因或运动结果未确认，保持停止，请人工检查 Desk 和现场。 / Attempt failed: stop cause or motion outcome is unconfirmed. Remain stopped and inspect Desk and the scene.';
+  }
+
   const TRAIL = {
+    operator_note: ['现场说明已保存（未授权动作） / Scene note saved (no motion authorization)', 'human'],
+    reset_skipped_no_motion: ['本轮无运动，自动跳过复位授权 / No motion: reset authorization skipped', 'event'],
+    execution_fault_handled: ['执行故障处理结果 / Execution fault handling', 'event'],
+    human_desk_action: ['网页设备操作 / Device operation from this page', 'human'],
     human_started_experiment: ['你开始了实验 / You started the experiment', 'human'],
-    human_unlocked_controller: ['你解锁了机械臂 / You unlocked the arm', 'human'],
+    human_unlocked_controller: ['旧记录：控制器错误恢复 / Legacy: controller error recovery', 'human'],
+    human_joint_unlock_result: ['关节解锁结果 / Joint unlock result', 'human'],
+    human_reset_authorized: ['你授权了回位及下一版 / You authorized return and the next version', 'human'],
     human_reset_confirmed: ['你确认了场景复位 / You confirmed the scene reset', 'human'],
     human_requested_arm_return: ['你要求机械臂回到起点 / You asked the arm to return', 'human'],
     arm_return_result: ['回位结果 / Arm return result', 'human'],
@@ -432,8 +459,11 @@
       item.append(el('strong', '', label),
         el('small', '', new Date(entry.time * 1000).toLocaleString() +
           (entry.before_attempt !== undefined ? ` · 第 ${entry.before_attempt} 版之前 / before version ${entry.before_attempt}` : '')));
+      if (entry.kind === 'human_desk_action') item.append(el('p', '', deskResult(entry.receipt)));
+      if (entry.kind === 'human_joint_unlock_result') item.append(el('p', '', unlockResult(entry.receipt)));
       if (entry.note) item.append(el('p', '', entry.note));
-      if (entry.result) item.append(el('p', '', (entry.result.ok ? '成功 / OK' : '未成功 / Not completed') +
+      if (entry.kind === 'execution_fault_handled') item.append(el('p', '', faultText(entry.result)));
+      if (entry.result && entry.kind !== 'execution_fault_handled') item.append(el('p', '', (entry.result.ok ? '成功 / OK' : '未成功 / Not completed') +
         (entry.result.error ? ' · ' + errorText_(entry.result.error) : '')));
       host.append(item);
     }
@@ -442,12 +472,45 @@
   }
 
   /* ------------------------------------------------------------------ controls */
+  function deskBusy(state = experiment) { return state.desk_busy ?? !!state.busy; }
+  function assistanceRequest() {
+    if (experiment.status !== 'waiting_operator' || experiment.fault_handling) return null;
+    if (experiment.assistance_request) return experiment.assistance_request;
+    // Read recorded requests from backends predating the structured field.
+    const entry = [...(experiment.history || [])].reverse().find(item => item.decision);
+    const decision = entry?.decision;
+    return decision?.kind === 'assist' && decision.reason === experiment.reason && decision.assist_type
+      ? {type: decision.assist_type, reason: decision.reason, evidence: decision.assist_evidence, phase: entry.phase} : null;
+  }
+  function releaseUnavailable() {
+    const hand = state?.capabilities;
+    return releasingGripper ? '正在松爪，请等待结果 / Opening gripper; waiting for result'
+      : !experimentLoaded || experimentStatusError || !hand ? '等待连接状态 / Waiting for connection state'
+      : !experiment.standalone_gripper_release_supported ? '需重载后端以启用独立松爪 / Reload the backend to enable standalone release'
+      : experiment.busy || unlockingJoints || calling || hand.busy || catalogue?.cap_running ? '当前操作结束后可松爪 / Available after the current operation finishes'
+      : '';
+  }
+  function releaseJobText(job) {
+    const result = job.result;
+    if (job.status === 'completed' && result?.ok) {
+      const diagnostics = result.execution?.diagnostics;
+      const width = diagnostics?.actual_width_mm ?? (diagnostics?.native_receipt?.width_m * 1000);
+      return (result.synthetic ? 'Mock 模拟松爪成功（非实机） / Mock release only' : '松爪成功 / Gripper released') +
+        (Number.isFinite(width) ? ` · 实测开口 / Measured opening: ${width.toFixed(1)} mm` : '');
+    }
+    const error = job.error_details || result?.error;
+    const mode = error?.details?.robot_state?.mode_name;
+    let detail = job.message_zh || job.error || errorText_(error || {message: job.status});
+    if (mode) detail += ` · 设备状态 / Device mode: ${mode}`;
+    if (/FCI refused|开启 FCI/.test(detail)) detail += ' · 请在设备恢复面板启用 Execution / FCI 后再点击松爪。 / Enable Execution / FCI in device recovery, then request release again.';
+    return (job.dispatch === 'not_sent' ? '松爪未发出 / Release not sent: ' : '松爪未确认成功，未自动重试 / Release not confirmed; no automatic retry: ') + detail;
+  }
   function renderControls() {
     const status = experiment.status || 'idle';
     const terminal = ['idle', 'completed', 'exhausted', 'stopped'].includes(status);
-    const waiting = ['waiting_reset', 'paused', 'interrupted', 'waiting_operator', 'error'].includes(status) && !experiment.busy;
+    const waiting = ['waiting_reset', 'paused', 'interrupted', 'waiting_operator', 'error'].includes(status) && !experiment.busy && !unlockingJoints && !releasingGripper;
     const exhausted = (experiment.attempts || 0) >= 8;
-    $('exp-start').disabled = !terminal || experiment.busy;
+    $('exp-start').disabled = !terminal || experiment.busy || unlockingJoints || referenceFormBusy || releasingGripper;
     $('exp-goal').disabled = !terminal;
     $('exp-criteria').disabled = !terminal;
     for (const id of ['exp-preset-search', 'exp-preset-name', 'exp-speed'])
@@ -455,17 +518,64 @@
     renderRecordCameras();
     renderSkillChoice();
     renderPresets();
-    $('exp-confirm').disabled = !waiting || !experiment.initial;
-    $('exp-confirm').textContent = exhausted ? '继续最终评估（不再执行） / Final assessment only'
-      : '确认复位，开始写下一版 / Confirm reset & write next version';
+    $('exp-confirm').disabled = !waiting || !experiment.initial || !experiment.authorized_reset_supported;
+    $('exp-save-note').disabled = !experiment.session_id || experiment.busy || !experiment.operator_note_supported;
+    $('exp-confirm').textContent = !experimentLoaded ? '正在读取服务状态 / Loading service status' : !experiment.authorized_reset_supported ? '后台需重载后启用授权回位 / Reload backend to enable authorized return' : exhausted ? '继续最终评估（不再执行） / Final assessment only'
+      : assistanceRequest() && experiment.attempts > 0 ? '提交说明并授权回位后重新评估（将运动） / Submit note, authorize return & reassess (moves)'
+      : experiment.attempts > 0 ? '授权回位并继续下一版（将运动） / Authorize return & next version (moves)'
+      : '确认初始场景，开始第一版 / Confirm initial scene & first version';
+    const assistance = assistanceRequest();
+    $('exp-assistance').hidden = !assistance;
+    $('exp-assistance').textContent = assistance ?
+      'Agent 等待补充信息：' + assistance.reason + '\nAgent is waiting for information: ' + assistance.reason +
+      '\n请求依据（Agent 判断） / Evidence cited by the agent: ' + (assistance.evidence || '—') +
+      '\n请在下方说明中回答具体问题。仅回位不会补充这些信息；继续后会重新评估，可能仍需人工处理。 / Answer the question in the note below. Return alone adds no scene information; reassessment may still request assistance.' : '';
     $('exp-return').disabled = !waiting || !experiment.initial;
-    $('exp-unlock').disabled = !!experiment.busy;
+    const deskDisabled = !experimentLoaded || experimentStatusError || deskBusy() || unlockingJoints || releasingGripper || !experiment.desk_panel_supported;
+    const releaseHint = releaseUnavailable();
+    $('exp-release-gripper').disabled = !!releaseHint;
+    $('exp-release-hint').textContent = releaseHint ||
+      '即使软件仍显示故障或暂停，也可点击核验并单独松爪；设备必须已恢复空闲且无错误。 / Release may be requested while software is fault-latched or paused; the device must verify idle and error-free.';
+    $('exp-unlock').disabled = deskDisabled;
+    for (const id of ['status', 'acquire', 'programming', 'execution', 'fci', 'controller']) $('exp-desk-' + id).disabled = deskDisabled;
+    $('exp-desk-execution').disabled = deskDisabled || !experiment.execution_fci_supported;
+    $('exp-desk-update').hidden = !experimentLoaded || !!experiment.execution_fci_supported;
+    $('exp-desk-recovery').disabled = deskDisabled || !deskState || !deskState.confirmable || Date.now() - deskReadAt >= 55000;
+    renderDeskPanel();
     $('exp-pause').disabled = terminal;
-    $('exp-end').disabled = terminal || experiment.busy;
+    $('exp-end').disabled = terminal || experiment.busy || releasingGripper;
     $('exp-reset-card').hidden = !experiment.session_id;
+    renderStageFocus();
     const locked = !terminal || experiment.busy;
     for (const id of ['exp-save-settings', 'exp-new-profile', 'exp-mode', 'exp-cancel-edit']) $(id).disabled = locked;
     $('exp-profile-list').querySelectorAll('button').forEach(button => { button.disabled = locked; });
+  }
+
+  // Follow the live status, not the diagram's delayed trail replay: recovery
+  // must be highlighted immediately when hardware needs operator attention.
+  function renderStageFocus() {
+    const targets = {
+      idle: 'exp-start-card', capturing: 'exp-initial-card',
+      waiting_reset: 'exp-reset-card', returning: 'exp-reset-card',
+      paused: 'exp-reset-card', interrupted: 'exp-reset-card',
+      waiting_operator: 'exp-reset-card', error: 'exp-reset-card',
+      retrying: 'exp-current-card', observing: 'exp-current-card',
+      generating: 'exp-versions-card', executing: 'exp-versions-card',
+      feedback: 'exp-versions-card', reviewing: 'exp-versions-card',
+      handling_fault: 'exp-desk-card',
+      completed: 'exp-records-card', exhausted: 'exp-records-card', stopped: 'exp-records-card'
+    };
+    let target = targets[experiment.status || 'idle'] || 'exp-current-card';
+    if (experiment.error_category === 'model_configuration') target = 'exp-settings';
+    else if (experiment.error_category === 'model_protocol') target = 'exp-current-card';
+    else if (experiment.status === 'waiting_operator' && experiment.fault_handling) target = 'exp-desk-card';
+    if (!experimentLoaded || experimentStatusError) target = null;
+    document.querySelectorAll('.exp-workspace .card').forEach(card => {
+      const active = card.id === target && !card.hidden;
+      card.classList.toggle('exp-stage-active', active);
+      if (active) card.setAttribute('aria-current', 'step');
+      else card.removeAttribute('aria-current');
+    });
   }
 
   function render() {
@@ -477,6 +587,34 @@
     const protocolError = experiment.error_category === 'model_protocol';
     $('exp-now-title').textContent = configurationError ? '模型配置错误 / Model configuration error' : protocolError ? '模型协助请求错误 / Invalid assistance request' : title;
     $('exp-now-detail').textContent = (configurationError ? '请结束当前实验后修改模型配置；不会自动重试或派发。 / End this experiment to edit model settings; no automatic retry or dispatch.' : protocolError ? '模型未能提供有效的外部问题依据，已停止；不是要求你开启运动授权。 / The model failed to identify an external problem. Stopped; no manual motion authorization is requested.' : detail) + (experiment.reason ? '\n' + errorText_({message: experiment.reason}) : '');
+    if(experiment.error_category==='camera'){
+      const failure=experiment.camera_failure||{};
+      $('exp-now-title').textContent='相机观测中断 / Camera observation interrupted';
+      $('exp-now-detail').textContent='相机暂未提供合格的新帧；回位授权不会修复相机。恢复采集后再继续，当前不会派发动作。 / No valid fresh camera frame. Reauthorizing return does not fix the camera. Restore acquisition before continuing; no motion is dispatched.\n'+(failure.camera||'camera')+' · '+(failure.reason||'camera_stream_unavailable');
+    }
+    if (experiment.reason === 'model_response_validation_failed') {
+      $('exp-now-title').textContent = '模型输出未通过检查 / Model output validation failed';
+      $('exp-now-detail').textContent = '自动纠正三次仍未通过，未派发新程序，也未消耗新尝试。 / Three correction attempts failed; no new program was dispatched or attempt consumed.\n' +
+        ((experiment.gate || {}).last_error || '');
+    }
+    if (experiment.fault_handling && experiment.status === 'waiting_operator') {
+      $('exp-now-title').textContent = '本轮失败，等待现场处理 / Attempt failed — operator intervention';
+      $('exp-now-detail').textContent = faultText(experiment.fault_handling);
+    }
+    const assistance = assistanceRequest();
+    if (assistance) {
+      $('exp-now-title').textContent = 'Agent 请求补充信息 / Agent requested information';
+      $('exp-now-detail').textContent = assistance.reason + '\n' +
+        (assistance.phase === 'generate' ? '本次未生成新动作程序，也未派发抓取。 / No new action program or grasp was dispatched.' :
+          '执行后评估请求协助；请查看本轮记录。 / Post-execution review requested assistance; inspect this attempt.') +
+        '\n请求依据（Agent 判断） / Evidence cited by the agent: ' + (assistance.evidence || '—');
+    }
+    if (experiment.status === 'completed') {
+      const report = experiment.completion_report || {outcome: 'unknown'};
+      $('exp-now-title').textContent = report.outcome === 'success' ? 'AI 报告成功（非独立验证） / AI reported success (not independently verified)' :
+        report.outcome === 'failure' ? '实验结束，任务未完成 / Ended; task incomplete' : '实验结束，结果未确认 / Ended; outcome unknown';
+      $('exp-now-detail').textContent = (experiment.reason || '') + '\n结果依据 / Outcome evidence: ' + (report.evidence || '未提供 / Not provided');
+    }
     $('exp-device').textContent = !experiment.session_id ? '未启动 / Idle'
       : (experiment.synthetic ? 'Mock 软件验证 / Synthetic' : '实机 / Physical') + ' · ' + (experiment.attempts || 0) + ' / 8';
     renderBudget();
@@ -484,21 +622,65 @@
     renderInitial();
     renderTrail();
     renderControls();
-    scrollToActive(stage.node);
   }
 
   function bind(id, fn) {
     $(id).onclick = async () => {
       const button = $(id);
+      const usesReferences = id === 'exp-start' || id === 'exp-preset-save';
+      if (usesReferences) {
+        if (referenceFormBusy) return;
+        referenceFormBusy = true;
+        renderControls();
+      }
       button.disabled = true;
       notice('');
-      try { await fn(); await refresh(); } catch (error) { notice(error.message); } finally { renderControls(); }
+      try { await fn(); await refresh(); } catch (error) { notice(error.message); } finally {
+        if (usesReferences) referenceFormBusy = false;
+        renderControls();
+      }
     };
   }
+  bind('exp-release-gripper', async () => {
+    if (releaseUnavailable()) return;
+    releasingGripper = true;
+    calling = true;
+    updateControls();
+    renderControls();
+    const output = $('exp-release-result');
+    output.textContent = '正在松爪，请等待执行回执… / Opening gripper; waiting for receipt…';
+    let submitted = false;
+    try {
+      const id = crypto.randomUUID();
+      // A single explicit click uses the existing, persisted Runtime manual job.
+      // Never retry a command after a lost response.
+      submitted = true;
+      await request('manual/release-gripper', {request_id: id, confirmed: true});
+      const deadline = Date.now() + 60000;
+      while (true) {
+        const snapshot = await request('state');
+        state = snapshot;
+        const job = snapshot.jobs[id];
+        if (job && !['accepted', 'running'].includes(job.status)) {
+          seen.add(id);
+          output.textContent = releaseJobText(job);
+          return;
+        }
+        if (Date.now() >= deadline) throw Error('等待回执超时 / Receipt timeout');
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+    } catch (error) {
+      output.textContent = (submitted ? '松爪结果未确认，未自动重试；请核对设备状态。 / Release unconfirmed; no automatic retry. Check the device. ' : '') + error.message;
+    } finally {
+      releasingGripper = false;
+      calling = false;
+      updateControls();
+      renderControls();
+    }
+  });
   bind('exp-start', async () => {
     // The button itself is the authorization: no separate box to tick first.
-    // A zip chosen in the browser is uploaded here, at the moment it is needed.
-    if (pendingZip) await uploadPendingZip();
+    if (pendingReference) await uploadPendingReference();
     const wanted = $('exp-skills-pick').value;
     if (wanted !== (skillSet.active || '')) {
       renderSkills(await request('experiment/skills-select', {name: wanted}));
@@ -509,11 +691,258 @@
     if (selectedPreset) request('experiment/presets-use', {id: selectedPreset}).catch(() => {});
   });
   bind('exp-confirm', async () => {
+    const returning = experiment.attempts > 0 && experiment.attempts < 8;
+    // Clicking this labelled button is the human's return authorization.
     await request('experiment/confirm-reset', {session_id: experiment.session_id, confirmed: true,
-      note: $('exp-note').value, expected_attempt: experiment.attempts});
+      note: $('exp-note').value, expected_attempt: experiment.attempts, return_authorized: returning});
     $('exp-note').value = '';
   });
-  bind('exp-unlock', () => request('unlock', {}));
+  bind('exp-save-note', async () => {
+    await request('experiment/note', {session_id: experiment.session_id, note: $('exp-note').value});
+    $('exp-note').value = '';
+    $('exp-note-status').textContent = '说明已保存，将随下一次模型请求发送；没有授权或启动动作。 / Note saved for the next model request; no motion authorized or started.';
+  });
+  let unlockingJoints = false, deskState = null;
+  let deskGrantPending = false;
+  let deskReadPhase = 'waiting', deskReadError = '', deskReadAt = 0, deskAutoReadAttempted = false, deskSynthetic = false;
+  function showDeskGrantPrompt() {
+    deskGrantPending = true;
+    const dialog = $('exp-desk-grant-dialog');
+    dialog.dataset.phase = 'waiting';
+    $('exp-desk-grant-title').replaceChildren(el('span', '', '请到 Desk 点击 Grant'), el('small', '', 'Return to Desk and click Grant'));
+    $('exp-desk-grant-instructions').hidden = false;
+    $('exp-desk-grant-status').textContent = '正在等待 Desk 授予控制权，最多约 30 秒… / Waiting for Desk to grant control, up to about 30 seconds…';
+    $('exp-desk-grant-close').hidden = true;
+    if (!dialog.open) dialog.showModal();
+    $('exp-desk-grant-status').focus();
+  }
+  function finishDeskGrantPrompt(acquired, detail = '') {
+    deskGrantPending = false;
+    const dialog = $('exp-desk-grant-dialog');
+    if (acquired) { dialog.close(); return; }
+    dialog.dataset.phase = 'error';
+    $('exp-desk-grant-title').replaceChildren(el('span', '', '尚未确认获取控制权'), el('small', '', 'Control acquisition not confirmed'));
+    $('exp-desk-grant-instructions').hidden = true;
+    $('exp-desk-grant-status').textContent = detail + '\n请关闭提示并刷新设备状态；若仍未持有控制权，再点击“获取控制权”，并及时到 Desk 点 Grant。 / Close this dialog and refresh device status. If control is still not acquired, request it again and promptly click Grant in Desk.';
+    $('exp-desk-grant-close').hidden = false;
+    $('exp-desk-grant-close').focus();
+  }
+  $('exp-desk-grant-dialog').addEventListener('cancel', event => {
+    // Escape must not imply cancellation of an in-flight Desk request.
+    if (deskGrantPending) event.preventDefault();
+  });
+  $('exp-desk-grant-close').onclick = () => {
+    if (!deskGrantPending) $('exp-desk-grant-dialog').close();
+  };
+  function unlockResult(value) {
+    if (!value) return '无结果 / No result';
+    let text = value.ok && value.brake_state === 'Unlocked'
+      ? value.synthetic ? 'Mock：模拟解锁成功，不是实机结果 / Mock unlock only; not physical evidence'
+        : value.already_unlocked ? '关节已处于解锁状态（Desk 已确认） / Joints already unlocked (Desk verified)'
+        : '解锁成功：Desk 已确认关节制动器全部释放 / Unlock successful: Desk verified all joint brakes released'
+      : '未确认解锁成功 / Unlock not confirmed: ' + errorText_({message: value.error});
+    if (value.control_retained) text += ' · 本次服务已保留 Desk 控制权 / Desk control retained for this service';
+    if (value.rejection_details && value.rejection_details.length) text += ' · ' + value.rejection_details.map(code => errorText_({message: code})).join('; ');
+    if (value.cleanup_warning) text += ' · ' + errorText_({message: value.cleanup_warning});
+    return text;
+  }
+  const DESK_ACTIONS = {
+    acquire: ['获取控制权 / Acquire control', '请求把 Desk 控制权交给此网页服务，请在 Desk 点击 Grant。 / Request control for this service; click Grant in Desk.'],
+    programming: ['切到 Programming / Switch to Programming', '确认程序已停止，允许切换到人工编程模式？不会自动解锁或复位。 / Confirm switching the stopped robot to Programming? No automatic unlock or return.'],
+    execution: ['切到 Execution 并启用 FCI / Execution & enable FCI', '确认你已完成手动复位并解除报红、人员已离开工作区？确认后将切到 Execution，并在设备核验通过后自动启用 FCI；不会自动回位或启动实验。 / Confirm manual reset is complete, the fault is resolved and the workspace is clear. Switch to Execution and automatically enable FCI after device checks. No automatic return or experiment start.'],
+    enable_fci: ['启用 FCI / Enable FCI', '确认现场安全，允许激活外部控制接口？本操作不启动实验或回位。 / Confirm it is safe to activate the external control interface. This does not start an experiment or return motion.'],
+    controller_recover: ['恢复控制器错误 / Recover controller errors', '确认已解除接触或碰撞原因、现场安全，允许设备执行控制器错误恢复？此操作不代替急停解除，也不解除实验闭锁。 / Confirm the cause of contact/collision is resolved and device error recovery is safe. This does not release an emergency stop or clear the experiment fault latch.'],
+    confirm_recovery: ['确认当前故障 / Confirm current recovery', '确认你已阅读以下故障，并已检查现场、处理需要人工解除的原因。仅确认列出的这一项，不会自动解锁或继续： / Confirm you have inspected the scene and addressed the cause requiring human action. Only acknowledge the displayed recovery, without automatic unlock or resume:']
+  };
+  function deskResult(value) {
+    if (!value) return '无结果 / No result';
+    const action = {set_mode_programming:'programming', set_mode_execution:'execution'}[value.operation] || value.operation;
+    const title = (DESK_ACTIONS[action] || [action === 'release' ? '释放控制权 / Release control' : '设备操作 / Device action'])[0];
+    let text = (value.synthetic ? 'Mock 软件结果 / Synthetic: ' : '') + title + '：' +
+      (value.ok ? '设备已确认成功 / Device verified success' : '未完成或结果未确认 / Not completed or unconfirmed');
+    if (action === 'execution' && value.mode_result) {
+      text = (value.synthetic ? 'Mock 软件结果 / Synthetic: ' : '') +
+        (value.mode_result.ok ? 'Execution 切换成功 / Execution verified' : 'Execution 切换未确认 / Execution not confirmed') + '\n' +
+        (!value.fci_result ? '未尝试启用 FCI / FCI activation not attempted'
+          : value.fci_result.ok ? 'FCI 已启用（Active） / FCI verified Active'
+          : 'FCI 启用失败或未确认，请处理原因后重试 / FCI failed or unconfirmed; resolve the cause before retrying');
+    }
+    if (value.operating_mode) text += ' · ' + value.operating_mode;
+    if (value.fci) text += ' · FCI ' + value.fci;
+    if (value.error) text += ' · ' + errorText_({message: value.error});
+    if (value.rejection_details && value.rejection_details.length) text += ' · ' + value.rejection_details.map(code => errorText_({message: code})).join('; ');
+    return text;
+  }
+  function renderDeskControlButton() {
+    const button = $('exp-desk-acquire');
+    const owned = deskState?.has_control;
+    const known = owned === true || owned === false;
+    const labels = unlockingJoints ? ['处理中…', 'Processing…']
+      : owned === true ? ['释放控制权', 'Release control']
+      : owned === false ? ['获取控制权', 'Acquire control']
+      : deskReadPhase === 'loading' ? ['读取控制权状态…', 'Reading control status…']
+      : ['先刷新设备状态', 'Refresh status first'];
+    button.replaceChildren(el('span', '', labels[0]), el('span', 'desk-en', labels[1]));
+    button.disabled = !experimentLoaded || experimentStatusError || deskBusy() ||
+      unlockingJoints || releasingGripper || !experiment.desk_panel_supported || !known;
+    button.title = owned === true
+      ? '将控制权交还 Desk 或其他界面 / Hand control to Desk or another interface'
+      : '';
+  }
+
+  function renderDeskPanel() {
+    let title, detail, badge, tone = 'ready';
+    if (experimentStatusError) {
+      title = '暂时无法连接服务'; badge = '连接异常 / Offline'; tone = 'error';
+      detail = '正在重试连接。连接恢复前，设备操作不可用。 / Reconnecting. Device controls remain unavailable until the service responds.';
+    } else if (!experimentLoaded) {
+      title = '正在连接服务'; badge = '连接中 / Connecting'; tone = 'loading';
+      detail = '正在获取实验状态，请稍候。 / Loading experiment status. Please wait.';
+    } else if (!experiment.desk_panel_supported) {
+      title = '需要更新后端服务'; badge = '功能未加载 / Unavailable'; tone = 'error';
+      detail = '当前后端未提供设备恢复接口。结束实验后重载服务。 / This backend does not support device recovery. Reload after ending the experiment.';
+    } else if (deskBusy() && experiment.status === 'handling_fault') {
+      title = '正在优先处理设备故障'; badge = '设备恢复优先 / Recovery first'; tone = 'busy';
+      detail = '先核对停止原因；控制器故障会先请求 Programming，随后开放本面板。此阶段不会采集执行后图像或进行模型复盘。 / Checking the stop cause. Controller faults request Programming before opening this panel. No post-execution image capture or model review runs in this phase.';
+    } else if (deskBusy()) {
+      title = experiment.status === 'reviewing' ? '实验正在复盘，请等待' : '实验正在进行，请等待';
+      badge = '暂不可操作 / Busy'; tone = 'busy';
+      detail = '此时无需读取或操作设备。实验停下后，这里会自动查询设备状态。也可暂停派发并等待当前操作完成；暂停不是急停。 / No device action is needed now. Status will load when the experiment stops. You may pause dispatch and wait for the current operation; pause is not an emergency stop.';
+    } else if (deskReadPhase === 'loading') {
+      title = '正在查询设备状态'; badge = '查询中 / Reading'; tone = 'loading';
+      detail = '正在读取模式、关节制动器和故障信息；不会执行恢复或运动。 / Reading mode, brakes and recovery information. No recovery or motion is requested.';
+    } else if (unlockingJoints) {
+      title = '正在执行你确认的设备操作'; badge = '处理中 / Processing'; tone = 'loading';
+      detail = '请等待下方操作结果，不要重复点击。 / Wait for the operation result below; do not submit again.';
+    } else if (deskReadPhase === 'error') {
+      title = '设备状态查询失败'; badge = '需要检查 / Check connection'; tone = 'error';
+      detail = deskReadError + '\n可点击“刷新设备状态”重试；查询失败不等于机械臂故障。 / Use Refresh device status to retry. A failed query does not by itself mean a robot fault.';
+    } else if (deskState && deskState.recovery) {
+      title = '设备有待处理的故障提示'; badge = '等待人工处理 / Your turn'; tone = 'busy';
+      detail = deskState.confirmable
+        ? '先检查下方具体故障、处理现场原因，再点击“确认当前故障”。 / Inspect the recovery below and resolve its physical cause before confirming it.'
+        : '这类故障需要专门的现场恢复流程，不能用普通确认按钮处理。 / This fault requires a dedicated recovery procedure, not a generic confirmation.';
+    } else if (deskState) {
+      title = '设备状态已更新'; badge = deskSynthetic ? 'Mock / 模拟状态' : '可以操作 / Available';
+      detail = '按需要选择下方操作。设备面板不会自动解锁、回位或启动实验。 / Choose only the actions you need. This panel never automatically unlocks, returns the arm or starts an experiment.';
+    } else {
+      title = '准备查询设备状态'; badge = '准备查询 / Pending'; tone = 'loading';
+      detail = '服务空闲后会自动查询一次，你也可以点击“刷新设备状态”。 / Status is read once when the service is idle; you can also refresh it manually.';
+    }
+    renderDeskControlButton();
+    $('exp-desk-title').textContent = title;
+    $('exp-desk-guidance').textContent = detail;
+    $('exp-desk-badge').textContent = badge;
+    $('exp-desk-availability').dataset.tone = tone;
+    $('exp-monitor-device').dataset.tone = tone;
+    $('exp-monitor-status').textContent = title + ' · ' + badge;
+    $('exp-desk-background').hidden = !experiment.busy || deskBusy();
+    $('exp-desk-fci').hidden = !deskState || deskState.operating_mode !== 'Execution' || deskState.fci === 'Active';
+    const stateHost = $('exp-desk-state');
+    stateHost.hidden = !deskState;
+    $('exp-desk-stamp').hidden = !deskState;
+    if (deskState) {
+      $('exp-desk-stamp').textContent = (deskSynthetic ? 'Mock 软件状态 · ' : '') +
+        '读取于 / Read at ' + new Date(deskReadAt).toLocaleTimeString() + (experiment.busy ? ' · 上次查询结果 / Previous reading' : '');
+      const modes = {Programming:'人工编程 / Programming', Execution:'执行 / Execution', SafetyRecovery:'安全恢复 / Safety recovery', SelfTest:'自检 / Self-test', Undefined:'未就绪 / Not ready'};
+      const brakes = {Locked:'已锁住 / Locked', Unlocked:'已解锁 / Unlocked', Mixed:'部分锁住 / Mixed'};
+      const unknown = '设备未返回 / Not reported';
+      const values = [['操作模式 / Mode', modes[deskState.operating_mode] || deskState.operating_mode || unknown],
+        ['关节制动器 / Joint brakes', brakes[deskState.brake_state] || deskState.brake_state || unknown],
+        ['外部控制 / FCI', {Active:'已启用 / Active', Inactive:'未启用 / Inactive'}[deskState.fci] || deskState.fci || unknown],
+        ['本网页控制权 / This page’s control', deskState.has_control === true ? '已持有 / Acquired' : deskState.has_control === false ? '未持有 / Not acquired' : unknown]];
+      stateHost.replaceChildren(...values.map(([label, value]) => {
+        const item = el('div', 'desk-metric'); item.append(el('span', '', label), el('strong', '', value)); return item;
+      }));
+    }
+    $('exp-desk-recovery-summary').hidden = !deskState || !deskState.recovery;
+    if (deskState && deskState.recovery) {
+      const r = deskState.recovery;
+      $('exp-desk-recovery-details').textContent = [errorText_({message:r.type}),
+        ...(r.safetyErrors || r.safeInputs || []).map(code => errorText_({message:code})),
+        ...(r.joints ? ['关节 / Joints: ' + r.joints.join(', ')] : [])].join('\n');
+    }
+    $('exp-desk-control-hint').hidden = deskBusy() || !deskState || deskState.has_control;
+    $('exp-desk-confirm-hint').textContent = deskBusy() ? '当前设备操作结束后，才能进行设备恢复。 / Recovery becomes available once the current device operation finishes.'
+      : !deskState ? '查询设备状态后，才能确认具体故障。 / Read device status before acknowledging a specific recovery.'
+      : !deskState.recovery ? '当前没有需要 Confirm 的设备提示，无需点击此按钮。 / No recovery acknowledgement is currently required.'
+      : !deskState.confirmable ? '当前故障需要专门恢复，普通 Confirm 不可用。 / This recovery cannot use the generic Confirm button.'
+      : Date.now() - deskReadAt >= 55000 ? '故障信息已超过确认时限，请先刷新状态。 / Refresh the expired recovery information before confirming.'
+      : '仅确认上方显示的故障，不会自动解锁或继续实验。 / Only acknowledge the recovery shown above; no automatic unlock or resume.';
+  }
+  async function readDeskStatus() {
+    deskState = null; deskReadPhase = 'loading'; deskReadError = ''; deskAutoReadAttempted = true;
+    renderControls();
+    try {
+      const value = await request('desk-operation', {action: 'status'});
+      if (!value.ok) throw new Error(errorText_({message: value.error || 'desk_connection_or_status_failed'}));
+      deskState = value.state; deskReadAt = Date.now(); deskSynthetic = !!value.synthetic;
+      deskReadPhase = 'ready';
+      return true;
+    } catch (error) {
+      deskReadPhase = 'error'; deskReadError = error.message;
+      return false;
+    } finally { renderControls(); }
+  }
+  async function deskAction(action) {
+    if (unlockingJoints) return;
+    const view = deskState;
+    if (action !== 'status' && action !== 'acquire' && !window.confirm(DESK_ACTIONS[action][1] +
+      (action === 'confirm_recovery' ? '\n' + JSON.stringify(view && view.recovery, null, 2) : ''))) return;
+    unlockingJoints = true;
+    renderControls();
+    const output = $('exp-unlock-result');
+    if (action !== 'status') output.textContent = '正在处理，请等待设备结果… / Waiting for device response…';
+    try {
+      if (action === 'acquire') showDeskGrantPrompt();
+      if (action === 'status') { await readDeskStatus(); }
+      else {
+        deskState = null;
+        const body = {action, confirmed: true};
+        if (action === 'confirm_recovery') body.recovery_view_id = view && view.recovery_view_id;
+        const value = await request('desk-operation', body);
+        output.textContent = deskResult(value);
+        // The acquire receipt is produced only after Desk verifies has_control.
+        // Never close optimistically just because the request was submitted.
+        if (action === 'acquire') finishDeskGrantPrompt(value.ok === true, deskResult(value));
+        try { await readDeskStatus(); } catch (_) { deskState = null; deskReadPhase = 'error'; deskReadError = '状态查询失败，请刷新重试 / Status query failed; refresh to retry'; }
+      }
+    } catch (error) {
+      deskState = null; deskReadPhase = 'error'; deskReadError = error.message; output.textContent = error.message;
+      if (action === 'acquire') finishDeskGrantPrompt(false, error.message);
+    }
+    finally { unlockingJoints = false; renderControls(); }
+  }
+  for (const [button, action] of Object.entries({status:'status', programming:'programming', execution:'execution', fci:'enable_fci', recovery:'confirm_recovery', controller:'controller_recover'}))
+    bind('exp-desk-' + button, () => deskAction(action));
+  bind('exp-unlock', async () => {
+    if (unlockingJoints) return;
+    if (!confirm('确认人员、机械臂和周围环境允许安全释放关节制动器？确认后将执行 Desk 的 Unlock Joints。\nIs it safe to release the joint brakes? Confirm to execute Desk Unlock Joints.')) return;
+    unlockingJoints = true; deskState = null; renderControls();
+    const output = $('exp-unlock-result');
+    output.textContent = '正在请求解锁；首次控制权交接请在 Desk 点 Grant，最多等待 30 秒… / Requesting unlock; grant the first handover in Desk within 30 seconds…';
+    try { output.textContent = unlockResult(await request('unlock', {confirmed: true}));
+      if (experiment.desk_panel_supported) {
+        try { await readDeskStatus(); } catch (_) { deskState = null; deskReadPhase = 'error'; deskReadError = '状态刷新失败，操作结果保留在下方 / Status refresh failed; the operation result is retained below'; }
+      } }
+    catch (error) { output.textContent = '解锁未完成 / Unlock not completed: ' + error.message; }
+    finally { unlockingJoints = false; renderControls(); }
+  });
+  async function releaseDeskControl() {
+    if (unlockingJoints) return;
+    unlockingJoints = true; deskState = null; renderControls();
+    try {
+      const value = await request('desk-control/release', {});
+      $('exp-unlock-result').textContent = value.ok ? (value.synthetic ? 'Mock：模拟释放控制权 / Mock control release only' : 'Desk 控制权已释放 / Desk control released') : errorText_({message: value.error});
+      if (experiment.desk_panel_supported) {
+        try { await readDeskStatus(); } catch (_) { deskState = null; deskReadPhase = 'error'; deskReadError = '状态刷新失败，操作结果保留在下方 / Status refresh failed; the operation result is retained below'; }
+      }
+    } finally { unlockingJoints = false; renderControls(); }
+  }
+  bind('exp-desk-acquire', async () => {
+    if (deskState?.has_control === true) await releaseDeskControl();
+    else if (deskState?.has_control === false) await deskAction('acquire');
+  });
   bind('exp-return', async () => {
     await request('experiment/return', {session_id: experiment.session_id, confirmed: true});
   });
@@ -524,8 +953,48 @@
   const PROVIDERS = {openai: 'ChatGPT / OpenAI-compatible', claude: 'Claude Messages'};
   const defaultBase = provider => provider === 'claude' ? 'https://api.anthropic.com/v1' : 'https://api.openai.com/v1';
 
+  $('exp-test-api').onclick = async () => {
+    if (!settings || !settings.api_test_supported || apiTestBusy) return;
+    const button = $('exp-test-api'), output = $('exp-api-test-result');
+    const profileId = settings.profile_id, profile = settings.profiles[profileId];
+    apiTestBusy = true;
+    button.disabled = true;
+    output.textContent = `正在测试 / Testing: ${profile.name} · ${profile.model}…`;
+    const details = {
+      ok: '网络、鉴权与模型响应通过 / Network, authentication and model response passed',
+      model_request_timeout: '连接或响应超时 / Connection or response timed out',
+      model_connection_failed: '网络连接失败，请检查 DNS、网络或代理 / Connection failed; check DNS, network or proxy',
+      model_proxy_failed: '代理连接失败 / Proxy connection failed',
+      model_tls_failed: 'TLS/证书验证失败 / TLS or certificate verification failed',
+      model_transport_failed: '请求传输失败 / Request transport failed',
+      model_configuration_error_key_missing: '未配置 API key / API key missing',
+      model_configuration_error_key_format: 'API key 格式错误 / Invalid API key format',
+      model_configuration_error_model_missing: '未配置模型名称 / Model name missing',
+      model_configuration_error_request_header: '请求头配置无效 / Invalid request header configuration',
+      model_configuration_error_http_401: '鉴权失败（HTTP 401） / Authentication failed (HTTP 401)',
+      model_configuration_error_http_403: '访问被拒绝（HTTP 403） / Access denied (HTTP 403)',
+      invalid_model_json: '服务已响应，但响应格式不符合要求 / Service responded with an invalid format',
+      unexpected_model_response: '服务已响应，但模型未返回预期测试结果 / Model response did not match the test',
+      model_test_failed: '测试失败 / Test failed'
+    };
+    try {
+      const result = await request('experiment/test-api', {profile_id: profileId});
+      const http = /^model_request_failed_http_(\d+)$/.exec(result.code);
+      const detail = details[result.code] || (http ? `服务返回 HTTP ${http[1]} / Service returned HTTP ${http[1]}` : result.code);
+      output.textContent = `${result.ok ? '通过 / Passed' : '失败 / Failed'} · ${result.profile_name} · ${result.model} · ${(result.elapsed_ms / 1000).toFixed(1)} s\n${detail}`;
+    } catch (error) {
+      output.textContent = '测试未完成 / Test did not complete: ' + error.message;
+    } finally {
+      apiTestBusy = false;
+      button.disabled = false;
+    }
+  };
+
   function renderSettings() {
     if (!settings) return;
+    $('exp-test-api').disabled = apiTestBusy || !settings.api_test_supported;
+    if (!settings.api_test_supported) $('exp-api-test-result').textContent =
+      '新功能等待后台重启后启用 / Backend restart required to enable this feature';
     const mode = $('exp-mode').value;
     $('exp-codex-fields').hidden = mode !== 'codex';
     $('exp-api-fields').hidden = mode !== 'api';
@@ -641,8 +1110,6 @@
 
   /* --------------------------------------------------- what the agent receives */
   const PROMPT_ROWS = [
-    ['task', '任务 / Task', '你填的目标和完成条件 / Your goal and completion criteria'],
-    ['skills', '技能库 / Skill library', '你上传的参考资料 / Reference material you uploaded'],
     ['api', '可用接口 / Available API', '机器生成：24 个公开函数的签名与语义 / Machine-generated: signatures and semantics'],
     ['observation', '观测 / Observation', '机器生成：机器人状态与相机标定 / Machine-generated: robot state and calibration'],
     ['history', '历史 / History', '机器生成：此前每一版的程序与反馈 / Machine-generated: previous versions and feedback'],
@@ -661,8 +1128,8 @@
       const context = data.context || {};
       const images = (data.blocks || []).filter(b => b.type === 'image');
       summary.replaceChildren();
-      summary.append(el('strong', '', `system ${data.system_chars} 字符 + user ${data.context_chars} 字符 + ${images.length} 张相机图像`),
-        el('span', '', ' / system + user JSON + camera images'));
+      summary.append(el('strong', '', `system ${data.system_chars} 字符 + 任务与指导 ${data.task_message_chars || 0} 字符 + 配套上下文 ${data.context_chars} 字符 + ${images.length} 张相机图像`),
+        el('span', '', ' / system → task & guidance → supporting context & images'));
       const table = el('table', 'exp-table');
       for (const [key, label, note] of PROMPT_ROWS) {
         if (context[key] === undefined) continue;
@@ -673,12 +1140,11 @@
       }
       body.append(table);
       const yours = el('div', 'exp-prompt-yours');
-      yours.append(el('span', '', '你填的部分，原样送出 / Your input, sent verbatim'),
-        el('pre', '', (context.task || {}).language || '(empty)'));
-      if (context.skills) yours.append(el('span', '', `技能库 / Skill library: ${context.skills.name} · ${context.skills.included}/${context.skills.file_count} 个文件`));
+      yours.append(el('span', '', '先发送：任务与 AC guidance / Sent first: task & AC guidance'),
+        el('pre', '', data.task_message || (context.task || {}).language || '(empty)'));
       body.append(yours);
       fold(body, 'system 消息全文 / Full system message', data.system);
-      fold(body, 'user 消息 JSON 全文 / Full user JSON', context);
+      fold(body, '随后发送：配套上下文 JSON / Sent next: supporting context JSON', context);
     } catch (error) {
       summary.textContent = errorText_({message: error.message});
     }
@@ -688,7 +1154,7 @@
   /* ------------------------------------------------------------ saved cases */
   /* Selection is by NAME: each saved case is a named row you click. The name
      field is only used when saving, so picking and naming never share a box. */
-  let presets = [], skillSet = {libraries: []}, selectedPreset = null, pendingZip = null;
+  let presets = [], skillSet = {libraries: []}, selectedPreset = null, pendingReference = null;
 
   const presetById = id => presets.find(p => p.id === id);
   const TEXT_SUFFIX = /\.(md|markdown|txt|py|json|ya?ml|rst|cfg|ini|toml)$/i;
@@ -702,7 +1168,7 @@
   }
 
   function locked() {
-    return !['idle', 'completed', 'exhausted', 'stopped'].includes(experiment.status || 'idle')
+    return referenceFormBusy || !['idle', 'completed', 'exhausted', 'stopped'].includes(experiment.status || 'idle')
       || Boolean(experiment.busy);
   }
 
@@ -752,7 +1218,8 @@
     $('exp-speed').value = preset.speed || 0.05;
     recordWanted = new Set((preset.record || '').split(',').map(x => x.trim()).filter(Boolean));
     renderRecordCameras();
-    pendingZip = null;
+    pendingReference = null;
+    $('exp-skills-file').value = '';
     if (preset.skills && (skillSet.libraries || []).some(l => l.name === preset.skills)) {
       $('exp-skills-pick').value = preset.skills;
     } else {
@@ -783,6 +1250,7 @@
   bind('exp-preset-save', async () => {
     const name = $('exp-preset-name').value.trim();
     if (!name) throw Error('先给这个任务起个名字 / Name this case first');
+    if (pendingReference) await uploadPendingReference();
     presets = (await request('experiment/presets', {
       name, goal: $('exp-goal').value, criteria: $('exp-criteria').value,
       skills: chosenLibrary(), speed: Number($('exp-speed').value),
@@ -793,10 +1261,8 @@
     notice('常用任务已保存 / Case saved');
   });
 
-  /* ------------------------------------------------- reference material (zip) */
-  /* The file is chosen and previewed in the browser; it only reaches the server
-     when the run starts, so picking a zip never changes anything on its own. */
-  const chosenLibrary = () => pendingZip ? pendingZip.name : $('exp-skills-pick').value;
+  /* ------------------------------------------------------ reference material */
+  const chosenLibrary = () => pendingReference ? pendingReference.label : $('exp-skills-pick').value;
 
   function readZipEntries(bytes) {
     const view = new DataView(bytes.buffer), text = new TextDecoder();
@@ -820,31 +1286,31 @@
 
   function renderSkillChoice() {
     const preview = $('exp-skills-preview'), picker = $('exp-skills-pick');
-    picker.disabled = locked() || Boolean(pendingZip);
+    picker.disabled = locked() || Boolean(pendingReference);
     $('exp-skills-choose').disabled = locked();
     preview.replaceChildren();
-    if (pendingZip) {
+    if (pendingReference) {
       const head = el('div', 'exp-attach-chosen');
-      head.append(el('strong', '', '已选择 / Chosen: ' + pendingZip.file),
-        el('small', '', `${pendingZip.keep.length} 个文本文件将发给 Agent，${pendingZip.drop.length} 个会被忽略 · ${Math.round(pendingZip.size / 1024)} KB`));
+      head.append(el('strong', '', '已选择 / Chosen: ' + pendingReference.label),
+        el('small', '', `${pendingReference.keep.length} 个文本文件 / text files · ${pendingReference.drop.length} 个跳过 / skipped · ${Math.round(pendingReference.size / 1024)} KB`));
       const clear = el('button', 'quiet', '取消选择 / Clear');
       clear.type = 'button';
       clear.disabled = locked();
-      clear.onclick = () => { pendingZip = null; $('exp-skills-file').value = ''; renderSkillChoice(); renderPresets(); };
+      clear.onclick = () => { pendingReference = null; $('exp-skills-file').value = ''; renderSkillChoice(); renderPresets(); };
       head.append(clear);
       preview.append(head);
       const list = el('div', 'exp-skills-list');
-      for (const entry of pendingZip.keep.slice(0, 40)) {
+      for (const entry of pendingReference.keep.slice(0, 40)) {
         const row = el('div', 'exp-skill-row');
         row.append(el('strong', '', entry.name), el('small', '', entry.bytes + ' B'));
         list.append(row);
       }
-      if (pendingZip.keep.length > 40) list.append(el('p', 'exp-trail-hint', `…另有 ${pendingZip.keep.length - 40} 个`));
-      for (const entry of pendingZip.drop.slice(0, 8)) {
+      if (pendingReference.keep.length > 40) list.append(el('p', 'exp-trail-hint', `…另有 ${pendingReference.keep.length - 40} 个 / more`));
+      for (const entry of pendingReference.drop.slice(0, 8)) {
         list.append(el('p', 'exp-skill-skipped', '将忽略 / Ignored: ' + entry.name));
       }
       preview.append(list);
-      preview.append(el('p', 'exp-trail-hint', '点「开始实验」时才会上传 / Uploaded when you start the experiment'));
+      preview.append(el('p', 'exp-trail-hint', '保存常用任务或开始实验时上传 / Uploaded when you save the case or start the experiment'));
       return;
     }
     const name = picker.value;
@@ -864,46 +1330,81 @@
   }
 
   $('exp-skills-choose').onclick = () => $('exp-skills-file').click();
-  $('exp-skills-pick').onchange = () => { pendingZip = null; renderSkillChoice(); renderPresets(); };
+  $('exp-skills-pick').onchange = () => { pendingReference = null; renderSkillChoice(); renderPresets(); };
   $('exp-skills-file').onchange = async () => {
-    const file = $('exp-skills-file').files[0];
-    if (!file) return;
+    const input = $('exp-skills-file');
+    const files = Array.from(input.files);
+    if (!files.length || locked()) return;
+    referenceFormBusy = true;
+    renderControls();
     notice('');
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const entries = readZipEntries(bytes).filter(e => !e.name.endsWith('/'));
-      const usable = e => TEXT_SUFFIX.test(e.name) && !e.name.split('/').some(p => p.startsWith('.'))
-        && !e.name.split('/').includes('..');
-      const keep = entries.filter(usable), drop = entries.filter(e => !usable(e));
-      if (!keep.length) throw Error('这个 zip 里没有可用的文本文件 / This zip has no usable text files');
-      pendingZip = {file: file.name, name: file.name.replace(/\.zip$/i, ''), size: file.size,
-                    keep, drop, bytes};
-      renderSkillChoice();
-      renderPresets();
+      const first = files[0];
+      const size = files.reduce((total, file) => total + file.size, 0);
+      if (files.length === 1 && /\.zip$/i.test(first.name)) {
+        if (size > 8 * 1024 * 1024) throw Error('ZIP 最大 8 MiB / ZIP limit is 8 MiB');
+        const bytes = new Uint8Array(await first.arrayBuffer());
+        const entries = readZipEntries(bytes).filter(e => !e.name.endsWith('/'));
+        const usable = e => TEXT_SUFFIX.test(e.name) && !e.name.split('/').some(p => p.startsWith('.'));
+        const keep = entries.filter(usable), drop = entries.filter(e => !usable(e));
+        if (!keep.length) throw Error('这个 ZIP 里没有可用的文本文件 / This ZIP has no usable text files');
+        pendingReference = {label: first.name, size, keep, drop, bytes};
+      } else {
+        if (!files.every(f => /\.md$/i.test(f.name))) {
+          throw Error('请选择一个 ZIP，或只选 .md 文件 / Choose one ZIP or only .md files');
+        }
+        if (size > 24 * 1024 * 1024) throw Error('这组文件超过 24 MiB / Batch exceeds 24 MiB');
+        const names = new Set();
+        const keep = [];
+        for (const file of files) {
+          if (file.name.startsWith('.') || /[\\/]/.test(file.name)) throw Error('无效文件名 / Invalid filename · ' + file.name);
+          if (names.has(file.name)) throw Error('文件名重复 / Duplicate filename · ' + file.name);
+          if (file.size > 256 * 1024) throw Error('文件超过 256 KiB / File exceeds 256 KiB · ' + file.name);
+          names.add(file.name);
+          keep.push({name: file.name, bytes: file.size});
+        }
+        const label = files.length === 1 ? first.name : first.name + ' +' + (files.length - 1);
+        pendingReference = {label, size, keep, drop: [], files};
+      }
     } catch (error) {
-      pendingZip = null;
-      $('exp-skills-file').value = '';
       notice(error.message);
-      renderSkillChoice();
+    } finally {
+      input.value = '';
+      referenceFormBusy = false;
+      renderControls();
     }
   };
 
-  async function uploadPendingZip() {
-    let binary = '';
-    for (let i = 0; i < pendingZip.bytes.length; i += 0x8000) {
-      binary += String.fromCharCode.apply(null, pendingZip.bytes.subarray(i, i + 0x8000));
+  async function uploadPendingReference() {
+    const selection = pendingReference;
+    let body;
+    if (selection.files) {
+      const markdown = [];
+      const decoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
+      for (const file of selection.files) {
+        const bytes = await file.arrayBuffer();
+        let content;
+        try { content = decoder.decode(bytes); }
+        catch { throw Error('文件需要使用 UTF-8 编码 / Save the file as UTF-8 · ' + file.name); }
+        markdown.push({name: file.name, content});
+      }
+      body = {markdown_files: markdown};
+    } else {
+      let binary = '';
+      for (let i = 0; i < selection.bytes.length; i += 0x8000) {
+        binary += String.fromCharCode.apply(null, selection.bytes.subarray(i, i + 0x8000));
+      }
+      body = {name: selection.label.replace(/\.zip$/i, ''), archive_base64: btoa(binary)};
     }
-    const value = await request('experiment/skills', {name: pendingZip.name, archive_base64: btoa(binary)});
-    pendingZip = null;
-    $('exp-skills-file').value = '';
-    renderSkills(value);
-    return value;
+    const value = await request('experiment/skills', body);
+    pendingReference = null;
+    renderSkills(value, value.active);
   }
 
   /* -------------------------------------------------------- stored libraries */
-  function renderSkills(value) {
+  function renderSkills(value, chosen = $('exp-skills-pick').value) {
     skillSet = value;
-    const picker = $('exp-skills-pick'), chosen = picker.value;
+    const picker = $('exp-skills-pick');
     picker.replaceChildren();
     const none = document.createElement('option');
     none.value = ''; none.textContent = '不使用参考资料 / No reference material';
@@ -923,7 +1424,7 @@
     if (host) {
       host.replaceChildren();
       if (!(value.libraries || []).length) {
-        host.append(el('p', 'exp-trail-hint', '还没有保存过参考资料。在「开始实验」里选一个 zip 即可。 / None saved yet — pick a zip in Start experiment.'));
+        host.append(el('p', 'exp-trail-hint', '暂无已保存的参考资料 / No saved reference libraries'));
       }
       for (const library of value.libraries || []) {
         const row = el('div', 'exp-profile');
@@ -984,7 +1485,7 @@
   }
 
   /* ----------------------------------------------------------- record archive */
-  const RECORD_STATUS = {completed: 'AI 报告完成 / AI reported complete', exhausted: '八版用尽 / Budget exhausted',
+  const RECORD_STATUS = {completed: 'Agent 已结束 / Agent ended', exhausted: '八版用尽 / Budget exhausted',
     stopped: '人工结束 / Ended by operator', error: '出错 / Error', waiting_operator: '等待人工 / Waiting',
     waiting_reset: '等待复位 / Waiting for reset', interrupted: '重启中断 / Interrupted'};
 
@@ -1026,7 +1527,7 @@
       };
       summary.append(pick,
         el('span', 'exp-record-when', new Date((row.updated_s || 0) * 1000).toLocaleString()),
-        el('span', `chat-tag ${row.succeeded ? '' : 'error'}`, row.succeeded ? '完成 / Complete' : '未完成 / Not complete'),
+        el('span', `chat-tag ${row.succeeded ? '' : 'error'}`, row.succeeded ? 'AI 报告成功 / AI reported success' : row.completion_report?.outcome === 'unknown' ? '结果未确认 / Outcome unknown' : '未完成 / Not complete'),
         el('span', 'exp-version-sum', row.goal || '(no goal)'));
       for (const tag of row.tags || []) summary.append(el('span', 'exp-record-tag', tag));
       if ((row.videos || []).length) summary.append(el('span', 'exp-record-meta', '🎥 ' + row.videos.length));
@@ -1119,6 +1620,8 @@
     refreshing = true;
     try {
       const next = await request('experiment/state');
+      experimentLoaded = true;
+      experimentStatusError = false;
       const changed = next.session_id !== experiment.session_id;
       if (changed) {
         $('exp-versions').replaceChildren();
@@ -1127,10 +1630,20 @@
         if (next.criteria) $('exp-criteria').value = next.criteria;
       }
       const settled = experiment.busy && !next.busy;
+      const deskSettled = deskBusy() && !deskBusy(next);
+      if (changed || deskSettled || deskBusy(next)) { deskAutoReadAttempted = false; deskState = null; deskReadPhase = 'waiting'; }
       experiment = next;
       render();
       // A finished run is a new archive entry; refresh the list once, not per poll.
       if (changed || settled) loadRecords();
+      if (!deskBusy(next) && next.desk_panel_supported && !unlockingJoints && !deskAutoReadAttempted && !$('experiment-panel').hidden) {
+        deskAutoReadAttempted = true;
+        deskAction('status').catch(() => {});
+      }
+    } catch (error) {
+      experimentStatusError = true;
+      renderControls();
+      throw error;
     } finally { refreshing = false; }
   }
 

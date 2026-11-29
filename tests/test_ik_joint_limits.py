@@ -57,5 +57,17 @@ class IKJointLimitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'IK pose-constrained solver'):
             self.kin.solve(goal,INCIDENT_START)
 
+    def test_path_failure_reports_waypoint_without_claiming_global_unreachability(self):
+        from unittest.mock import patch
+        with patch.object(Kinematics,'solve',side_effect=ValueError('mock local solver failure')):
+            with self.assertRaises(ValueError) as caught:
+                plan_path(dict(q=INCIDENT_START,has_errors=False,T_base_ee=self.kin.forward(INCIDENT_START)),
+                    pose_dict(INCIDENT_TARGET),config(),None,scene_factory=None)
+        details=caught.exception.details
+        self.assertEqual(details['check_stage'],'cartesian_path_ik')
+        self.assertEqual(details['dispatch'],'not_sent')
+        self.assertGreater(details['path_fraction'],0)
+        self.assertEqual(details['endpoint_reachability'],'not_determined_by_local_path_failure')
+
 
 if __name__=='__main__':unittest.main()

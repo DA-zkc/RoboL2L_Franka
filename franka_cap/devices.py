@@ -57,8 +57,15 @@ def calibration(cfg, name, state):
     if cal.get("camera_serial") != cfg[name + "_serial"] or cal.get("units") != "meters":
         raise ValueError(f"{name} calibration serial/units mismatch")
     if name == "wrist":
-        if cal.get("parent_frame") != "EE" or cal.get("status") != "validated":
+        expected_sha = cfg.get('wrist_calibration_sha256')
+        if expected_sha and expected_sha != digest(path):
+            raise ValueError('Wrist calibration file hash mismatch')
+        accepted = (cal.get('status') == 'accepted_under_relaxed_thresholds'
+                    and cfg.get('wrist_calibration_sha256') == digest(path))
+        if cal.get("parent_frame") != "EE" or not (cal.get("status") == "validated" or accepted):
             raise ValueError("Wrist calibration not validated for configured EE")
+        if not np.allclose(matrix(state['F_T_EE']), matrix(cal['F_T_EE']), atol=1e-7, rtol=0):
+            raise ValueError('Wrist calibration EE configuration mismatch')
         transform = matrix(state["T_base_ee"]) @ matrix(cal["T_EE_camera"])
     else:
         if cal.get("parent_frame") != "base" or cal.get("status") != "active_runtime_configuration":
@@ -71,6 +78,15 @@ def _check_intrinsics(meta, cal):
     reference = cal["intrinsics"]
     if any(meta[k] != reference[k] for k in ("width", "height")):
         raise ValueError("Camera resolution differs from calibration")
+    if cal.get('camera_model') == 'Orbbec Gemini 305':
+        if any(not np.isclose(meta[k],reference[k],rtol=0,atol=1e-3) for k in ('fx','fy','ppx','ppy')):
+            raise ValueError('Camera intrinsics differ from calibration')
+        actual=np.asarray(meta.get('coeffs',[]),dtype=float)
+        expected=np.asarray(reference['coeffs'],dtype=float)
+        if actual.shape!=expected.shape or not np.allclose(actual,expected,rtol=0,atol=1e-6):
+            raise ValueError('Camera distortion differs from calibration')
+        if meta.get('model','').split('.')[-1]!=reference['model'].split('.')[-1]:
+            raise ValueError('Camera distortion model differs from calibration')
 
 
 def _realsense():
@@ -84,6 +100,17 @@ def _realsense():
 
 
 def wrist_capture(cfg, directory):
+    if cfg.get('wrist_backend','realsense') != 'realsense':
+        from robol2l_deploy.adapters.rgbd import camera_source
+        source=camera_source(cfg,'wrist')
+        try:
+            source.open();frame=source.read()
+            if not cv2.imwrite(str(directory/'rgb.png'),cv2.cvtColor(frame.rgb,cv2.COLOR_RGB2BGR)):
+                raise RuntimeError('Failed to save wrist RGB')
+            np.save(directory/'depth_m.npy',frame.depth_m,allow_pickle=False)
+            write_json(directory/'camera.json',frame.metadata)
+            return frame.metadata
+        finally:source.close()
     rs = _realsense()
     if rs.__version__ != "2.58.1":
         raise RuntimeError("Expected RSUSB librealsense 2.58.1")

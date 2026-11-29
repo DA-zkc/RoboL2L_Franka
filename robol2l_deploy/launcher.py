@@ -26,6 +26,7 @@ class HarnessLauncher:
         self.runtime_port, self.launcher_port = runtime_port, launcher_port
         self.client = requests.Session();self.client.trust_env = False
         self.lock = threading.RLock();self.process = None
+        self._desk_credentials = None  # Memory only; never part of record/snapshot.
         path = self.directory/'launcher.json'
         self.record = json.loads(path.read_text()) if path.exists() else {}
 
@@ -48,20 +49,33 @@ class HarnessLauncher:
             state = self.probe()
             running = bool(state or (self.process and self.process.poll() is None))
             return dict(running=running, session=self.record, runtime=state,
-                modes=['mock', 'panda_py', 'franky'], resumes_automatically=False)
+                modes=['mock', 'panda_py', 'franky'], resumes_automatically=False, desk_credentials_supported=True)
 
-    def connect(self, backend):
+    def connect(self, backend, desk_credentials=None):
         """Select an idle backend in one user action; repeated connects are idempotent."""
         if backend not in ('mock','panda_py','franky'):raise ValueError('unknown_backend')
+        if desk_credentials is not None:
+            from .adapters.desk import validate_credentials
+            desk_credentials = validate_credentials(desk_credentials)
+            if backend == 'mock': raise ValueError('desk_credentials_not_for_mock')
         with self.lock:
             current=self.snapshot()
             if current['running']:
                 state=current['runtime'] or {}
                 if state.get('busy') or state.get('cap_running'):raise ValueError('station_busy')
                 if self.record.get('backend')==backend and state and not state.get('closed'):
+                    if desk_credentials is not None:
+                        # Refresh credentials in the idle process without reconnecting devices.
+                        response = self.client.post(self.record['url']+'/api/hardware/desk-credentials',
+                            json=desk_credentials,
+                            headers={'X-Console-Request':'1','X-Session-Id':self.record['session_id']}, timeout=5)
+                        if not response.ok:
+                            raise ValueError('desk_credentials_update_failed_reload_runtime')
+                        self._desk_credentials = desk_credentials
+                        return self.snapshot()
                     return current
                 self.stop()
-            return self.start(backend)
+            return self.start(backend, desk_credentials=desk_credentials)
 
     def restart(self):
         """Reload installed code, retaining receipts and never resuming actions."""
@@ -76,8 +90,12 @@ class HarnessLauncher:
             self.save('reload_code_keep_receipts_no_action_resume')
             return result
 
-    def start(self, backend, *, history_directory=None):
+    def start(self, backend, *, history_directory=None, desk_credentials=None):
         if backend not in ('mock', 'panda_py', 'franky'):raise ValueError('unknown_backend')
+        if desk_credentials is not None:
+            from .adapters.desk import validate_credentials
+            desk_credentials = validate_credentials(desk_credentials)
+            if backend == 'mock': raise ValueError('desk_credentials_not_for_mock')
         with self.lock:
             if self.snapshot()['running']:raise ValueError('end_the_current_experiment_first')
             # Never attach to or terminate an unrelated listener at this port.
@@ -91,6 +109,11 @@ class HarnessLauncher:
             folder.mkdir(parents=True,exist_ok=history_directory is not None)
             env = dict(os.environ, ROBOL2L_LAUNCHER_URL=f'http://127.0.0.1:{self.launcher_port}',
                 ROBOL2L_MANAGED_SESSION=key)
+            credentials = desk_credentials or self._desk_credentials
+            if backend == 'mock':
+                env.pop('FRANKA_DESK_USERNAME', None); env.pop('FRANKA_DESK_PASSWORD', None)
+            elif credentials is not None:
+                env.update(FRANKA_DESK_USERNAME=credentials['username'], FRANKA_DESK_PASSWORD=credentials['password'])
             command = [sys.executable, '-m', 'franka_player.server', '--port', str(self.runtime_port),
                 '--data-dir', str(folder)]
             if backend == 'mock':command += ['--hardware-mock']
@@ -98,6 +121,8 @@ class HarnessLauncher:
             with (folder/'server.log').open('ab') as log:
                 self.process = subprocess.Popen(command, cwd=ROOT, env=env,
                     stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            if backend != 'mock' and desk_credentials is not None:
+                self._desk_credentials = desk_credentials
             self.record = dict(active=True, backend=backend, session_id=key, pid=self.process.pid,
                 url=f'http://127.0.0.1:{self.runtime_port}', directory=str(folder))
             self.save('start_read_only_session')
@@ -170,8 +195,8 @@ def launcher_handler(base, manager):
                 body = json.loads(self.rfile.read(length));route = urlparse(self.path).path
                 if route == '/api/launcher/start' and set(body) == {'backend'}:
                     return self.send(200, manager.start(body['backend']))
-                if route == '/api/launcher/connect' and set(body) == {'backend'}:
-                    return self.send(200, manager.connect(body['backend']))
+                if route == '/api/launcher/connect' and isinstance(body, dict) and {'backend'} <= set(body) <= {'backend','desk_credentials'}:
+                    return self.send(200, manager.connect(body['backend'], body.get('desk_credentials')))
                 if route == '/api/launcher/reload' and body == {}:
                     return self.send(200, manager.restart())
                 if route == '/api/launcher/stop' and body == {'confirmed':True}:

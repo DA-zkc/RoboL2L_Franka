@@ -94,6 +94,10 @@ class AttemptRecording:
         return self
 
     def __exit__(self, *error):
+        # Signal immediately, but defer blocking encoder joins/receipts until
+        # after the host has opened fault recovery controls.
+        for recorder in self.recorders.values():
+            recorder.stop.set()
         return False
 
     def receipts(self):
