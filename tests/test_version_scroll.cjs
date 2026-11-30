@@ -4,7 +4,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const root=require('node:path').resolve(__dirname,'..');
-const selectors={panel:'#exp-versions-card',body:'#exp-versions-card>.exp-fold-body'};
+const selectors={panel:'#exp-versions-card',body:'#exp-versions-card>.exp-version-list'};
 (async()=>{
  const browser=await chromium.launch({headless:true});
  for(const size of [{width:1600,height:1000},{width:1280,height:800},{width:390,height:844}]){
@@ -20,11 +20,14 @@ const selectors={panel:'#exp-versions-card',body:'#exp-versions-card>.exp-fold-b
    document.querySelector('#exp-now-title').textContent='等待复位 / Waiting for reset';
    document.querySelector('#exp-budget').innerHTML=Array.from({length:8},(_,i)=>`<button class="exp-slot">v0${i}</button>`).join('');
    document.querySelector('#exp-versions-empty').hidden=true;
+   document.querySelector('#exp-version-count').textContent='8';
    document.querySelector('#exp-desk-state').hidden=false;
    document.querySelector('#exp-desk-state').innerHTML=['模式 / Mode','FCI','本服务控制权 / This session','制动器 / Brakes'].map(label=>`<div class="desk-metric"><span>${label}</span><strong>测试状态 / Fixture</strong></div>`).join('');
    document.querySelector('#exp-versions').innerHTML=Array.from({length:8},(_,i)=>`<details class="exp-version" data-version="v0${i}"><summary><span class="exp-version-id">v0${i}</span><span class="exp-version-sum">长版本记录测试 / Long record fixture</span></summary><div class="exp-version-body">${Array.from({length:35},(_,n)=>`<div class="exp-record"><span>POST · ${n}</span><p>这是一段用于验证滚动的测试记录。Analysis, program feedback, and evidence remain accessible.</p></div>`).join('')}<p class="record-end">v0${i} 记录结尾 / Record end</p></div></details>`).join('');
   });
-  await page.locator('#exp-versions-card>summary').click();
+  assert.equal(await page.locator('#exp-versions-card>summary').count(),0,'Version list must not have an outer disclosure');
+  assert.equal(await page.locator('.exp-version:not([open])').count(),8,'Versions are individually collapsed');
+  if(process.env.SCREENSHOT_DIR) await page.screenshot({path:`${process.env.SCREENSHOT_DIR}/versions-${size.width}.png`});
   await page.locator('[data-version="v00"]>summary').click();
   const before=await page.evaluate(s=>Object.fromEntries(Object.entries(s).map(([k,v])=>{const e=document.querySelector(v);return[k,{client:e.clientHeight,scroll:e.scrollHeight,top:e.scrollTop,overflow:getComputedStyle(e).overflowY}]})),selectors);
   const rect=await page.locator(selectors.panel).boundingBox();

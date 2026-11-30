@@ -397,15 +397,14 @@ body.experiment-view{height:100dvh;overflow:hidden;display:flex;flex-direction:c
 .exp-monitor .exp-budget{padding-top:12px;gap:4px}
 #experiment-panel .exp-monitor .exp-slot{font-size:10px;padding:0;height:27px;border-radius:5px}
 #experiment-panel .exp-monitor .exp-budget-note{font-size:11px;line-height:1.5;margin:7px 0 0}
-.exp-monitor .exp-version-panel{flex-shrink:0;min-height:0}
-.exp-monitor .exp-version-panel[open]{display:block;flex:1;min-height:160px}
-.exp-monitor .exp-version-panel>summary{flex-shrink:0}
-/* Scroll the bounded details element itself. Its browser-generated content
-   wrapper does not constrain the inner body as a direct flex child. */
-#experiment-panel .exp-version-panel[open]{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
-.exp-monitor .exp-version-panel[open]>summary{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid var(--line)}
-.exp-monitor .exp-version-panel .exp-fold-body{overflow:visible;padding-right:10px}
-.exp-monitor .exp-version{scroll-margin-top:64px}
+.exp-monitor .exp-version-panel{display:block;flex:1;min-height:160px}
+#experiment-panel .exp-version-panel{padding:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.exp-monitor .exp-version-heading{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid var(--line);padding:14px 16px;margin:0}
+.exp-monitor .exp-version-heading h3{margin:0}
+.exp-monitor .exp-version-list{padding:12px}
+#experiment-panel .exp-monitor .exp-version{scroll-margin-top:64px;margin-top:0;flex-shrink:0}
+.exp-monitor .exp-version>summary::before{content:"▸";color:var(--muted)}
+.exp-monitor .exp-version[open]>summary::before{content:"▾"}
 #experiment-panel .exp-version-panel p{font-size:12px}
 .exp-monitor .exp-version>summary{padding:10px;gap:6px}
 .exp-monitor .exp-version-body{padding:11px}
@@ -438,7 +437,7 @@ body.experiment-view{height:100dvh;overflow:hidden;display:flex;flex-direction:c
  .exp-layout{display:flex;flex-direction:column;gap:14px}
  .exp-monitor{order:-1;position:static;height:auto}
  .exp-monitor .exp-monitor-device{max-height:none}
- .exp-monitor .exp-version-panel[open]{max-height:65dvh;flex:auto}
+ .exp-monitor .exp-version-panel{max-height:65dvh;flex:auto}
  .exp-workspace-heading{margin-top:6px}
  #experiment-panel .section-heading{flex-direction:row;align-items:center}
  .exp-fold>summary small{display:block;margin:3px 0 0}
@@ -479,5 +478,70 @@ body.experiment-view{height:100dvh;overflow:hidden;display:flex;flex-direction:c
 
 .exp-quick-nav a{text-align:center}
 .exp-quick-nav small{display:block;font-size:10px;color:var(--muted);line-height:1.4}
-#experiment-panel .exp-monitor .exp-version-panel:not([open]){margin-top:auto;margin-bottom:auto}
 .exp-monitor .exp-monitor-device{margin-top:0!important}
+
+/* Match the experiment workspace across controls, diagnostics and connection. */
+.simple-workbench:not(.experiment-view) .simple-header,
+.simple-workbench:not(.experiment-view) .simple-nav{max-width:none;width:100%}
+.simple-workbench:not(.experiment-view) .simple-header{padding:14px 24px;gap:16px}
+.simple-workbench:not(.experiment-view) .simple-header .brand{font-size:20px}
+.simple-workbench:not(.experiment-view) main{max-width:none;width:100%;padding:12px 24px 18px}
+.simple-workbench:not(.experiment-view) main>.status-strip{margin-bottom:12px;padding:7px 12px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher){font-size:14px;line-height:1.5}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) h2{font-size:19px;line-height:1.4;margin:0 0 10px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) h3{font-size:16px;line-height:1.4;margin:0 0 10px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(h2,h3) small{display:inline;font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(p,label){font-size:13px;line-height:1.55}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) p{margin:8px 0}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) label{margin:10px 0 4px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(p,label)>small{display:block;font-size:12px;color:var(--muted);line-height:1.45}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) button{font-size:13px;line-height:1.45;padding:8px 11px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(input,select,textarea){min-width:0;font-size:14px;line-height:1.5;padding:9px 10px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) textarea{min-height:76px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(.card,.camera-card){padding:18px;box-shadow:none;border-radius:12px;margin-bottom:14px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) .section-heading{margin-bottom:10px;gap:10px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(.two-column,.control-grid,.camera-grid){gap:14px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(.two-column,.control-grid)>.card{margin:0}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(.two-column,.control-grid){margin-bottom:14px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(.advanced,.cap-raw){border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) summary{font-size:13px;font-weight:500;color:#435a68}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(pre,code,.code-input){font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:12px;line-height:1.7}
+#api-panel textarea.code-input{min-height:240px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) .step-label{font-size:10px;letter-spacing:1.6px;margin-bottom:10px}
+:is(.page-panel:not(#experiment-panel),.simple-launcher) :is(.reference,.tool-card,.camera-state,.overlay-grid a){font-size:12px}
+#evidence-panel .job-row strong,#evidence-panel #artifact-list a{font-size:12px}
+#evidence-panel .job-row small{font-size:11px}
+#cap-panel .cap-outcome{padding:14px;border-radius:12px;background:var(--soft)}
+#cap-panel .cap-outcome[data-tone=attention]{background:#fffbf3}
+#cap-panel .cap-outcome[data-tone=error]{background:#fff7f6}
+#cap-panel .cap-outcome[data-tone=success]{background:#eef9f3}
+#cap-panel .cap-outcome>strong{font-size:14px;line-height:1.55;font-weight:550}
+#cap-panel .chat-card{border-radius:12px}
+#cap-panel .chat-summary{padding:12px}
+#cap-panel .chat-words strong{font-size:13px}
+#cap-panel .chat-words small{font-size:11px}
+#cap-panel .chat-body{padding:12px}
+#cap-panel .chat-body .chat-prose{font-size:13px;line-height:1.55}
+#cap-panel .chat-call>summary{font-size:12px}
+.simple-workbench:not(.experiment-view) .result-dock{padding:14px 18px;box-shadow:none;margin-top:14px}
+.simple-workbench:not(.experiment-view) .result-dock>summary{font-size:13px;font-weight:500}
+.simple-launcher{max-width:720px;padding:24px}
+.simple-launcher .brand{font-size:20px}
+.simple-launcher h1{font-size:24px;line-height:1.4;margin:26px 0 10px}
+.simple-launcher h1 small{font-size:12px;color:var(--muted);margin-left:6px}
+.simple-launcher .launcher-bookmark{margin:14px 0;padding:12px;border-radius:12px}
+.simple-launcher .connect-large{font-size:13px;line-height:1.45;padding:10px 12px}
+@media(min-width:1650px){
+ :is(.page-panel:not(#experiment-panel),.simple-launcher) :is(.card,.camera-card){padding:20px}
+}
+@media(max-width:760px){
+ .simple-workbench:not(.experiment-view) .simple-header{padding:12px 14px;gap:10px;flex-wrap:wrap}
+ .simple-workbench:not(.experiment-view) .simple-nav{padding:0 14px;flex-wrap:wrap;gap:6px}
+ .simple-workbench:not(.experiment-view) main{padding:12px}
+ .simple-workbench:not(.experiment-view) .tools-menu{margin-left:0}
+ .simple-workbench:not(.experiment-view) .status-strip>div{display:flex;flex-wrap:wrap;gap:6px}
+ :is(.page-panel:not(#experiment-panel),.simple-launcher) .section-heading{align-items:flex-start;flex-wrap:wrap}
+ :is(.page-panel:not(#experiment-panel),.simple-launcher) .section-heading .actions{flex-shrink:1}
+ .simple-launcher{padding:20px 14px}
+ .simple-launcher h1 small{display:block;margin:4px 0 0}
+}

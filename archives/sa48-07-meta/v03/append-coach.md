@@ -1,0 +1,154 @@
+# Accepted AC append log
+
+
+## Accepted AC: tg_1cebc030853acaac1509e83b0c42a34f
+
+### Original task goal
+
+Lift the lift cube off the table and hold it. Task requirements: lifted: Lift tg lift cube mkndojpkpecp object clear of its support and keep holding it. All requirements must hold together at completion.
+
+Source task: libero-pro:tg_1cebc030853acaac1509:0
+
+Selected round: 1
+
+Claim scope: Observed benefits in the listed categories on this task only; learning_behavior does not establish outcome, cost or transfer gains.
+
+### Strategic
+
+1. **Find the next blocking unknown.** Establish the actual goal, relevant object/support geometry and controller capabilities from public information. Reuse existing views and return payloads before observing again. Distinguish uncertainty that prevents a credible attempt from uncertainty execution can resolve; an unselected grasp candidate or imperfect cloud alone does not establish infeasibility.
+
+2. **Let execution test coupled assumptions.** Once a plausible runtime-derived plan exists, use ordinary task execution across the required variation rather than calibrating every component separately. Interpret results by prerequisites actually reached: early stops leave downstream behavior untested, while successful cases support reusing those parts.
+
+3. **Repair the limiting prerequisite.** Compare the earliest unsuccessful stage with achieved state, contact-relevant views and the finalized task outcome. Separate an acceptance mismatch from failure to achieve the needed physical state. Revise the implicated choice while preserving supported behavior; revisit downstream geometry when evidence actually tests it.
+
+4. **Validate sufficiency, then stop.** After reliable execution, complete any required necessity test with one meaningful alternative while preserving the rest. Let unchanged success overturn claims that extra precision is necessary; let a real loss restore the supported choice. Select an actually tested program and complete required validation. Do not pursue residual causes that cannot change the task decision.
+
+### Tactical
+
+- **When to use:** A motion call fails or stops, and the next decision is whether to repair acceptance or the physical plan.
+- **Method:** Before another robot trial, compare requested and achieved poses in the same frame, position/orientation errors, termination/status and relevant images. Relate the discrepancy to the next action's clearance/contact requirements, not just a numerical threshold. Compare an existing successful case when available; use finalized outcomes only in post-run analysis.
+- **Possible outcomes → next decisions:** Near-target completion with visible clearance and only the final tolerance check failing supports a narrowly justified acceptance change and end-to-end retest, not a new grasp design. A substantial error, frame discrepancy or observed interference instead calls for investigating localization, planning or control before relaxing acceptance. If finalized task and program outcomes both succeed, termination needs no failure repair. **Inconclusive:** missing or occluded evidence does not establish harmlessness; retain uncertainty and choose a useful additional view/state read or another task attempt rather than repeating checks automatically.
+- **When to skip / opportunity cost:** Skip when the cause or task completion is already clear. Review or probing delays a repaired full-task attempt; stop once evidence selects the next action, without requiring a complete explanation of the residual.
+
+### Provenance
+
+~~~json
+{
+  "candidate": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_1cebc030853acaac1509e83b0c42a34f/round-01/ac/candidate.json",
+    "sha256": "b470a088aac4dc925fe8097777c0dbdc6baa54b40f79db1a2517f6ee65d8360d"
+  },
+  "family_ref": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_1cebc030853acaac1509e83b0c42a34f/round-01/family.json",
+    "sha256": "de9ed12dfba68c512b0837fe987985aef72b72f1ef85ca6546cf0b382dff5ea3"
+  },
+  "verdict": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_1cebc030853acaac1509e83b0c42a34f/round-01/verdict.json",
+    "sha256": "072050f0cb441cee111a7497257b56572d597fba8bf178134d395c14b13212c9"
+  }
+}
+~~~
+
+Appended verbatim; conflicts and cross-task transfer are not evaluated.
+
+
+## Accepted AC: tg_4de49027b02f26208b11c95714527c2e
+
+### Original task goal
+
+Lift the lift cube off the table and hold it. Task requirements: lifted: Lift tg lift cube mkndojpkpecp object clear of its support and keep holding it. All requirements must hold together at completion.
+
+Source task: libero-pro:tg_4de49027b02f26208b11:0
+
+Selected round: 1
+
+Claim scope: Observed benefits in the listed categories on this task only; learning_behavior does not establish outcome, cost or transfer gains.
+
+### Strategic
+
+1. **Ground the next decision.** Use public task language, current views, and tool/frame semantics to identify the required relation and what prevents an executable attempt. Reuse credible perception and motion capabilities; seek additional geometry or contact information only when it could change the attempt.
+
+2. **Let execution test coupled assumptions.** Once a plausible attempt exists, prefer ordinary task execution to separately calibrating every component. Match predicted pass conditions to the program's actual checks. Distinguish what executed from what was merely planned: an early motion stop does not test an unreached grasp or retention stage.
+
+3. **Repair the demonstrated dependency.** Examine the earliest failure's evidence before changing downstream choices. Preserve supported geometry when feedback implicates motion; reopen it when observations contradict it. Use a targeted observation or bounded repair when it distinguishes next actions, then return to the full task. Separate tool status from the authoritative task outcome.
+
+4. **Validate, simplify, and stop.** After a solve, use any required ablation to test one consequential, unisolated choice while preserving the solved comparison. Let actual results overturn your prediction. Prefer a simpler version only when required reliability is preserved; stop exploring when selection and validation are supported. Unexecuted branches remain unvalidated.
+
+### Tactical
+
+- **When to use:** A nonterminal pose-motion failure blocks the intended interaction, and it is unclear whether convergence or the target/path needs attention.
+- **Method:** Inspect the failed layer, requested versus measured pose in the same frame, acceptance criterion, and a corresponding available view. If planning/trajectory succeeded, the residual is small relative to the interaction's geometry, and the view supports clearance, test one bounded correction toward the unchanged target. Re-measure against the same criterion so improvement is measured rather than redefined.
+- **Possible outcomes → next decisions:** Criterion met without contradictory scene evidence → resume the task, preserving downstream choices. No improvement or visible interference → stop repeating that correction and investigate the target/frame/path. Partial improvement, ambiguous contact, or missing measurements → retain uncertainty; use another existing view or an already-supported execution option instead of declaring a cause.
+- **When to skip / opportunity cost:** Skip the correction trial when existing evidence establishes a different failure or task completion. Additional inspection or corrective motion delays a fresh task attempt or an alternative approach trial; use it only while that decision remains open.
+
+### Provenance
+
+~~~json
+{
+  "candidate": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_4de49027b02f26208b11c95714527c2e/round-01/ac/candidate.json",
+    "sha256": "b2cf8e90b25542bbf886b506110a48095447c62652b78bc1b067b38407c2630c"
+  },
+  "family_ref": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_4de49027b02f26208b11c95714527c2e/round-01/family.json",
+    "sha256": "46ea7ceb43e59a5ef25d5b302569c212fb825631647f4ec786f6c49a0a82c1f8"
+  },
+  "verdict": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_4de49027b02f26208b11c95714527c2e/round-01/verdict.json",
+    "sha256": "cc284bcaf398093ce9afa2b655187edd3d240e1afadc9bd8f1e1487de46517ff"
+  }
+}
+~~~
+
+Appended verbatim; conflicts and cross-task transfer are not evaluated.
+
+
+## Accepted AC: tg_21a3545dc1fa4389ce3dde58c3ac1c83
+
+### Original task goal
+
+Lift the lift cube off the table and hold it. Task requirements: lifted: Lift tg lift cube mkndojpkpecp object clear of its support and keep holding it. All requirements must hold together at completion.
+
+Source task: libero-pro:tg_21a3545dc1fa4389ce3d:0
+
+Selected round: 1
+
+Claim scope: Observed benefits in the listed categories on this task only; learning_behavior does not establish outcome, cost or transfer gains.
+
+### Strategic
+
+1. **Ground the next decision.** Reuse applicable capabilities and existing observations. Obtain missing task language or scene evidence only when it changes the first attempt; otherwise begin execution. If a proposal service returns nothing, ask whether observed geometry supports another executable hypothesis rather than treating provider failure as physical impossibility.
+
+2. **Let execution expose dependencies.** Once an attempt is grounded, use ordinary execution to advance the task and reveal the first unresolved prerequisite. Preserve supported localization and targets. A stop before engagement does not test retention. Add an observation only when its possible outcomes would change the repair or next attempt.
+
+3. **Recover toward the required state.** At a failed boundary, distinguish planning feasibility, actual control delivered, auxiliary convergence, and the prerequisite for the next action. Inspect returned state before redesigning the interaction. Make recovery reach and verify that prerequisite, not merely obtain a favorable helper status. Once it is established, resume the previously blocked task stage; identifying every internal cause is unnecessary.
+
+4. **Validate sufficiency, then stop.** Interpret finalized task outcomes separately from intermediate motion flags. After reliable completion, use any required ablation to test an unsupported necessity claim, accepting contrary evidence. Select an already executed solution for unchanged final validation. Do not add exploration merely because budget remains.
+
+### Tactical
+
+- **When to use:** A nonterminal motion or recovery failure blocks progress, while the target remains credible and the next action depends on a publicly measurable state.
+- **Method:** Compare the existing target, returned state, original verification criterion, and actual executed duration. Ask both whether the prerequisite was achieved and whether the attempted correction delivered meaningful control. If needed, use a bounded same-target continuation within the task attempt as both repair and experiment.
+- **Possible outcomes → next decisions:** The original prerequisite verifies despite helper failure → continue without retuning the target. It remains unsatisfied → brief actuation with decreasing error favors testing sustained correction; stalled error or visible displacement favors investigating contact, path, or target assumptions. Missing or conflicting evidence → retain uncertainty and choose one discriminating pose, image, or trace check, or return to a best-supported task retry without claiming the question answered.
+- **When to skip / opportunity cost:** Skip when existing verification and outcomes already settle the decision. Extra sensing or correction delays another complete attempt or the still-untested engagement and retention behavior; do not turn this method into repeated checking.
+
+### Provenance
+
+~~~json
+{
+  "candidate": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_21a3545dc1fa4389ce3dde58c3ac1c83/round-01/ac/candidate.json",
+    "sha256": "ee0ce861e4bfa8470b49415c4f9ba96fb282030fff6ae650dc7efc1f487c3d6e"
+  },
+  "family_ref": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_21a3545dc1fa4389ce3dde58c3ac1c83/round-01/family.json",
+    "sha256": "3fe6e0b3affadb6bc7fab4abd45682730df4cd8834bebc0496066d463a09985a"
+  },
+  "verdict": {
+    "path": "/runs/sa/runs/sa48-07/original-loop/branches/tg_21a3545dc1fa4389ce3dde58c3ac1c83/round-01/verdict.json",
+    "sha256": "1faff646cc87a9f35522caadab04db11dce966624321f2ee144adc75a9a6b9da"
+  }
+}
+~~~
+
+Appended verbatim; conflicts and cross-task transfer are not evaluated.

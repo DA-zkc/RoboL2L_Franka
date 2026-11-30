@@ -341,7 +341,6 @@
     if (jumpTo) {
       const target = host.querySelector(`[data-version="${jumpTo}"]`);
       if (target) {
-        $('exp-versions-card').open = true;
         target.open = true;
         target.scrollIntoView({block: 'nearest', behavior: 'smooth'});
       }
