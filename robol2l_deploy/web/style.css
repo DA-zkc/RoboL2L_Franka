@@ -398,9 +398,14 @@ body.experiment-view{height:100dvh;overflow:hidden;display:flex;flex-direction:c
 #experiment-panel .exp-monitor .exp-slot{font-size:10px;padding:0;height:27px;border-radius:5px}
 #experiment-panel .exp-monitor .exp-budget-note{font-size:11px;line-height:1.5;margin:7px 0 0}
 .exp-monitor .exp-version-panel{flex-shrink:0;min-height:0}
-.exp-monitor .exp-version-panel[open]{display:flex;flex-direction:column;flex:1}
+.exp-monitor .exp-version-panel[open]{display:block;flex:1;min-height:160px}
 .exp-monitor .exp-version-panel>summary{flex-shrink:0}
-.exp-monitor .exp-version-panel .exp-fold-body{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:10px}
+/* Scroll the bounded details element itself. Its browser-generated content
+   wrapper does not constrain the inner body as a direct flex child. */
+#experiment-panel .exp-version-panel[open]{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.exp-monitor .exp-version-panel[open]>summary{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid var(--line)}
+.exp-monitor .exp-version-panel .exp-fold-body{overflow:visible;padding-right:10px}
+.exp-monitor .exp-version{scroll-margin-top:64px}
 #experiment-panel .exp-version-panel p{font-size:12px}
 .exp-monitor .exp-version>summary{padding:10px;gap:6px}
 .exp-monitor .exp-version-body{padding:11px}
