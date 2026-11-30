@@ -1,0 +1,78 @@
+{
+  "action": "human_initial_position_saved",
+  "authorization": "User confirmed the experiment has ended and current arm position is the shared initial position across experiments.",
+  "motion_sent": false,
+  "source": "installed_runtime_get_robot_state",
+  "read_receipt": {
+    "id": "fixed-initial-read-b83dee3bcc3e41b6a7d4729b06d0cd21",
+    "operation": "operator:get_robot_state",
+    "signature": "95ab5047c657b8d9ba380fb295cde0327372977708b9485be1316c5904e17e8c",
+    "status": "completed",
+    "dispatch": "not_sent",
+    "result": {
+      "handle": "7aedd146aa504247a513c57ecd3c2e50",
+      "operation": "get_robot_state",
+      "value": {
+        "joint_positions": {
+          "primary": [
+            2.4700310230255127,
+            -0.4657661020755768,
+            -2.385617733001709,
+            -2.240426778793335,
+            2.6339926719665527,
+            3.8105201721191406,
+            2.899510383605957
+          ]
+        },
+        "joint_velocities": {
+          "primary": [
+            -0.0013344098115339875,
+            -3.437380655668676e-05,
+            -0.0005941555718891323,
+            0.0004535380285233259,
+            0.0007203567074611783,
+            5.8507754147285596e-05,
+            -0.0015625969972461462
+          ]
+        },
+        "end_effector_poses": {
+          "primary": {
+            "position": [
+              0.36714157462120056,
+              -0.019873084500432014,
+              0.11186476796865463
+            ],
+            "quaternion_wxyz": [
+              -0.019323527875070346,
+              0.7369118934149453,
+              0.6754905524292547,
+              -0.017319820809752556
+            ],
+            "frame": "base"
+          }
+        },
+        "gripper_positions": {
+          "primary": 0.9999998845160007
+        },
+        "base_frame": "base",
+        "joint_names": {
+          "primary": [
+            "fr3_joint1",
+            "fr3_joint2",
+            "fr3_joint3",
+            "fr3_joint4",
+            "fr3_joint5",
+            "fr3_joint6",
+            "fr3_joint7"
+          ]
+        },
+        "timestamp_s": 1796019740.8542526,
+        "embodiment": "franka_fr3"
+      },
+      "observation_id": null,
+      "synthetic": false,
+      "manual": true
+    }
+  },
+  "reference_sha256": "ef6764f0d09723c348dbec3fbaefd9da8e510f92beaa257715c1569920da6bc6"
+}

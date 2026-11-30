@@ -25,11 +25,15 @@ One fixed physical task, at most eight executed programs v00..v07. No seed sweep
 training, ablations or unseen evaluation. Each program is a complete attempt from
 the recorded initial scene. Never reset/Home/restore the scene yourself.
 
-ORDER OF EVENTS: the first attempt starts after human scene confirmation. Before
+ORDER OF EVENTS: when a station fixed initial position is configured, the first
+attempt also requires human-authorized return to that position before observation
+and generation. Otherwise the first attempt starts after human scene confirmation. Before
 each subsequent attempt with motion or uncertain motion evidence, the human
-restores props/gripper and authorizes arm return;
-the host uses Runtime to return to the immutable initial joint positions and verifies
-arrival. Only after successful return does the host read a fresh observation and
+restores props, clears held objects/contact and authorizes arm and gripper reset;
+the host uses Runtime to return to the immutable station initial position
+(or the recorded initial joints for legacy experiments), then restore the
+experiment's recorded initial gripper opening, and verifies both. Only after
+successful reset does the host read a fresh observation and
 ask you to write that attempt's program
 against that fresh observation. So the scene you are shown is the confirmed
 starting scene, not the scene a previous attempt left behind.
@@ -56,7 +60,7 @@ using the available public tools. Prior history may contain an assist request
 based only on these disabled flags; that is not an unresolved permission blocker.
 Do not enable authorization in generated code or assume it is currently active.
 For generated task code, the host enables it only after a valid program and fresh
-dispatch checks. The separate host-owned arm-return step uses explicit human
+dispatch checks. The separate host-owned arm-and-gripper reset uses explicit human
 return authorization and Runtime planning; it does not execute model code. Real
 faults, disconnection, unknown outcomes, pauses, missing capabilities and genuine
 task ambiguity still require appropriate handling; never bypass them.
@@ -83,7 +87,7 @@ During review, authorization has been revoked again. Analyse the result without
 requesting re-enablement; another version needs human reset authorization unless
 the host verifies the no-motion exception above.
 
-The human confirms props/gripper readiness and authorizes the host arm return only. The human does NOT review,
+The human confirms scene safety and authorizes the host arm-and-gripper reset. The human does NOT review,
 approve or correct your program, and there is no human code gate: once you return a
 program it is checked by machine and dispatched. Whether the code is correct is
 your responsibility. Invalid or unparseable programs are rejected by a static
@@ -122,6 +126,9 @@ never success. Even explicit success remains AI-reported, not independent physic
 verification. For other decision kinds omit these fields or use empty strings.
 '''
 DEFAULT_SPEED = 0.05
+# Reset acceptance only, not a controller fault threshold: 0.5 mm of the
+# Franka Hand's 80 mm public stroke. Persist it alongside each reset receipt.
+RESET_GRIPPER_TOLERANCE = 0.5 / 80.
 RECORDS = ('pre_a', 'pre_b', 'post')
 DECISION_FIELDS = RECORDS + ('assist_type', 'assist_evidence', 'task_outcome', 'outcome_evidence')
 EXTERNAL_ASSISTANCE = {'physical_intervention', 'task_clarification', 'capability_unavailable', 'model_configuration'}
@@ -223,8 +230,10 @@ class ExperimentController:
             result = outcome_view(self.state) if self.state else {'status': 'idle', 'attempts': 0}
             result['busy'] = self.busy()
             result['desk_busy'] = self.desk_busy()
+            result['initial_position_config'] = self.runtime.initial_position_status()
             result['maximum_attempts'] = 8
             result['authorized_reset_supported'] = True
+            result['gripper_reset_supported'] = True
             result['no_motion_retry_supported'] = True
             result['desk_panel_supported'] = True
             result['execution_fci_supported'] = True
@@ -319,6 +328,7 @@ class ExperimentController:
             speed = DEFAULT_SPEED if speed_factor is None else speed_factor
             if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
                 raise ValueError('speed_factor_must_be_above_0_and_at_most_1')
+            initial_position = self.runtime.fixed_initial_position()
             model = self.model_factory()  # Validate settings before capturing an experiment.
             if getattr(model, 'label', '') == 'feedback_fixture_not_llm' and self.runtime.adapter.synthetic:
                 task_metadata = {'target_position_m': [0, 0, .31], 'gripper_position': .5}
@@ -331,6 +341,7 @@ class ExperimentController:
                 authorization=authorization or 'Human started and confirmed this experiment: ' + goal,
                 synthetic=self.runtime.adapter.synthetic, physical_task_success=False,
                 attempts=0, versions=[], history=[], events=[], pending=None, steps=[],
+                initial_position=initial_position,
                 interventions=[dict(time=time.time(), kind='human_started_experiment', fault_acknowledged=True,
                                     acknowledged_robot_state=acknowledged)] if acknowledged else [],
                 speed_factor=float(speed), record_cameras=cameras, tags=[],
@@ -346,6 +357,11 @@ class ExperimentController:
     def check_session(self, session_id):
         if not self.state or session_id != self.state['session_id']: raise ValueError('experiment_session_changed')
         if self.state['synthetic'] != self.runtime.adapter.synthetic: raise ValueError('experiment_device_changed')
+        reference = self.state.get('initial_position')
+        if self.runtime.initial_position_store is not None:
+            current = self.runtime.fixed_initial_position()
+            if not reference or reference['sha256'] != current['sha256']:
+                raise ValueError('experiment_initial_position_changed_start_new')
         initial = self.state.get('initial')
         if not initial: raise ValueError('initial_capture_missing_start_new_experiment')
         if initial['device_binding'] != self.runtime.adapter.device_binding(): raise ValueError('experiment_device_changed')
@@ -398,7 +414,7 @@ class ExperimentController:
             if confirmed is not True or not isinstance(note, str): raise ValueError('human_reset_confirmation_required')
             if type(expected_attempt) is not int or expected_attempt != self.state['attempts']:
                 raise ValueError('stale_reset_confirmation_refresh_panel')
-            needs_return = 0 < self.state['attempts'] < 8
+            needs_return = self.state['attempts'] < 8 and (self.state['attempts'] > 0 or bool(self.state.get('initial_position')))
             # Older pages only asserted that reset had already happened. Never
             # turn their old request into a motion authorization implicitly.
             if needs_return and return_authorized is not True:
@@ -417,11 +433,11 @@ class ExperimentController:
                       fault_handling=None,camera_failure=None)
             self.step('RESET'); self.step('CONFIRM')
             def resume():
-                if needs_return and not self._return_arm():
+                if needs_return and not self._return_robot():
                     return
                 if self.stop.is_set() or self.runtime.paused:
                     self.save('paused'); return
-                self.save('observing', reason='arm_return_verified' if needs_return else 'reset_confirmed')
+                self.save('observing', reason='robot_reset_verified' if needs_return else 'reset_confirmed')
                 self._cycle()
             return self._launch(resume)
 
@@ -434,7 +450,8 @@ class ExperimentController:
         context['experiment'] = dict(phase=phase, attempts=self.state['attempts'], remaining=8-self.state['attempts'],
                                      operator_notes=[dict(time=i.get('time'), note=i['note'], kind=i['kind'])
                                          for i in self.state.get('interventions', []) if i.get('note')],
-                                     initial=self.state['initial'], reset_confirmed=phase == 'generate',
+                                     initial=self.state['initial'], initial_position=self.state.get('initial_position'),
+                                     reset_confirmed=phase == 'generate',
                                      reset_policy='human_authorized_return_unless_host_verified_no_motion',
                                      execution_authorization=dict(
                                          task_authorization_recorded=bool(self.state.get('authorization')),
@@ -596,6 +613,9 @@ class ExperimentController:
         if baseline is not None and not self._stationary_evidence(evidence)['verified_no_motion']:
             self.save('waiting_reset', reason='state_changed_before_automatic_retry', pending=None)
             return
+        if self.state.get('initial_position') and self.state['attempts'] == 0 and not self.state.get('fixed_initial_observed'):
+            # Preserve registration images, and use the post-return scene as the task's actual start.
+            self.save(registration_initial=self.state['initial'], initial=before, fixed_initial_observed=True)
         model = self.model_factory()
         if self.state['attempts'] >= 8:
             self._handle(self._decide(model, observation, 'review'), 'review')
@@ -834,33 +854,79 @@ class ExperimentController:
                 'phase': phase, 'system_chars': len(request[0]['content']),
                 'context_chars': len(json.dumps(context, ensure_ascii=False))}
 
-    def _return_arm(self):
-        """One explicitly authorized return; never continue on an unverified result."""
+    def _return_robot(self):
+        """Authorized arm return, then gripper restore through the same Runtime."""
         self.step('RETURN')
         receipt = dict(ok=False, error={'message': 'arm_return_not_completed'})
+        stage = 'arm'
         try:
+            initial = self.state.get('registration_initial', self.state['initial'])['observation']['robot_state']
+            reference = self.state.get('initial_position')
+            if reference is not None:
+                current = self.runtime.fixed_initial_position()
+                if not current or current['sha256'] != reference['sha256']:
+                    raise ValueError('experiment_initial_position_changed_start_new')
+                self.runtime.validate_initial_position(reference, self.runtime.get_robot_state())
+            target = list((reference or initial)['joint_positions']['primary'])
+            openings = initial.get('gripper_positions')
+            opening = openings.get('primary') if isinstance(openings, dict) else None
+            # Never substitute the current opening or a default for a missing
+            # baseline, including legacy records. Validate before any motion.
+            if (type(opening) not in (int, float) or not math.isfinite(opening)
+                    or not 0 <= opening <= 1):
+                raise ValueError('initial_gripper_position_invalid')
+            receipt.update(target_joints=target, gripper_return=dict(
+                target_position=opening, position_tolerance=RESET_GRIPPER_TOLERANCE))
             self._authorize()
             executor = ProgramExecutor(self.runtime, self.context())
             tools = executor.api.tools()
-            target = list(self.state['initial']['observation']['robot_state']['joint_positions']['primary'])
             with self.runtime.program_lease():
                 plan = tools['plan_motion'](target)
                 if self.stop.is_set() or self.runtime.paused:
-                    receipt = dict(ok=False, error={'message': 'arm_return_paused'})
+                    receipt.update(ok=False, error={'message': 'arm_return_paused'})
                 else:
                     result = tools['execute_trajectory'](plan.trajectory) if plan.ok else plan
-                    receipt = compact(result)
+                    receipt.update(ok=result.ok, error=compact(result.error), arm_return=compact(result))
                     if result.ok:
                         actual = list(self.runtime.get_robot_state().joint_positions['primary'])
-                        arrived = len(actual) == len(target) and all(
+                        arrived = not result.terminated and not result.truncated and len(actual) == len(target) and all(
                             math.isfinite(float(a)) and abs(float(a)-float(b)) <= 0.01
                             for a, b in zip(actual, target))
-                        receipt.update(ok=arrived, target_joints=target, actual_joints=actual,
+                        receipt.update(ok=arrived, initial_position_sha256=reference['sha256'] if reference else None,
+                                       target_joints=target, actual_joints=actual,
                                        arrival_tolerance_rad=0.01)
                         if not arrived:
                             receipt['error'] = {'message': 'arm_return_position_not_reached'}
+                        elif self.stop.is_set() or self.runtime.paused:
+                            receipt.update(ok=False, error={'message': 'arm_return_paused'})
+                        else:
+                            stage = 'gripper'
+                            receipt['ok'] = False
+                            gripper = tools['set_gripper'](opening)
+                            receipt['gripper_return']['execution'] = compact(gripper)
+                            if not gripper.ok or gripper.terminated or gripper.truncated:
+                                receipt['error'] = {'message': 'gripper_return_failed'}
+                            else:
+                                final = self.runtime.get_robot_state()
+                                actual_opening = float(final.gripper_positions['primary'])
+                                actual = list(final.joint_positions['primary'])
+                                receipt['gripper_return'].update(actual_position=compact(actual_opening))
+                                receipt['actual_joints'] = compact(actual)
+                                if (not math.isfinite(actual_opening) or not 0 <= actual_opening <= 1
+                                        or abs(actual_opening - opening) > RESET_GRIPPER_TOLERANCE):
+                                    receipt['error'] = {'message': 'gripper_return_position_not_reached'}
+                                elif len(actual) != len(target) or not all(
+                                        math.isfinite(float(a)) and abs(float(a)-float(b)) <= 0.01
+                                        for a, b in zip(actual, target)):
+                                    receipt['error'] = {'message': 'arm_return_position_not_reached'}
+                                elif self.stop.is_set() or self.runtime.paused:
+                                    receipt['error'] = {'message': 'arm_return_paused'}
+                                else:
+                                    receipt.update(ok=True, error=None)
         except Exception as error:
-            receipt = dict(ok=False, error={'message': 'arm_return_failed', 'type': type(error).__name__})
+            message = ('initial_gripper_position_invalid' if str(error) == 'initial_gripper_position_invalid'
+                       else 'gripper_return_failed' if stage == 'gripper' else 'arm_return_failed')
+            receipt.update(ok=False, error={'message': message, 'type': type(error).__name__})
         finally:
             self._revoke()
         self.state['interventions'].append(dict(time=time.time(), kind='arm_return_result', result=receipt))
@@ -868,8 +934,8 @@ class ExperimentController:
         if self.stop.is_set() or self.runtime.paused:
             self.save('paused'); return False
         if self.runtime.faulted or not receipt['ok']:
-            self.save('waiting_operator', reason='arm_return_failed', error_category='reset'); return False
-        self.save(reason='arm_return_verified', error_category=None)
+            self.save('waiting_operator', reason='robot_reset_failed', error_category='reset'); return False
+        self.save(reason='robot_reset_verified', error_category=None)
         return True
 
     def return_to_initial(self, session_id, confirmed):
@@ -884,8 +950,8 @@ class ExperimentController:
             self.save('returning')
             self.step('RESET')
             def move():
-                if self._return_arm():
-                    self.save('waiting_reset', reason='restore_gripper_and_objects_manually_then_confirm')
+                if self._return_robot():
+                    self.save('waiting_reset', reason='robot_reset_verified_confirm_scene')
             return self._launch(move)
 
     def pause(self, session_id):

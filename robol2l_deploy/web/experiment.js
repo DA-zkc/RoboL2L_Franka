@@ -30,7 +30,7 @@
     RESET:   {x: 132, y: 104, w: 196, h: 42, kind: 'human', zh: '整理道具并检查安全', en: 'Prepare props & safety'},
     CONFIRM: {cx: 230, cy: 196, w: 168, h: 58, shape: 'diamond', kind: 'human', zh: '人工授权复位？', en: 'Return authorized?'},
     WAIT:    {x: 415, y: 175, w: 170, h: 42, kind: 'human', zh: '等待人工处理，不派发', en: 'Waiting — no dispatch'},
-    RETURN:  {x: 132, y: 248, w: 196, h: 42, kind: 'machine', zh: 'Runtime 回位·首轮跳过', en: 'Return & verify; skip first'},
+    RETURN:  {x: 132, y: 248, w: 196, h: 42, kind: 'machine', zh: '臂爪复位并核验', en: 'Arm/gripper reset & verify'},
     OBSERVE: {x: 415, y: 248, w: 196, h: 42, kind: 'machine', zh: '读取复位后的新观测', en: 'Fresh observation'},
     PLAN:    {x: 132, y: 316, w: 196, h: 42, kind: 'machine', zh: 'Agent 分析任务与反馈', en: 'Agent analyses feedback'},
     CODE:    {x: 132, y: 384, w: 196, h: 42, kind: 'machine', zh: 'PRE-A → 写程序 → PRE-B', en: 'Write this version'},
@@ -45,33 +45,19 @@
     DONE:    {x: 415, y: 800, w: 170, h: 42, kind: 'machine', zh: '归档实验结果', en: 'Archive results'},
     END:     {cx: 500, cy: 900, w: 84, h: 30, shape: 'pill', kind: 'terminal', one: '结束 / End'}
   };
-  /* `to` is the node an edge feeds, used to light the edge into the active node. */
-  const EDGES = [
-    {id: 'START>SETUP', to: 'SETUP', d: 'M82,33 H96', head: [100, 33, 'e']},
-    {id: 'SETUP>CLICK', to: 'CLICK', d: 'M246,33 H258', head: [262, 33, 'e']},
-    {id: 'CLICK>SNAP', to: 'SNAP', d: 'M408,33 H420', head: [424, 33, 'e']},
-    {id: 'SNAP>RESET', to: 'RESET', d: 'M510,52 V70 a6,6 0 0 1 -6,6 H236 a6,6 0 0 0 -6,6 V96', head: [230, 100, 's']},
-    {id: 'RESET>CONFIRM', to: 'CONFIRM', d: 'M230,146 V159', head: [230, 163, 's']},
-    {id: 'CONFIRM>WAIT', to: 'WAIT', d: 'M314,196 H407', head: [411, 196, 'e'], label: ['否 / no', 358, 189]},
-    {id: 'WAIT>RESET', to: 'RESET', d: 'M500,175 V126 a6,6 0 0 0 -6,-6 H338', head: [332, 120, 'w']},
-    {id: 'CONFIRM>RETURN', to: 'RETURN', d: 'M230,225 V240', head: [230, 244, 's'], label: ['是 / yes', 244, 239]},
-    {id: 'RETURN>OBSERVE', to: 'OBSERVE', d: 'M328,269 H407', head: [411, 269, 'e']},
-    {id: 'OBSERVE>PLAN', to: 'PLAN', d: 'M500,290 V303 H230 V308', head: [230, 312, 's']},
-    {id: 'PLAN>CODE', to: 'CODE', d: 'M230,358 V376', head: [230, 380, 's']},
-    {id: 'CODE>GATE', to: 'GATE', d: 'M230,426 V441', head: [230, 445, 's']},
-    {id: 'GATE>CODE', to: 'CODE', d: 'M146,478 H70 a6,6 0 0 1 -6,-6 V411 a6,6 0 0 1 6,-6 H122', head: [128, 405, 'e'], label: ['否 / no', 104, 471]},
-    {id: 'GATE>RUN', to: 'RUN', d: 'M230,507 V522', head: [230, 526, 's'], label: ['是 / yes', 244, 521]},
-    {id: 'RUN>RESULT', to: 'RESULT', d: 'M230,572 V590', head: [230, 594, 's']},
-    {id: 'RESULT>POST', to: 'POST', d: 'M230,640 V658', head: [230, 662, 's']},
-    {id: 'POST>SUCCESS', to: 'SUCCESS', d: 'M230,708 V723', head: [230, 727, 's']},
-    {id: 'SUCCESS>DONE', to: 'DONE', d: 'M314,760 H494 a6,6 0 0 1 6,6 V792', head: [500, 796, 's'], label: ['是 / yes', 356, 753]},
-    {id: 'SUCCESS>BUDGET', to: 'BUDGET', d: 'M230,789 V817', head: [230, 821, 's'], label: ['否 / no', 244, 806]},
-    {id: 'BUDGET>DONE', to: 'DONE', d: 'M314,854 H594 a6,6 0 0 0 6,-6 V827 a6,6 0 0 0 -6,-6 H591', head: [585, 821, 'w'], label: ['是 / yes', 400, 847]},
-    {id: 'BUDGET>NEXT', to: 'NEXT', d: 'M230,883 V898', head: [230, 902, 's'], label: ['否 / no', 244, 896]},
-    {id: 'NEXT>SKIP_RESET', to: 'SKIP_RESET', d: 'M328,927 H610 V337 H589', head: [585, 337, 'w']},
-    {id: 'SKIP_RESET>OBSERVE', to: 'OBSERVE', d: 'M500,316 V298', head: [500, 294, 'n']},
-    {id: 'NEXT>RESET', to: 'RESET', d: 'M132,927 H40 a6,6 0 0 1 -6,-6 V131 a6,6 0 0 1 6,-6 H122', head: [128, 125, 'e']},
-    {id: 'DONE>END', to: 'END', d: 'M500,842 V881', head: [500, 885, 's']}
+  // Group adjacent recorded events into readable stages; event IDs stay intact.
+  const FLOW_STAGES = [
+    {id:'setup', nodes:['START','SETUP','CLICK'], zh:'布置场景与任务', en:'Prepare scene & task', kind:'human'},
+    {id:'capture', nodes:['SNAP'], zh:'记录初始状态', en:'Capture initial state', kind:'machine'},
+    {id:'authorize', nodes:['RESET','CONFIRM','WAIT'], zh:'检查安全 · 授权复位', en:'Safety check & authorize reset', kind:'human'},
+    {id:'return', nodes:['RETURN'], zh:'臂爪复位并核验', en:'Reset arm & gripper · verify', kind:'machine'},
+    {id:'observe', nodes:['OBSERVE','SKIP_RESET'], zh:'读取新观测', en:'Read fresh observation', kind:'machine'},
+    {id:'generate', nodes:['PLAN','CODE'], zh:'Agent 分析并写程序', en:'Analyse & write program', kind:'machine'},
+    {id:'check', nodes:['GATE'], zh:'机器检查', en:'Validate · revise if rejected', kind:'machine'},
+    {id:'execute', nodes:['RUN'], zh:'Runtime 执行', en:'Execute the checked program', kind:'machine'},
+    {id:'review', nodes:['RESULT','POST','SUCCESS'], zh:'保存反馈 · 评估结果', en:'Save feedback & assess outcome', kind:'machine'},
+    {id:'next', nodes:['BUDGET','NEXT'], zh:'未完成？进入下一版', en:'Next version · up to eight', kind:'machine'},
+    {id:'done', nodes:['DONE','END'], zh:'归档实验结果', en:'Archive results', kind:'terminal'}
   ];
 
   const make = (tag, attrs, text) => {
@@ -80,50 +66,37 @@
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const centre = node => [node.cx !== undefined ? node.cx : node.x + node.w / 2,
-                          node.cy !== undefined ? node.cy : node.y + node.h / 2];
   const nodeElements = {}, edgeElements = {};
 
   function buildFlow() {
-    const root = make('svg', {viewBox: '0 0 620 980', xmlns: NS});
-    for (const edge of EDGES) {
-      const group = make('g', {});
-      group.append(make('path', {class: 'exp-edge', d: edge.d}));
-      const [hx, hy, dir] = edge.head, s = 4.5;
-      const points = dir === 's' ? `${hx},${hy} ${hx - s},${hy - s * 1.6} ${hx + s},${hy - s * 1.6}` :
-        dir === 'n' ? `${hx},${hy} ${hx - s},${hy + s * 1.6} ${hx + s},${hy + s * 1.6}` :
-        dir === 'e' ? `${hx},${hy} ${hx - s * 1.6},${hy - s} ${hx - s * 1.6},${hy + s}` :
-                      `${hx},${hy} ${hx + s * 1.6},${hy - s} ${hx + s * 1.6},${hy + s}`;
-      group.append(make('polygon', {class: 'exp-edge-head', points}));
-      if (edge.label) group.append(make('text', {class: 'exp-edge-label', x: edge.label[1], y: edge.label[2]}, edge.label[0]));
-      edgeElements[edge.id] = group;
-      root.append(group);
-    }
-    for (const [id, node] of Object.entries(NODES)) {
-      const group = make('g', {class: `exp-node k-${node.kind}`}), [cx, cy] = centre(node);
-      if (node.shape === 'diamond') {
-        group.append(make('polygon', {class: 'exp-shape',
-          points: `${cx},${cy - node.h / 2} ${cx + node.w / 2},${cy} ${cx},${cy + node.h / 2} ${cx - node.w / 2},${cy}`}));
-        group.append(make('polygon', {class: 'exp-ring',
-          points: `${cx},${cy - node.h / 2 - 5} ${cx + node.w / 2 + 6},${cy} ${cx},${cy + node.h / 2 + 5} ${cx - node.w / 2 - 6},${cy}`}));
-      } else {
-        const x = node.x !== undefined ? node.x : cx - node.w / 2;
-        const y = node.y !== undefined ? node.y : cy - node.h / 2;
-        const radius = node.shape === 'pill' ? node.h / 2 : 8;
-        group.append(make('rect', {class: 'exp-shape', x, y, width: node.w, height: node.h, rx: radius}));
-        group.append(make('rect', {class: 'exp-ring', x: x - 4, y: y - 4, width: node.w + 8, height: node.h + 8,
-          rx: radius + 3}));
+    const root = make('svg', {viewBox:'0 0 360 590', xmlns:NS});
+    FLOW_STAGES.forEach((step, i) => {
+      const y = 10 + i * 50;
+      if (i) {
+        const edge = make('g');
+        edge.append(make('path', {class:'exp-edge', d:`M180,${y-11} V${y-5}`}),
+          make('polygon', {class:'exp-edge-head', points:`180,${y} 176,${y-6} 184,${y-6}`}));
+        edgeElements[step.id] = edge;
+        root.append(edge);
       }
-      if (node.one) {
-        group.append(make('text', {class: 'exp-label', x: cx, y: cy + 4, 'text-anchor': 'middle'}, node.one));
-      } else {
-        group.append(make('text', {class: 'exp-label', x: cx, y: cy - 2, 'text-anchor': 'middle'}, node.zh));
-        group.append(make('text', {class: 'exp-label-en', x: cx, y: cy + 11, 'text-anchor': 'middle'}, node.en));
-        if (node.kind === 'human') group.append(make('text', {class: 'exp-glyph', x: cx - node.w / 2 + 9, y: cy - node.h / 2 + 13}, '✋'));
-      }
-      nodeElements[id] = group;
+      const group = make('g', {class:`exp-node k-${step.kind}`, 'data-stage':step.id});
+      group.append(make('title', {}, step.nodes.map(id => NODES[id].zh || NODES[id].one).join(' → ')),
+        make('rect', {class:'exp-shape', x:44, y, width:272, height:39, rx:10}),
+        make('text', {class:'exp-stage-number', x:60, y:y+25}, String(i+1).padStart(2,'0')),
+        make('text', {class:'exp-label', x:196, y:y+17, 'text-anchor':'middle'}, step.zh),
+        make('text', {class:'exp-label-en', x:196, y:y+31, 'text-anchor':'middle'}, step.en));
+      nodeElements[step.id] = group;
       root.append(group);
-    }
+    });
+    // Explicit branches: validation retries, next attempt, and completed outcome.
+    root.append(make('path', {class:'exp-edge exp-loop', d:'M44,329 H30 V279 H40'}),
+      make('polygon', {class:'exp-edge-head', points:'44,279 38,275 38,283'}),
+      make('path', {class:'exp-edge exp-loop', d:'M44,479 H16 V129 H40'}),
+      make('polygon', {class:'exp-edge-head', points:'44,129 38,125 38,133'}),
+      make('path', {class:'exp-edge exp-loop', d:'M316,429 H344 V529 H320'}),
+      make('polygon', {class:'exp-edge-head', points:'316,529 322,525 322,533'}),
+      make('text', {class:'exp-branch-label', x:16, y:570}, '无动作且实测未变化，可跳过复位'),
+      make('text', {class:'exp-branch-en', x:16, y:585}, 'Reset may be skipped after verified no-motion.'));
     $('exp-flow').replaceChildren(root);
   }
 
@@ -151,9 +124,9 @@
   const TITLES = {
     idle: ['填写任务，布置好场景再开始', 'Describe the task, prepare the scene, then start.'],
     capturing: ['正在冻结初始状态', 'Freezing the initial state. No motion is sent.'],
-    waiting_reset: ['轮到你：检查安全并授权复位（首轮确认场景）', 'Prepare props and gripper, then authorize arm return. The first attempt only needs scene confirmation.'],
+    waiting_reset: ['轮到你：检查安全并授权臂爪复位', 'Prepare props and clear held objects/contact, then authorize arm and gripper reset.'],
     retrying: ['已核验本轮未下发动作且实测未变化，跳过复位授权', 'No action dispatched and measured state unchanged; proceeding with a fresh observation.'],
-    returning: ['机械臂正在回到实验起点', 'The arm is planning back to the recorded initial joints.'],
+    returning: ['正在恢复机械臂初始位置和夹爪初始开度', 'Restoring the recorded initial arm position and gripper opening.'],
     observing: ['正在读取复位后的新观测', 'Reading a fresh observation of the scene you just confirmed.'],
     generating: ['Agent 正在写这一版程序', 'The agent is analysing and writing this version. Machine checks run before dispatch.'],
     executing: ['Runtime 正在执行这一版', 'The runtime is executing this version.'],
@@ -242,30 +215,27 @@
       for (const id of PROLOGUE) { if (id === stage.node) break; done.add(id); }
     }
     done.delete(current);
-    const rejected = current === 'CODE' && (experiment.gate || {}).rejected > 0;
-    const previous = list.slice(0, shown).reverse().find(item => item.node !== current);
-    const tracedEdge = previous && EDGES.find(edge => edge.id === `${previous.node}>${current}`);
-    const edgeIn = rejected ? 'GATE>CODE' : tracedEdge ? tracedEdge.id : EDGES.filter(e => e.to === current).map(e => e.id)[0];
-
     const depth = new Map();
     trail.slice(1).forEach((item, i) => {
       if (item.node !== current && !depth.has(item.node)) depth.set(item.node, i + 1);
     });
-
-    for (const [id, group] of Object.entries(nodeElements)) {
-      group.classList.toggle('is-active', id === current);
-      group.classList.toggle('is-done', done.has(id));
-      group.classList.toggle('k-stop', id === current && Boolean(stage.stop) && caught);
-      if (depth.has(id)) group.dataset.trail = String(depth.get(id)); else delete group.dataset.trail;
-      if (id === current) group.setAttribute('aria-current', 'step'); else group.removeAttribute('aria-current');
-    }
-    for (const edge of EDGES) {
-      const group = edgeElements[edge.id];
-      const wake = depth.has(edge.to) && depth.has(edge.id.split('>')[0]);
-      group.classList.toggle('is-active', edge.id === edgeIn);
-      group.classList.toggle('is-done', edge.id !== edgeIn && done.has(edge.to));
-      if (wake) group.dataset.trail = String(depth.get(edge.to)); else delete group.dataset.trail;
-      group.querySelector('.exp-edge-head').classList.toggle('is-active', edge.id === edgeIn);
+    for (const step of FLOW_STAGES) {
+      const group = nodeElements[step.id];
+      const active = step.nodes.includes(current);
+      const visited = step.nodes.some(id => done.has(id));
+      const recent = step.nodes.map(id => depth.get(id)).filter(value => value !== undefined);
+      group.classList.toggle('is-active', active);
+      group.classList.toggle('is-done', !active && visited);
+      group.classList.toggle('k-stop', active && Boolean(stage.stop) && caught);
+      if (!active && recent.length) group.dataset.trail = String(Math.min(...recent));
+      else delete group.dataset.trail;
+      if (active) group.setAttribute('aria-current', 'step'); else group.removeAttribute('aria-current');
+      const edge = edgeElements[step.id];
+      if (edge) {
+        edge.classList.toggle('is-active', active);
+        edge.classList.toggle('is-done', !active && visited);
+        edge.querySelector('.exp-edge-head').classList.toggle('is-active', active);
+      }
     }
     renderTrailStrip(trail);
     pumpReplay();
@@ -327,13 +297,14 @@
   function renderVersions() {
     const host = $('exp-versions'), versions = experiment.versions || [];
     $('exp-versions-empty').hidden = versions.length > 0;
+    $('exp-version-count').textContent = String(versions.length);
     for (const entry of versions) {
       const outcome = verdict(entry);
       const signature = JSON.stringify([outcome, entry.pre_a, entry.pre_b, entry.post, entry.rejected, entry.failure, entry.motion_evidence,
         (entry.feedback || {}).calls ? entry.feedback.calls.length : 0]);
       let box = host.querySelector(`[data-version="${entry.version}"]`);
       if (box && box.dataset.signature === signature) continue;
-      const open = box ? box.open : versions.length === 1;
+      const open = box ? box.open : false;
       if (!box) { box = el('details', 'exp-version'); box.dataset.version = entry.version; host.append(box); }
       box.dataset.outcome = outcome;
       box.dataset.signature = signature;
@@ -369,7 +340,11 @@
     }
     if (jumpTo) {
       const target = host.querySelector(`[data-version="${jumpTo}"]`);
-      if (target) { target.open = true; target.scrollIntoView({block: 'center', behavior: 'smooth'}); }
+      if (target) {
+        $('exp-versions-card').open = true;
+        target.open = true;
+        target.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      }
       jumpTo = null;
     }
   }
@@ -441,7 +416,7 @@
     human_reset_authorized: ['你授权了回位及下一版 / You authorized return and the next version', 'human'],
     human_reset_confirmed: ['你确认了场景复位 / You confirmed the scene reset', 'human'],
     human_requested_arm_return: ['你要求机械臂回到起点 / You asked the arm to return', 'human'],
-    arm_return_result: ['回位结果 / Arm return result', 'human'],
+    arm_return_result: ['复位结果 / Reset result', 'human'],
     pause_requested: ['你暂停了派发 / You paused dispatch', 'human'],
     human_ended_experiment: ['你结束了实验 / You ended the experiment', 'end']
   };
@@ -465,6 +440,11 @@
       if (entry.kind === 'execution_fault_handled') item.append(el('p', '', faultText(entry.result)));
       if (entry.result && entry.kind !== 'execution_fault_handled') item.append(el('p', '', (entry.result.ok ? '成功 / OK' : '未成功 / Not completed') +
         (entry.result.error ? ' · ' + errorText_(entry.result.error) : '')));
+      const gripper = entry.result?.gripper_return;
+      if (gripper) item.append(el('p', '', '夹爪开度 / Gripper opening: ' +
+        '目标 / target ' + (gripper.target_position * 80).toFixed(2) + ' mm · 实测 / measured ' +
+        (Number.isFinite(gripper.actual_position) ? (gripper.actual_position * 80).toFixed(2) + ' mm' : '—') +
+        (gripper.execution?.error ? ' · ' + errorText_(gripper.execution.error) : '')));
       host.append(item);
     }
     $('exp-events').textContent = JSON.stringify({status: experiment.status, reason: experiment.reason,
@@ -510,7 +490,17 @@
     const terminal = ['idle', 'completed', 'exhausted', 'stopped'].includes(status);
     const waiting = ['waiting_reset', 'paused', 'interrupted', 'waiting_operator', 'error'].includes(status) && !experiment.busy && !unlockingJoints && !releasingGripper;
     const exhausted = (experiment.attempts || 0) >= 8;
-    $('exp-start').disabled = !terminal || experiment.busy || unlockingJoints || referenceFormBusy || releasingGripper;
+    const fixed = experiment.initial_position_config;
+    $('exp-start').disabled = !terminal || experiment.busy || unlockingJoints || referenceFormBusy || releasingGripper ||
+      !!(fixed?.required && !fixed.configured);
+    if ($('exp-fixed-initial')) {
+      $('exp-fixed-initial').hidden = !fixed?.required;
+      $('exp-fixed-initial-status').textContent = fixed?.configured
+        ? '已保存 / Saved · ' + new Date(fixed.reference.timestamp_s * 1000).toLocaleString() +
+          ' · ' + fixed.reference.sha256.slice(0, 12)
+        : fixed?.error ? errorText_({message: fixed.error}) : '尚未保存，等待你摆好位置 / Not saved; waiting for you to position the arm';
+      $('exp-fixed-initial-save').disabled = !terminal || experiment.busy || unlockingJoints || releasingGripper;
+    }
     $('exp-goal').disabled = !terminal;
     $('exp-criteria').disabled = !terminal;
     for (const id of ['exp-preset-search', 'exp-preset-name', 'exp-speed'])
@@ -518,11 +508,13 @@
     renderRecordCameras();
     renderSkillChoice();
     renderPresets();
-    $('exp-confirm').disabled = !waiting || !experiment.initial || !experiment.authorized_reset_supported;
+    const resetSupported = experiment.authorized_reset_supported && experiment.gripper_reset_supported;
+    $('exp-confirm').disabled = !waiting || !experiment.initial || !resetSupported;
     $('exp-save-note').disabled = !experiment.session_id || experiment.busy || !experiment.operator_note_supported;
-    $('exp-confirm').textContent = !experimentLoaded ? '正在读取服务状态 / Loading service status' : !experiment.authorized_reset_supported ? '后台需重载后启用授权回位 / Reload backend to enable authorized return' : exhausted ? '继续最终评估（不再执行） / Final assessment only'
-      : assistanceRequest() && experiment.attempts > 0 ? '提交说明并授权回位后重新评估（将运动） / Submit note, authorize return & reassess (moves)'
-      : experiment.attempts > 0 ? '授权回位并继续下一版（将运动） / Authorize return & next version (moves)'
+    $('exp-confirm').textContent = !experimentLoaded ? '正在读取服务状态 / Loading service status' : !resetSupported ? '后台需重载后启用机械臂和夹爪复位 / Reload backend to enable arm & gripper reset' : exhausted ? '继续最终评估（不再执行） / Final assessment only'
+      : assistanceRequest() && experiment.attempts > 0 ? '提交说明并授权臂爪复位后重新评估（将运动） / Submit note, reset arm & gripper, reassess (moves)'
+      : experiment.attempts > 0 ? '授权机械臂和夹爪复位并继续下一版（将运动） / Authorize arm & gripper reset, next version (moves)'
+      : experiment.initial_position ? '授权回到固定起点并复位夹爪，开始第一版（将运动） / Return to fixed start, reset gripper & begin (moves)'
       : '确认初始场景，开始第一版 / Confirm initial scene & first version';
     const assistance = assistanceRequest();
     $('exp-assistance').hidden = !assistance;
@@ -530,12 +522,12 @@
       'Agent 等待补充信息：' + assistance.reason + '\nAgent is waiting for information: ' + assistance.reason +
       '\n请求依据（Agent 判断） / Evidence cited by the agent: ' + (assistance.evidence || '—') +
       '\n请在下方说明中回答具体问题。仅回位不会补充这些信息；继续后会重新评估，可能仍需人工处理。 / Answer the question in the note below. Return alone adds no scene information; reassessment may still request assistance.' : '';
-    $('exp-return').disabled = !waiting || !experiment.initial;
+    $('exp-return').disabled = !waiting || !experiment.initial || !resetSupported;
     const deskDisabled = !experimentLoaded || experimentStatusError || deskBusy() || unlockingJoints || releasingGripper || !experiment.desk_panel_supported;
     const releaseHint = releaseUnavailable();
     $('exp-release-gripper').disabled = !!releaseHint;
     $('exp-release-hint').textContent = releaseHint ||
-      '即使软件仍显示故障或暂停，也可点击核验并单独松爪；设备必须已恢复空闲且无错误。 / Release may be requested while software is fault-latched or paused; the device must verify idle and error-free.';
+      '仅在设备空闲、无错误时松爪，不回位或继续实验。 / Release requires idle, error-free hardware; no arm return or resume.';
     $('exp-unlock').disabled = deskDisabled;
     for (const id of ['status', 'acquire', 'programming', 'execution', 'fci', 'controller']) $('exp-desk-' + id).disabled = deskDisabled;
     $('exp-desk-execution').disabled = deskDisabled || !experiment.execution_fci_supported;
@@ -570,7 +562,7 @@
     else if (experiment.error_category === 'model_protocol') target = 'exp-current-card';
     else if (experiment.status === 'waiting_operator' && experiment.fault_handling) target = 'exp-desk-card';
     if (!experimentLoaded || experimentStatusError) target = null;
-    document.querySelectorAll('.exp-workspace .card').forEach(card => {
+    document.querySelectorAll('#experiment-panel .exp-workspace .card, #exp-versions-card').forEach(card => {
       const active = card.id === target && !card.hidden;
       card.classList.toggle('exp-stage-active', active);
       if (active) card.setAttribute('aria-current', 'step');
@@ -616,7 +608,7 @@
       $('exp-now-detail').textContent = (experiment.reason || '') + '\n结果依据 / Outcome evidence: ' + (report.evidence || '未提供 / Not provided');
     }
     $('exp-device').textContent = !experiment.session_id ? '未启动 / Idle'
-      : (experiment.synthetic ? 'Mock 软件验证 / Synthetic' : '实机 / Physical') + ' · ' + (experiment.attempts || 0) + ' / 8';
+      : (experiment.synthetic ? 'Mock' : '实机 / Live') + ' · ' + (experiment.attempts || 0) + ' / 8';
     renderBudget();
     renderVersions();
     renderInitial();
@@ -691,7 +683,7 @@
     if (selectedPreset) request('experiment/presets-use', {id: selectedPreset}).catch(() => {});
   });
   bind('exp-confirm', async () => {
-    const returning = experiment.attempts > 0 && experiment.attempts < 8;
+    const returning = experiment.attempts < 8 && (experiment.attempts > 0 || !!experiment.initial_position);
     // Clicking this labelled button is the human's return authorization.
     await request('experiment/confirm-reset', {session_id: experiment.session_id, confirmed: true,
       note: $('exp-note').value, expected_attempt: experiment.attempts, return_authorized: returning});
@@ -824,7 +816,7 @@
         : '这类故障需要专门的现场恢复流程，不能用普通确认按钮处理。 / This fault requires a dedicated recovery procedure, not a generic confirmation.';
     } else if (deskState) {
       title = '设备状态已更新'; badge = deskSynthetic ? 'Mock / 模拟状态' : '可以操作 / Available';
-      detail = '按需要选择下方操作。设备面板不会自动解锁、回位或启动实验。 / Choose only the actions you need. This panel never automatically unlocks, returns the arm or starts an experiment.';
+      detail = '按需恢复设备，不会自动继续实验。 / Recover as needed; no automatic resume.';
     } else {
       title = '准备查询设备状态'; badge = '准备查询 / Pending'; tone = 'loading';
       detail = '服务空闲后会自动查询一次，你也可以点击“刷新设备状态”。 / Status is read once when the service is idle; you can also refresh it manually.';
@@ -848,9 +840,11 @@
       const brakes = {Locked:'已锁住 / Locked', Unlocked:'已解锁 / Unlocked', Mixed:'部分锁住 / Mixed'};
       const unknown = '设备未返回 / Not reported';
       const values = [['操作模式 / Mode', modes[deskState.operating_mode] || deskState.operating_mode || unknown],
-        ['关节制动器 / Joint brakes', brakes[deskState.brake_state] || deskState.brake_state || unknown],
+        ['制动器 / Brakes', brakes[deskState.brake_state] || deskState.brake_state || unknown],
         ['外部控制 / FCI', {Active:'已启用 / Active', Inactive:'未启用 / Inactive'}[deskState.fci] || deskState.fci || unknown],
-        ['本网页控制权 / This page’s control', deskState.has_control === true ? '已持有 / Acquired' : deskState.has_control === false ? '未持有 / Not acquired' : unknown]];
+        ['本服务控制权 / This session', deskState.has_control === true ? '已持有 / Acquired' : deskState.has_control === false ? '未持有 / Not acquired' : unknown],
+        ['登记持有者 / Registered holder', deskState.control_status === 'unowned' ? '无人持有 / Unowned'
+          : deskState.control_owner ? deskState.control_owner + (deskState.control_status === 'other_session' ? ' · 其他会话（同名不等于本服务） / Other session' : '') : unknown]];
       stateHost.replaceChildren(...values.map(([label, value]) => {
         const item = el('div', 'desk-metric'); item.append(el('span', '', label), el('strong', '', value)); return item;
       }));
@@ -942,6 +936,11 @@
   bind('exp-desk-acquire', async () => {
     if (deskState?.has_control === true) await releaseDeskControl();
     else if (deskState?.has_control === false) await deskAction('acquire');
+  });
+  bind('exp-fixed-initial-save', async () => {
+    if (!confirm('确认机械臂已摆到所有任务共用的起点？保存只记录关节位置，不会移动机械臂，也不保存夹爪状态。\nConfirm this arm position as the shared start? Records joints only; no motion or gripper change.')) return;
+    await request('initial-position/capture', {confirmed: true});
+    await refresh();
   });
   bind('exp-return', async () => {
     await request('experiment/return', {session_id: experiment.session_id, confirmed: true});
@@ -1645,6 +1644,16 @@
       renderControls();
       throw error;
     } finally { refreshing = false; }
+  }
+
+  for (const link of document.querySelectorAll('.exp-layout a[href^="#"]')) {
+    link.addEventListener('click', event => {
+      const target = document.getElementById(link.getAttribute('href').slice(1));
+      if (!target) return;
+      event.preventDefault();
+      if (target.tagName === 'DETAILS') target.open = true;
+      target.scrollIntoView({block:'start', behavior:'smooth'});
+    });
   }
 
   buildFlow();

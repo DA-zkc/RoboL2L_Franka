@@ -296,83 +296,148 @@ a.connect-large:hover{text-decoration:none}[hidden]{display:none!important}@medi
 #exp-reset-card .exp-reset-authorization{color:var(--ink);border-left:3px solid var(--exp-human-line);padding:8px 12px;background:var(--exp-human-bg);border-radius:4px}
 @media(max-width:560px){#exp-desk-card .desk-toolbar,#exp-desk-card .desk-buttons{flex-direction:column}#exp-desk-card .desk-toolbar button,#exp-desk-card .desk-buttons button{width:100%}}
 
-/* Persistent overview spans the whole experiment, including records/settings. */
-.exp-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.8fr);gap:20px;align-items:start}
-.exp-workspace{grid-column:1;grid-row:1;min-width:0}
-.exp-workspace .exp-hero{display:block;margin-bottom:20px}
-.exp-workspace .two-column{grid-template-columns:1fr}
-.exp-monitor{grid-column:2;grid-row:1;position:sticky;top:14px;height:calc(100dvh - 28px);min-height:0;display:flex;flex-direction:column;gap:12px;overflow:auto;overscroll-behavior:contain}
-.exp-monitor .exp-now,.exp-monitor .exp-monitor-device{flex-shrink:0;padding:14px;margin:0}
-.exp-monitor-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-.exp-monitor-heading h3{margin:0;font-size:14px}
-.exp-monitor-heading a{font-size:12px}
-.exp-monitor .exp-actor{margin-bottom:4px}
-.exp-monitor .exp-now>strong{font-size:14px}
-.exp-monitor .exp-now-detail{max-height:58px;overflow:auto;margin-top:6px}
-.exp-monitor .exp-budget{padding-top:10px;margin:0;flex-wrap:nowrap}
-.exp-monitor .exp-slot{flex:1;height:28px}
-.exp-monitor .exp-budget-note{margin:6px 0 0}
-.exp-monitor-device #exp-monitor-status{margin:0 0 8px;font-size:12px;color:var(--ink);max-height:42px;overflow:auto}
-.exp-monitor-device[data-tone=error]{border-left:3px solid #b95449}
-.exp-monitor-device[data-tone=busy]{border-left:3px solid var(--exp-human)}
-.exp-monitor-device .desk-metric{padding:6px 8px}
-.exp-monitor-device .desk-metric strong{font-size:13px;margin-top:1px}
-.exp-monitor-device .desk-stamp{margin:6px 0 0;font-size:11px}
-.exp-monitor-device [hidden]{display:none!important}
-.exp-monitor .exp-flow-wrap{position:static;flex:1;min-height:180px;padding:12px 14px;overflow:hidden}
-.exp-monitor .exp-flow-wrap figcaption{margin-bottom:6px;font-size:12px}
-.exp-monitor .exp-flow-trail{max-height:30px;overflow:auto;flex-shrink:0}
-.exp-monitor .exp-flow{max-height:none;min-height:0;position:relative;overflow:hidden}
-.exp-monitor .exp-flow svg{position:absolute;inset:0;width:100%;height:100%}
-.exp-monitor .exp-legend{margin:6px 0 0;flex-shrink:0}
-#exp-desk-card,#exp-reset-card,#exp-versions{scroll-margin-top:20px}
-@media(max-width:900px){
- .exp-layout{display:flex;flex-direction:column;gap:16px}
- .exp-workspace{width:100%}
- .exp-monitor{width:100%;height:44dvh;top:0;z-index:4;background:#f4f7f9;border-bottom:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
- .exp-monitor .exp-flow-wrap{grid-column:1/-1;min-height:180px;height:220px}
- .exp-monitor .exp-now,.exp-monitor .exp-monitor-device{padding:10px;min-width:0}
- .exp-monitor .desk-metrics{grid-template-columns:1fr}
- .exp-monitor .exp-now-detail{max-height:48px}
- #exp-desk-card,#exp-reset-card,#exp-versions{scroll-margin-top:calc(44dvh + 20px)}
-}
-
-#exp-monitor-device .desk-metric{padding:6px 8px}
-#exp-monitor-device .desk-metric span{font-size:11px}
-#exp-monitor-device .desk-metric strong{font-size:13px;margin-top:1px}
-#exp-monitor-device .desk-stamp{margin:6px 0 0;font-size:11px}
-.exp-current-detail .exp-now-detail{margin:0;white-space:pre-line;overflow-wrap:anywhere}
-.exp-monitor .badge{white-space:normal}
-.exp-monitor .exp-actor{display:none}
-.exp-monitor .exp-flow-trail{display:none}
-@media(max-width:560px){
- .exp-monitor{grid-template-columns:minmax(0,1fr);height:42dvh;align-content:start}
- .exp-monitor .exp-flow-wrap{grid-column:1}
- #exp-monitor-device .desk-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
- #exp-desk-card,#exp-reset-card,#exp-versions{scroll-margin-top:calc(42dvh + 20px)}
-}
-
-/* Keep the original two-column layout; compact only the upper readouts. */
-.exp-monitor .exp-now,.exp-monitor .exp-monitor-device{padding:10px 12px;font-size:12px;line-height:1.4}
-.exp-monitor-heading{margin-bottom:6px}
-.exp-monitor-heading h3{font-size:13px}
+/* Three persistent regions: pipeline, scrollable controls, and run monitor. */
+body.experiment-view{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+.experiment-view .simple-header,.experiment-view .simple-nav{max-width:none;width:100%;flex-shrink:0}
+.experiment-view .simple-header{padding:14px 24px;gap:16px}
+.experiment-view .simple-header .brand{font-size:20px}
+.experiment-view .simple-nav{padding:0 24px}
+.experiment-view main{max-width:none;width:100%;flex:1;min-height:0;padding:12px 24px 18px;display:flex;flex-direction:column}
+.experiment-view main>.status-strip{flex-shrink:0;margin-bottom:12px;padding:7px 12px}
+.experiment-view main>.result-dock{display:none}
+.experiment-view #notice,.experiment-view #action-result{flex-shrink:0;max-height:110px;overflow:auto;margin:0 0 10px}
+.experiment-view #experiment-panel{flex:1;min-height:0}
+.exp-layout{height:100%;display:grid;grid-template-columns:minmax(280px,.95fr) minmax(440px,1.6fr) minmax(280px,.9fr);gap:18px;align-items:stretch}
+#experiment-panel{font-size:14px;line-height:1.5}
+#experiment-panel h2{font-size:19px;margin:0}
+#experiment-panel h3{font-size:16px;line-height:1.4;margin:0}
+#experiment-panel h2 small,#experiment-panel h3 small{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+#experiment-panel p,#experiment-panel label{font-size:13px;line-height:1.55}
+#experiment-panel p{margin:8px 0}
+#experiment-panel label{margin:10px 0 4px}
+#experiment-panel p>small,#experiment-panel label>small{display:block;font-size:12px;color:var(--muted);line-height:1.45}
+#experiment-panel button{font-size:13px;line-height:1.45;padding:8px 11px}
+#experiment-panel .card{padding:18px;margin:0;box-shadow:none;border-radius:12px}
+#experiment-panel .section-heading{margin-bottom:10px;gap:10px}
+#experiment-panel .eyebrow{font-size:10px;letter-spacing:1.6px}
+.exp-section-number{color:#9aacb8;font:12px ui-monospace,monospace}
+.exp-workspace{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px 9px 12px 2px;display:flex;flex-direction:column;gap:14px}
+.exp-workspace>*{flex-shrink:0}
+.exp-workspace-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 2px 2px}
+.exp-workspace-heading a{font-size:12px}
+.exp-task-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#experiment-panel textarea{min-height:76px;font-size:14px;line-height:1.5;padding:9px 10px}
+#exp-note{min-height:58px}
+.exp-task-actions{gap:8px;margin-top:14px}
+.exp-task-actions .primary{flex:1}
+.exp-inline-options{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.exp-inline-options>summary,.exp-save-case>summary,.exp-preset-box>summary{font-size:13px;font-weight:500;color:#435a68}
+.exp-inline-options>summary small,.exp-save-case>summary small{font-size:11px;color:var(--muted);margin-left:6px}
+#experiment-panel .exp-brief{font-size:12px;margin:9px 0 0}
+#experiment-panel .exp-brief small{font-size:11px}
+#experiment-panel .exp-save-case{margin-top:10px}
+#experiment-panel .exp-preset-box{margin:0 0 6px;padding:0;border:0;background:none}
+.exp-reset-actions{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:12px}
+#exp-reset-card .exp-reset-authorization{padding:9px 12px;margin:10px 0}
+#exp-reset-card .exp-reset-authorization strong{font-size:13px;font-weight:500}
+#experiment-panel #exp-desk-card .desk-heading{margin-bottom:10px}
+#exp-desk-card .desk-notice{padding:10px 12px;margin:0 0 10px}
+#exp-desk-card .desk-notice strong{font-size:14px}
+#exp-desk-card .desk-notice p{font-size:12px;margin:4px 0 0}
+#exp-desk-card .desk-action-groups{grid-template-columns:1.2fr 1fr;gap:14px;margin-top:12px}
+#exp-desk-card .desk-action-group{padding-top:10px}
+#exp-desk-card .desk-group-heading{margin-bottom:8px}
+#exp-desk-card .desk-group-heading h4{font-size:13px}
+#exp-desk-card .desk-en{font-size:11px;line-height:1.4}
+#exp-desk-card .desk-buttons{display:grid;grid-template-columns:1fr;gap:7px}
+#exp-desk-card button .desk-en{display:block;font-size:11px;margin-top:2px}
+#exp-desk-card button .desk-en::before{content:none}
+#exp-desk-card .desk-action-hint{font-size:11px;margin:5px 0 8px}
+#exp-desk-card .desk-safety{padding:8px 10px;margin:9px 0 0}
+#exp-desk-card .desk-safety strong{font-size:12px}
+#exp-desk-card .exp-gripper-row{display:grid;grid-template-columns:1fr auto;gap:6px 10px}
+#exp-desk-card .exp-gripper-row h4{display:none}
+#exp-desk-card .exp-gripper-row p{font-size:12px}
+#exp-desk-card .desk-toolbar{margin-top:12px}
+#exp-desk-card .desk-result:empty{display:none}
+#exp-desk-card .desk-callout{padding:9px 11px;font-size:12px}
+.exp-more-heading{display:flex;align-items:baseline;gap:9px;margin:5px 3px 0;font-size:13px;font-weight:600;color:#536777}
+.exp-more-heading small{font-size:11px;color:var(--muted)}
+#experiment-panel .exp-fold{padding:0;overflow:hidden}
+.exp-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;font-size:14px;font-weight:550;list-style:none;cursor:pointer}
+.exp-fold>summary::-webkit-details-marker{display:none}
+.exp-fold>summary::after{content:'＋';font-size:17px;color:#8295a2;font-weight:400}
+.exp-fold[open]>summary::after{content:'−'}
+.exp-fold>summary small{font-size:11px;color:var(--muted);font-weight:400;margin-left:8px}
+.exp-fold>summary:focus-visible{outline:2px solid var(--brand);outline-offset:-3px;border-radius:10px}
+.exp-fold-body{padding:0 16px 16px;min-width:0;min-height:0}
+.exp-fold:not([open])>.exp-fold-body{display:none}
+.exp-fold-body>.section-heading:has(>div:empty){display:none}
+.exp-pipeline{min-height:0;min-width:0}
+.exp-pipeline .exp-flow-wrap{height:100%;position:static;display:flex;flex-direction:column;gap:10px;margin:0;padding:18px;background:#edf3f5;border:1px solid #dce5e9;border-radius:14px;overflow:hidden}
+.exp-pipeline figcaption{flex-shrink:0;margin:0}
+.exp-pipeline figcaption h2{margin-top:5px!important}
+.exp-pipeline .exp-flow{flex:1;min-height:0;width:100%;max-height:none;overflow:hidden}
+.exp-pipeline .exp-flow svg{display:block;width:100%;height:100%;max-height:none}
+.exp-pipeline .exp-label{font-size:15px;font-weight:550}
+.exp-pipeline .exp-label-en{font-size:10.5px}
+.exp-stage-number{font:11px ui-monospace,monospace;fill:#91a2ac}
+.exp-node.is-active .exp-stage-number{fill:#d4e9e4}
+.exp-pipeline .exp-branch-label{font-size:11px;fill:#647a88}
+.exp-pipeline .exp-branch-en{font-size:9px;fill:#8799a3}
+.exp-pipeline .exp-loop{stroke-dasharray:3 3;opacity:.7}
+.exp-pipeline .exp-legend{font-size:10px;gap:5px;margin:0;flex-shrink:0;justify-content:center}
+.exp-monitor{min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px;height:100%}
+.exp-monitor .exp-now{flex-shrink:0;padding:16px;box-shadow:none}
+.exp-monitor-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+#experiment-panel .exp-monitor-heading h3{font-size:14px}
 .exp-monitor-heading a{font-size:11px}
-.exp-monitor .exp-now>strong{font-size:13px}
-.exp-monitor .exp-budget{padding-top:6px}
-.exp-monitor .exp-slot{height:24px}
-.exp-monitor .exp-budget-note{font-size:11px;margin-top:4px}
-.exp-monitor-device #exp-monitor-status{font-size:11px;margin-bottom:6px}
-#exp-monitor-device .desk-metric{padding:4px 7px}
-#exp-monitor-device .desk-metric span{font-size:10px}
-#exp-monitor-device .desk-metric strong{font-size:12px}
-#exp-monitor-device .desk-stamp{font-size:10px;margin-top:4px}
-@media(max-width:900px){
- .exp-monitor .exp-flow-wrap{flex:none;height:auto;min-height:0;overflow:visible}
- .exp-monitor .exp-flow{flex:none;aspect-ratio:620 / 980;overflow:hidden}
+.exp-monitor .exp-now>strong{font-size:14px;line-height:1.55;display:block;font-weight:550}
+.exp-monitor .exp-actor{display:none}
+.exp-monitor .exp-budget{padding-top:12px;gap:4px}
+#experiment-panel .exp-monitor .exp-slot{font-size:10px;padding:0;height:27px;border-radius:5px}
+#experiment-panel .exp-monitor .exp-budget-note{font-size:11px;line-height:1.5;margin:7px 0 0}
+.exp-monitor .exp-version-panel{flex-shrink:0;min-height:0}
+.exp-monitor .exp-version-panel[open]{display:flex;flex-direction:column;flex:1}
+.exp-monitor .exp-version-panel>summary{flex-shrink:0}
+.exp-monitor .exp-version-panel .exp-fold-body{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:10px}
+#experiment-panel .exp-version-panel p{font-size:12px}
+.exp-monitor .exp-version>summary{padding:10px;gap:6px}
+.exp-monitor .exp-version-body{padding:11px}
+.exp-monitor .exp-version-sum{flex-basis:100%;font-size:11px;line-height:1.5}
+.exp-monitor .exp-monitor-device{flex:0 1 auto;min-height:0;margin-top:auto!important;max-height:none;overflow:auto}
+#exp-monitor-device .desk-metrics{grid-template-columns:1fr 1fr}
+#exp-monitor-device .desk-metric{padding:7px 9px}
+#exp-monitor-device .desk-metric span{font-size:10px;line-height:1.45}
+#exp-monitor-device .desk-metric strong{font-size:13px;margin-top:3px}
+#experiment-panel #exp-monitor-status{font-size:12px;margin:0 0 9px}
+#experiment-panel #exp-desk-stamp{font-size:10px;margin:7px 0 0}
+.exp-current-detail .exp-now-detail{white-space:pre-line;overflow-wrap:anywhere}
+#experiment-panel .card.exp-stage-active{border-color:#63a28c;box-shadow:0 0 0 1px #63a28c}
+#exp-start-card,#exp-desk-card,#exp-reset-card,#exp-more{scroll-margin-top:70px}
+@media(min-width:1650px){#exp-desk-card .desk-buttons{grid-template-columns:1fr 1fr}.exp-layout{gap:22px}#experiment-panel .card{padding:20px}#experiment-panel .exp-fold{padding:0}}
+@media(max-width:1100px){
+ body.experiment-view{height:auto;min-height:100dvh;overflow:auto}
+ .exp-layout{height:auto;grid-template-columns:minmax(0,1fr) minmax(280px,.65fr);grid-template-areas:'controls monitor' 'pipeline pipeline'}
+ .exp-workspace{grid-area:controls;overflow:visible;padding:2px}
+ .exp-monitor{grid-area:monitor;position:sticky;top:12px;height:calc(100dvh - 24px)}
+ .exp-pipeline{grid-area:pipeline;height:840px;max-width:520px;width:100%;margin:auto}
+ .exp-task-fields{grid-template-columns:1fr}
+ .exp-reset-actions{grid-template-columns:1fr}
+ #exp-desk-card .desk-action-groups{grid-template-columns:1fr}
 }
-
-/* A steady green outline locates the current stage without moving the page. */
-.exp-workspace .card.exp-stage-active{border-color:#258258;box-shadow:0 0 0 2px #258258,0 3px 16px #17344606}
+@media(max-width:760px){
+ .experiment-view .simple-header{padding:12px 14px;flex-wrap:wrap}
+ .experiment-view .simple-nav{padding:0 14px}
+ .experiment-view main{padding:12px}
+ .exp-layout{display:flex;flex-direction:column;gap:14px}
+ .exp-monitor{order:-1;position:static;height:auto}
+ .exp-monitor .exp-monitor-device{max-height:none}
+ .exp-monitor .exp-version-panel[open]{max-height:65dvh;flex:auto}
+ .exp-workspace-heading{margin-top:6px}
+ #experiment-panel .section-heading{flex-direction:row;align-items:center}
+ .exp-fold>summary small{display:block;margin:3px 0 0}
+}
 
 /* Desk handover uses the same type and colours as the recovery panel. */
 .desk-grant-dialog{width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:26px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;box-shadow:0 18px 64px #172b3b30}
@@ -387,3 +452,27 @@ a.connect-large:hover{text-decoration:none}[hidden]{display:none!important}@medi
 .desk-grant-dialog[data-phase=error] .desk-grant-status{background:#fff7f6;border-color:#e3b5ad;color:#9d4038}
 .desk-grant-dialog .actions{justify-content:flex-end}
 .desk-grant-dialog [hidden]{display:none!important}
+
+/* Compact primary actions and fast navigation within the middle column. */
+.exp-workspace-heading{position:sticky;top:-2px;z-index:2;background:#f4f7f9;padding:0 0 10px}
+.exp-quick-nav{display:flex;gap:12px;flex-shrink:0}
+.exp-quick-nav a{font-size:12px}
+.exp-task-presets{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+#experiment-panel .exp-task-presets .exp-save-case{margin:0}
+#experiment-panel .exp-task-presets summary{font-size:12px}
+#experiment-panel .exp-task-fields label{font-size:12px}
+#exp-desk-card .exp-recovery-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#exp-desk-card .exp-recovery-actions button{padding:8px 6px;min-height:54px}
+#exp-desk-card .exp-recovery-safety{font-size:12px;background:var(--exp-human-bg);border-radius:7px;padding:8px 10px;margin:10px 0 0}
+#exp-desk-card .exp-recovery-safety small{font-size:11px}
+.exp-pipeline figcaption h2 small{display:inline;margin-left:8px}
+#exp-monitor-device .desk-metric:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:760px){.exp-workspace-heading{position:static;flex-wrap:wrap}.exp-quick-nav{width:100%}#exp-desk-card .exp-recovery-actions{grid-template-columns:1fr 1fr}.exp-task-presets{grid-template-columns:1fr}}
+
+.experiment-view .simulation-banner{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;font-size:12px;margin-bottom:10px;flex-shrink:0}
+.experiment-view .simulation-banner small,.experiment-view .simulation-banner a{display:inline;font-size:11px}
+
+.exp-quick-nav a{text-align:center}
+.exp-quick-nav small{display:block;font-size:10px;color:var(--muted);line-height:1.4}
+#experiment-panel .exp-monitor .exp-version-panel:not([open]){margin-top:auto;margin-bottom:auto}
+.exp-monitor .exp-monitor-device{margin-top:0!important}

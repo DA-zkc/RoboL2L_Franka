@@ -152,7 +152,7 @@ class HarnessLauncher:
                 self.record['active'] = False;self.save('session_already_stopped');return self.snapshot()
             if not state.get('closed'):
                 response = self.client.post(self.record['url']+'/api/hardware/session/end',
-                    json={'confirmed':True}, headers={'X-Console-Request':'1','X-Session-Id':self.record['session_id']}, timeout=5)
+                    json={'confirmed':True}, headers={'X-Console-Request':'1','X-Session-Id':self.record['session_id']}, timeout=45)
                 if not response.ok:raise ValueError(response.json().get('error', 'runtime_busy'))
             deadline = time.monotonic()+25
             while time.monotonic() < deadline:
@@ -217,9 +217,14 @@ def main():
     manager = HarnessLauncher(args.data_dir, args.station, args.runtime_port, args.port)
     server = Server(('127.0.0.1', args.port), launcher_handler(handler(console), manager))
     print(f'RoboL2L panel: http://127.0.0.1:{args.port} · no hardware selected', flush=True)
+    from .lifecycle import install_shutdown_handlers
+    restore_signals = install_shutdown_handlers(server, manager.stop)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
-    finally:server.server_close();console.shutdown()
+    finally:
+        restore_signals()
+        try:manager.stop()
+        finally:server.server_close();console.shutdown()
 
 
 if __name__ == '__main__':main()

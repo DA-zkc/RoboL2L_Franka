@@ -16,6 +16,12 @@ class DeskUnlockTests(unittest.TestCase):
                                             'FRANKA_DESK_PASSWORD':'test-secret'})
         self.env.start(); self.addCleanup(self.env.stop)
         self.desk = Mock(is_open=False, has_control=False)
+        self.desk.control_token_id = 'fake-token-id'
+        self.desk.username = 'test-user'
+        self.desk.send_api_request.side_effect = lambda *a, **k: {
+            'tokenId': 'fake-token-id' if self.desk.has_control else None,
+            'owner': 'test-user' if self.desk.has_control else None}
+        self.desk.release_control.side_effect = lambda: setattr(self.desk, 'has_control', False)
         self.desk.open.side_effect = lambda **_: setattr(self.desk, 'is_open', True)
         self.desk.take_control.side_effect = lambda **_: setattr(self.desk, 'has_control', True)
         self.desk.close.side_effect = lambda: setattr(self.desk, 'is_open', False)

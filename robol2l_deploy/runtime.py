@@ -50,7 +50,7 @@ class OutcomeUnknown(RuntimeError):
 
 
 class StationRuntime:
-    def __init__(self, adapter, directory, *, allow_motion=False):
+    def __init__(self, adapter, directory, *, allow_motion=False, initial_position_path=None):
         self.adapter = adapter
         self.directory = Path(directory); self.directory.mkdir(parents=True, exist_ok=True)
         self.allow_motion = allow_motion
@@ -59,8 +59,16 @@ class StationRuntime:
         self.motion_dispatch_count = 0
         self.connection = dict(status='not_connected', robot_state=None, cameras={})
         self.last_execution = None
+        from .initial_position import InitialPositionStore
+        cfg = getattr(getattr(adapter, 'sdk', None), 'cfg', {})
+        configured_initial = cfg.get('initial_position_file')
+        if initial_position_path is None and configured_initial:
+            initial_position_path = Path(cfg['config_path']).parent / configured_initial
+        self.initial_position_store = (InitialPositionStore(initial_position_path,
+            {key:cfg.get(key) for key in ('station', 'robot_ip', 'robot_model')}, adapter.synthetic)
+            if initial_position_path is not None else None)
         self.home_path = self.directory / "home.json"
-        self.home = json.loads(self.home_path.read_text()) if self.home_path.exists() else None
+        self.home = json.loads(self.home_path.read_text()) if self.home_path.exists() and self.initial_position_store is None else None
         self.plans = {}; self.observations = {}; self.jobs = {}
         self._gate = threading.Lock(); self._mutex = threading.RLock(); self._local = threading.local()
         path = self.directory / 'jobs.json'
@@ -171,7 +179,7 @@ class StationRuntime:
                     supported=['get_robot_state','get_observation','solve_ik','plan_motion','plan_synchronized_motion',
                         'execute_trajectory','set_gripper','set_grippers','open_gripper','close_gripper',
                         'step','go_home','move_to_pose','move_to_joints','move_synchronized'],
-                    home=self.home, control_period_s=self.control_period_s,
+                    home=self.home, initial_position=self.initial_position_status(), control_period_s=self.control_period_s,
                     execution_requirements='motion enabled, not paused, no unresolved device failure',
                     trajectory_gripper_timing='blocking hand commands at change waypoints; adds dwell to arm timing')
 
@@ -411,7 +419,43 @@ class StationRuntime:
     def control_period_s(self):
         return float(getattr(self.adapter,'control_period_s',1./30.))
 
+    def initial_position_status(self):
+        return self.initial_position_store.snapshot() if self.initial_position_store else dict(
+            required=False, configured=False, reference=None)
+
+    def fixed_initial_position(self):
+        return self.initial_position_store.load(required=True) if self.initial_position_store else None
+
+    @staticmethod
+    def validate_initial_position(reference, state):
+        if (reference['embodiment'] != state.embodiment
+                or reference['joint_names'] != public(state.joint_names)):
+            raise ValueError('initial_position_invalid_or_station_changed')
+
+    def capture_initial_position(self, confirmed=False):
+        if confirmed is not True:
+            raise ValueError('initial_position_confirmation_required')
+        if self.initial_position_store is None:
+            raise ValueError('initial_position_not_enabled')
+        with self.lease():
+            if self.allow_motion or self.faulted:
+                raise ValueError('initial_position_requires_idle_read_only_station')
+            state = self.adapter.get_robot_state()
+            reference = self.initial_position_store.save(state)
+            self.home = reference
+            self._capture_home(state)
+            self.event('human_initial_position_saved', reference=reference, motion_sent=False)
+            return self.initial_position_status()
+
     def _capture_home(self,state):
+        if self.initial_position_store is not None:
+            reference = self.initial_position_store.load()
+            if reference is not None:
+                self.validate_initial_position(reference, state)
+            if self.home is not None and (reference is None or self.home['sha256'] != reference['sha256']):
+                raise ValueError('initial_position_changed_outside_capture')
+            self.home = reference
+            return
         configured=getattr(getattr(self.adapter,'sdk',None),'cfg',{}).get('home_joint_positions')
         if self.home is not None and (configured is None or (self.home['source']=='station_configuration'
                 and self.home['joint_positions']==public(configured))):return
@@ -439,6 +483,8 @@ class StationRuntime:
         with self.lease():
             state=self.get_robot_state()
             if arm not in state.arms:return failure(ErrorCode.NOT_FOUND,'arm_unavailable')
+            if self.home is None:
+                return failure(ErrorCode.INVALID_REQUEST,'initial_position_not_configured')
             if self.home['embodiment']!=state.embodiment or self.home['joint_names']!=public(state.joint_names):
                 return failure(ErrorCode.INVALID_REQUEST,'home_robot_identity_changed')
             joints=self.home['joint_positions']
@@ -594,6 +640,21 @@ class StationRuntime:
         return dict(frame=cam.camera_pose.frame,point_count=len(points),center=np.median(points,axis=0).tolist(),lower=points.min(0).tolist(),upper=points.max(0).tolist(),scope='visible_surface_only')
 
     def close(self):
-        self.paused=True
+        # A shutdown is a dispatch boundary, never an emergency stop.
+        self.paused = True
+        self.allow_motion = False
+        driver = getattr(self.adapter, 'driver', None)
+        if driver is not None:
+            driver.allow_motion = False
+        if self.physical_session is not None:
+            self.physical_session.active = False
         with self._gate:
-            self.closed=True; self.adapter.close()
+            if self.closed:
+                return
+            try:
+                self.adapter.close()
+            except Exception:
+                self.event('session_close_failed', error='device_cleanup_not_confirmed')
+                raise
+            self.closed = True
+            self.event('session_closed', device_cleanup_confirmed=True)

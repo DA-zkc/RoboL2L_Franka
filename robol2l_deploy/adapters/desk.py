@@ -42,9 +42,12 @@ class DeskControl:
         self.desk = None
         self.credentials = None
         self.recovery_view = None
+        self._pending_release = None
 
     def connection(self, username, password):
         import franky
+        if self._pending_release is not None and not self.close()['ok']:
+            raise RuntimeError('desk_control_release_failed')
         credentials = (username, password)
         if self.desk is not None and self.credentials != credentials:
             if not self.close()['ok']:
@@ -57,16 +60,69 @@ class DeskControl:
         return self.desk
 
     def close(self):
+        """Release only our token, verify remotely, and retain failed cleanup for retry."""
         desk = self.desk
+        if desk is None:
+            return {'ok': True, 'control_release_confirmed': True}
+        try:
+            if not desk.is_open and self._pending_release is None and desk.control_token_id is None:
+                # A failed login never acquired control and needs no network cleanup.
+                self.desk = self.credentials = self.recovery_view = None
+                return {'ok': True, 'control_release_confirmed': True}
+            if not desk.is_open:
+                desk.open(timeout=5)
+            if self._pending_release is None and desk.control_token_id is not None:
+                self._pending_release = (desk.control_token_id, desk.username)
+            if self._pending_release is not None:
+                token_id, username = self._pending_release
+                def still_owned():
+                    from franky.desk import NO_TOKEN_ID
+                    state = desk.send_api_request('/api/system/control-token', method='GET')
+                    # FR3 returns {} when no session holds control.
+                    if not isinstance(state, dict) or (state and not {'owner', 'tokenId'}.intersection(state)):
+                        raise ValueError('desk_invalid_status')
+                    if token_id is NO_TOKEN_ID:
+                        # Old firmware cannot distinguish same-name sessions.
+                        return state.get('owner') == username
+                    current = state.get('tokenId')
+                    return current is not None and str(current) == str(token_id)
+                if still_owned():
+                    try:
+                        desk.release_control()
+                    except Exception:
+                        # A lost reply may follow a successful release. Read before retrying.
+                        if still_owned():
+                            raise
+                if still_owned():
+                    raise RuntimeError('desk_control_release_not_confirmed')
+            desk.close()
+        except Exception:
+            # Keep credentials/token in memory. Never replace this owner after a failed release.
+            return {'ok': False, 'error': 'desk_control_release_failed',
+                    'control_release_confirmed': False}
         self.desk = None
         self.credentials = None
         self.recovery_view = None
+        self._pending_release = None
+        return {'ok': True, 'control_release_confirmed': True}
+
+    @staticmethod
+    def control_status(desk):
+        """Expose ownership, never the authentication token or control-token identifier."""
+        owned = bool(desk.has_control)
         try:
-            if desk is not None and desk.is_open:
-                desk.close()  # Library releases only this session's own token.
-            return {'ok': True}
+            state = desk.send_api_request('/api/system/control-token', method='GET')
+            if not isinstance(state, dict) or (state and not {'owner', 'tokenId'}.intersection(state)):
+                raise ValueError('desk_invalid_status')
+            owner = state.get('owner')
+            if owner is not None and (not isinstance(owner, str) or len(owner) > 128):
+                raise ValueError('desk_invalid_status')
+            return dict(has_control=owned, control_owner=owner,
+                        control_status='this_session' if owned else 'other_session'
+                        if owner or state.get('tokenId') is not None else 'unowned')
         except Exception:
-            return {'ok': False, 'error': 'desk_control_release_failed'}
+            return dict(has_control=owned, control_owner=None,
+                        control_status='this_session' if owned else 'unknown')
 
     def unlock(self):
         return unlock_joints(self.address, control=self)
@@ -117,7 +173,7 @@ class DeskControl:
         self.recovery_view = (view_id, time.monotonic(), recovery)
         brakes = {j['brakeStatus'] for j in joints}
         return dict(operating_mode=mode, fci=fci, brake_state=next(iter(brakes)) if len(brakes)==1 else 'Mixed',
-                    has_control=bool(desk.has_control), recovery=recovery, recovery_view_id=view_id,
+                    **self.control_status(desk), recovery=recovery, recovery_view_id=view_id,
                     confirmable=self.confirmable(recovery))
 
     def operate(self, action, recovery_view_id=None):

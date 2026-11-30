@@ -142,17 +142,24 @@ def main():
             experiment_root=model_settings.parent if model_settings else Path(args.data_dir))
     server = Server(("127.0.0.1", args.port), selected_handler)
     print(f"Franka Player: http://127.0.0.1:{args.port} | hardware={'configured (motion disabled)' if args.hardware_station and not args.hardware_motion else 'mock' if args.hardware_mock else 'configured' if factory or hardware else 'not connected'}", flush=True)
+    from robol2l_deploy.lifecycle import install_shutdown_handlers
+    restore_signals = install_shutdown_handlers(server, lambda: hardware.close() if hardware else None)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        server.server_close()
-        console.shutdown()
-        if hardware is not None:
-            hardware.close()
-        if sdk is not None:
-            sdk.close()
+        restore_signals()
+        try:
+            if hardware is not None:
+                hardware.close()
+        finally:
+            server.server_close()
+            try:
+                console.shutdown()
+            finally:
+                if sdk is not None:
+                    sdk.close()
 
 if __name__ == "__main__":
     main()

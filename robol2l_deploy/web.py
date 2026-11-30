@@ -119,6 +119,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     if session!=current.get('session_id') or Path(name).name!=name or not name.endswith('.jpg'):
                         raise ValueError('invalid_experiment_image')
                     return self.send(200,(experiment.directory/session/name).read_bytes(),'image/jpeg')
+                if route=='/api/hardware/initial-position':return self.send(200,runtime.initial_position_status())
                 if route=='/api/hardware/state':return self.send(200,dict(runtime.snapshot(),session_id=os.environ.get('ROBOL2L_MANAGED_SESSION')))
                 if route=='/api/hardware/cap/state':return self.send(200,public(cap.snapshot()))
                 if route=='/api/hardware/cap/turn':
@@ -310,10 +311,10 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     with control_lock:
                         if experiment.active():raise ValueError('end_experiment_before_disconnecting')
                         operator.idle()
-                        with runtime.lease():
-                            operator.revoke();runtime.closed=True
-                            runtime.event('operator_end_session')
-                        self.send(200,{'status':'closing'})
+                        operator.revoke()
+                        runtime.close()  # Release is verified before acknowledging disconnect.
+                        runtime.event('operator_end_session')
+                        self.send(200,{'status':'closing','device_cleanup_confirmed':True})
                         threading.Thread(target=self.server.shutdown,daemon=True).start()
                         return
                 if route=='/api/hardware/cap/start' and body.get('task') in ('probe','pick-place'):
@@ -360,6 +361,10 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         return self.send(202,runtime.submit(**body))
                 if route=='/api/hardware/pause' and set(body)=={'paused'} and type(body['paused']) is bool:
                     runtime.pause(body['paused']);return self.send(200,runtime.snapshot())
+                if route=='/api/hardware/initial-position/capture' and body=={'confirmed':True}:
+                    if experiment.active():raise ValueError('end_experiment_before_setting_initial_position')
+                    operator.idle()
+                    return self.send(200,runtime.capture_initial_position(confirmed=True))
                 if route=='/api/hardware/desk-credentials':
                     with control_lock:
                         if experiment.busy(): raise ValueError('experiment_busy')

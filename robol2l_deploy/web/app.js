@@ -418,6 +418,7 @@ $('end-session').onclick=$('disconnect-top').onclick=act(async()=>{
 });
 for (const button of document.querySelectorAll('[data-panel]')) button.onclick=()=>{
   history.replaceState(null,'','#'+button.dataset.panel);
+  document.body.classList.toggle('experiment-view', button.dataset.panel === 'experiment-panel');
   document.querySelectorAll('.page-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);
   document.querySelectorAll('[data-panel]').forEach(item=>item.classList.toggle('active',item===button));
   $('page-title').replaceChildren(button.querySelector('span').cloneNode(true));

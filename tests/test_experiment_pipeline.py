@@ -118,36 +118,192 @@ class ExperimentTests(unittest.TestCase):
         self.controller=restored
         self.assertEqual(self.confirm()['attempts'],2)
 
-    def test_human_return_uses_runtime_and_does_not_restore_gripper_or_spend_attempt(self):
+    def test_human_return_restores_recorded_gripper_without_spending_attempt(self):
+        self.runtime.adapter.gripper=.65
         state=self.start()
         self.runtime.adapter.q[:]=.01;self.runtime.adapter.gripper=.4
         self.controller.return_to_initial(state['session_id'],True)
         state=self.wait()
         self.assertEqual(state['status'],'waiting_reset',state)
         self.assertEqual(self.runtime.adapter.q.tolist(),[0]*7)
-        self.assertEqual(self.runtime.adapter.gripper,.4)
+        self.assertEqual(self.runtime.adapter.gripper,.65)
         self.assertEqual(state['attempts'],0)
-        self.assertEqual(self.runtime.adapter.executions,1)
+        self.assertEqual(self.runtime.adapter.executions,2)
+        self.assertTrue(state['gripper_reset_supported'])
+        saved=json.loads((self.controller.folder/'experiment.json').read_text())
+        gripper=saved['interventions'][-1]['result']['gripper_return']
+        self.assertEqual(gripper['target_position'],.65)
+        self.assertEqual(gripper['actual_position'],.65)
+        self.assertTrue(gripper['execution']['ok'])
+        self.assertEqual(gripper['position_tolerance'],.5/80.)
+        self.assertEqual(saved['initial']['observation']['robot_state']['gripper_positions']['primary'],.65)
 
     def test_reset_authorization_returns_to_original_joints_before_next_generation(self):
         self.runtime.adapter.q[:] = .02
+        self.runtime.adapter.gripper = .3
         self.start(); self.confirm()
         initial = self.controller.state['initial']['observation']['robot_state']['joint_positions']['primary'][:]
         self.runtime.adapter.q[:] = .08
         self.runtime.adapter.gripper = .4
         original = self.model.decide
+        move_gripper = self.runtime.adapter.set_gripper
+        def restore(position):
+            self.assertEqual(self.runtime.adapter.q.tolist(), initial)
+            self.assertTrue(self.runtime.allow_motion)
+            return move_gripper(position)
         def check(messages):
             self.assertEqual(self.runtime.adapter.q.tolist(), initial)
+            self.assertEqual(self.runtime.adapter.gripper, .3)
+            context = json.loads(messages[-1]['content'][0]['text'])
+            self.assertEqual(context['observation']['robot_state']['gripper_positions']['primary'], .3)
             self.assertFalse(self.runtime.allow_motion)
             return original(messages)
-        with patch.object(self.model, 'decide', side_effect=check):
+        with patch.object(self.model, 'decide', side_effect=check), \
+                patch.object(self.runtime.adapter, 'set_gripper', side_effect=restore):
             state = self.confirm()
         self.assertEqual(state['attempts'], 2)
-        self.assertEqual(self.runtime.adapter.executions, 1)
-        self.assertEqual(self.runtime.adapter.gripper, .4)
+        self.assertEqual(self.runtime.adapter.executions, 2)
+        self.assertEqual(self.runtime.adapter.gripper, .3)
         self.assertEqual(state['initial']['observation']['robot_state']['joint_positions']['primary'], initial)
         self.assertTrue(state['interventions'][-1]['result']['ok'])
         self.assertEqual(state['interventions'][-1]['result']['actual_joints'], initial)
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_invalid_initial_gripper_prevents_all_reset_motion(self):
+        self.start(); self.confirm()
+        requests = len(self.model.requests)
+        initial = self.controller.state['initial']['observation']['robot_state']
+        for value in (None, {}, {'primary': None}, {'primary': True}, {'primary': '0.5'},
+                      {'primary': -0.1}, {'primary': 1.1}, {'primary': '<non-finite>'}):
+            with self.subTest(value=value):
+                initial['gripper_positions'] = value
+                state = self.confirm()
+                self.assertEqual(state['status'], 'waiting_operator')
+                self.assertEqual(state['attempts'], 1)
+                self.assertEqual(len(self.model.requests), requests)
+                self.assertEqual(self.runtime.adapter.executions, 0)
+                self.assertEqual(state['interventions'][-1]['result']['error']['message'],
+                                 'initial_gripper_position_invalid')
+                self.assertFalse(self.runtime.allow_motion)
+
+    def test_failed_gripper_reset_preserves_receipt_and_never_continues(self):
+        from robol2l_deploy.contracts import ExecutionResult
+        from robol2l_deploy.errors import ApiError, ErrorCode
+        self.start(); self.confirm()
+        requests = len(self.model.requests)
+        failure = ExecutionResult(False, 1, error=ApiError(ErrorCode.CONTROLLER_FAILED, 'mock gripper failure'))
+        with patch.object(self.runtime.adapter, 'set_gripper', return_value=failure) as command:
+            state = self.confirm()
+        command.assert_called_once()
+        self.assertEqual(state['status'], 'waiting_operator')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        result = state['interventions'][-1]['result']
+        self.assertEqual(result['error']['message'], 'gripper_return_failed')
+        self.assertEqual(result['gripper_return']['execution']['error']['message'], 'mock gripper failure')
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_gripper_success_without_measured_arrival_never_continues(self):
+        from robol2l_deploy.contracts import ExecutionResult
+        self.runtime.adapter.gripper = .3
+        self.start(); self.confirm()
+        self.runtime.adapter.gripper = .8
+        requests = len(self.model.requests)
+        with patch.object(self.runtime.adapter, 'set_gripper', return_value=ExecutionResult(True, 1)) as command:
+            state = self.confirm()
+        command.assert_called_once_with(.3)
+        self.assertEqual(state['status'], 'waiting_operator')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        result = state['interventions'][-1]['result']
+        self.assertEqual(result['error']['message'], 'gripper_return_position_not_reached')
+        self.assertEqual(result['gripper_return']['actual_position'], .8)
+        self.assertFalse(self.runtime.faulted)  # Reset rejection is not a controller fault.
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_pause_after_arm_return_prevents_gripper_dispatch_and_generation(self):
+        self.start(); self.confirm()
+        requests = len(self.model.requests)
+        execute = self.runtime.adapter.execute
+        def pause(*args, **kwargs):
+            result = execute(*args, **kwargs)
+            self.controller.pause(self.controller.state['session_id'])
+            return result
+        with patch.object(self.runtime.adapter, 'execute', side_effect=pause), \
+                patch.object(self.runtime.adapter, 'set_gripper') as command:
+            state = self.confirm()
+        command.assert_not_called()
+        self.assertEqual(state['status'], 'paused')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_gripper_reset_acceptance_uses_recorded_tolerance(self):
+        self.runtime.adapter.gripper = .25
+        state = self.start()
+        move = self.runtime.adapter.set_gripper
+        for error_mm, accepted in ((.49, True), (.51, False)):
+            with self.subTest(error_mm=error_mm):
+                def offset(position):
+                    return move(position + error_mm / 80.)
+                with patch.object(self.runtime.adapter, 'set_gripper', side_effect=offset):
+                    self.controller.return_to_initial(state['session_id'], True)
+                    state = self.wait()
+                result = state['interventions'][-1]['result']
+                self.assertEqual(result['ok'], accepted)
+                self.assertEqual(result['gripper_return']['target_position'], .25)
+                self.assertEqual(result['gripper_return']['position_tolerance'], .5/80.)
+                self.assertEqual(state['attempts'], 0)
+                self.assertFalse(self.runtime.faulted)
+                self.assertFalse(self.runtime.allow_motion)
+
+    def test_joint_drift_during_gripper_reset_prevents_continuation(self):
+        self.start(); self.confirm()
+        requests = len(self.model.requests)
+        move = self.runtime.adapter.set_gripper
+        def drift(position):
+            result = move(position)
+            self.runtime.adapter.q[0] += .02
+            return result
+        with patch.object(self.runtime.adapter, 'set_gripper', side_effect=drift):
+            state = self.confirm()
+        self.assertEqual(state['status'], 'waiting_operator')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        self.assertEqual(state['interventions'][-1]['result']['error']['message'], 'arm_return_position_not_reached')
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_unknown_gripper_reset_outcome_stops_without_retry(self):
+        self.start(); self.confirm()
+        requests = len(self.model.requests)
+        with patch.object(self.runtime.adapter, 'set_gripper', side_effect=RuntimeError('mock lost receipt')) as command:
+            state = self.confirm()
+        command.assert_called_once()
+        self.assertEqual(state['status'], 'waiting_operator')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        result = state['interventions'][-1]['result']
+        self.assertEqual(result['error']['message'], 'gripper_return_failed')
+        self.assertEqual(result['gripper_return']['execution']['error']['code'], 'outcome_unknown')
+        self.assertTrue(result['arm_return']['ok'])
+        self.assertTrue(self.runtime.faulted)
+        self.assertFalse(self.runtime.allow_motion)
+
+    def test_pause_during_gripper_reset_prevents_generation(self):
+        self.start(); self.confirm()
+        requests = len(self.model.requests)
+        command = self.runtime.adapter.set_gripper
+        def pause(*args, **kwargs):
+            result = command(*args, **kwargs)
+            self.controller.pause(self.controller.state['session_id'])
+            return result
+        with patch.object(self.runtime.adapter, 'set_gripper', side_effect=pause) as dispatched:
+            state = self.confirm()
+        dispatched.assert_called_once()
+        self.assertEqual(state['status'], 'paused')
+        self.assertEqual(state['attempts'], 1)
+        self.assertEqual(len(self.model.requests), requests)
+        self.assertFalse(state['interventions'][-1]['result']['ok'])
         self.assertFalse(self.runtime.allow_motion)
 
     def test_old_reset_confirmation_does_not_authorize_motion(self):
@@ -226,7 +382,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(state['status'],'waiting_reset',state)
         self.assertFalse(self.runtime.faulted);self.assertFalse(self.runtime.paused)
         self.assertEqual(self.runtime.adapter.q.tolist(),[0]*7)
-        self.assertEqual(self.runtime.adapter.executions,1)
+        self.assertEqual(self.runtime.adapter.executions,2)
         self.assertEqual(state['attempts'],0)
         kinds=[i['kind'] for i in state['interventions']]
         self.assertEqual(kinds[-2:],['human_requested_arm_return','arm_return_result'])

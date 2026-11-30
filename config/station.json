@@ -22,5 +22,6 @@
     "obstacles": []
   },
   "wrist_backend": "orbbec_gemini305",
-  "wrist_calibration_sha256": "8faff23a6003b8a385664e1c4e041715e34879b6b6cc5df7195441c8caf4bd08"
+  "wrist_calibration_sha256": "8faff23a6003b8a385664e1c4e041715e34879b6b6cc5df7195441c8caf4bd08",
+  "initial_position_file": "initial-position.json"
 }
