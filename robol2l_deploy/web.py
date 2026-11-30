@@ -273,6 +273,9 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras'} and {'goal','criteria','confirmed'}<=set(body):
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.start(**body))
+                        if action=='replay' and set(body)=={'session_id','version','confirmed','expected_attempt','expected_replays'}:
+                            if runtime.describe()['busy']:raise ValueError('station_busy')
+                            return self.send(202,experiment.replay_version(**body))
                         if action=='confirm-reset' and {'session_id','confirmed','note','expected_attempt'}<=set(body)<={'session_id','confirmed','note','expected_attempt','return_authorized'}:
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.confirm_reset(**body))

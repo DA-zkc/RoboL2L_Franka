@@ -5,6 +5,7 @@ the installed Runtime and public API. Loading records never launches anything.
 """
 import ast
 import copy
+import hashlib
 import json
 import math
 import threading
@@ -175,6 +176,7 @@ class ExperimentController:
         self.skills = skills
         self.lock = threading.RLock()
         self.thread = None
+        self.replay = None
         self.stop = threading.Event()
         # Set only after fault handling released Runtime and the worker has no
         # more device/model work. Video finalization must not block Desk recovery.
@@ -186,6 +188,14 @@ class ExperimentController:
             path = max(paths, key=lambda p: p.stat().st_mtime_ns)
             self.folder = path.parent
             self.state = json.loads(path.read_text())
+            interrupted_replay = False
+            for entry in self.state.get('versions', []):
+                for replay in entry.get('replays', []):
+                    if replay['status'] in ('returning', 'observing', 'executing'):
+                        replay.update(status='interrupted', reason='process_restarted_no_replay')
+                        interrupted_replay = True
+            if interrupted_replay:
+                self.save()
             if self.state['status'] not in TERMINAL:
                 self.state['history'].append({'restart_interruption': {
                     'previous_status': self.state['status'], 'attempts_reserved': self.state['attempts'],
@@ -201,7 +211,7 @@ class ExperimentController:
         return self.busy() and not self.desk_recovery_ready.is_set()
 
     def active(self):
-        return bool(self.state and self.state['status'] not in TERMINAL)
+        return self.replay is not None or bool(self.state and self.state['status'] not in TERMINAL)
 
     def step(self, node):
         """Record passing through one node of the console's flow graph.
@@ -231,6 +241,10 @@ class ExperimentController:
             result['busy'] = self.busy()
             result['desk_busy'] = self.desk_busy()
             result['initial_position_config'] = self.runtime.initial_position_status()
+            result['version_replay_supported'] = True
+            if self.replay is not None:
+                result['active_replay_version'] = self.replay['version']
+                result['status'] = self.replay['status']
             result['maximum_attempts'] = 8
             result['authorized_reset_supported'] = True
             result['gripper_reset_supported'] = True
@@ -440,6 +454,92 @@ class ExperimentController:
                 self.save('observing', reason='robot_reset_verified' if needs_return else 'reset_confirmed')
                 self._cycle()
             return self._launch(resume)
+
+    def replay_version(self, session_id, version, confirmed, expected_attempt, expected_replays):
+        """A human-authorized single execution, independent of the learning budget."""
+        with self.lock:
+            self.check_session(session_id)
+            if confirmed is not True:
+                raise ValueError('explicit_replay_confirmation_required')
+            if self.busy() or self.state['status'] not in WAITING | TERMINAL:
+                raise ValueError('experiment_busy')
+            entry = next((v for v in self.state['versions'] if v['version'] == version), None)
+            if not entry or entry['status'] != 'finished':
+                raise ValueError('archived_version_unavailable')
+            if (type(expected_attempt) is not int or expected_attempt != self.state['attempts']
+                    or type(expected_replays) is not int or expected_replays != len(entry.get('replays', []))):
+                raise ValueError('stale_replay_request_refresh_panel')
+            archive = self.folder / version
+            try:
+                source = (archive / 'source.py').read_bytes().decode('utf-8')
+                receipt = json.loads((archive / 'result.json').read_text())
+            except (OSError, UnicodeError, ValueError):
+                raise ValueError('archived_version_unavailable') from None
+            digest = hashlib.sha256(source.encode()).hexdigest()
+            if source != entry.get('source') or digest != receipt.get('source_sha256'):
+                raise ValueError('archived_version_source_mismatch')
+            # Validate the stored source against today's public API before even resetting.
+            from cap_harness.runtime import _ProgramValidator
+            tree = ast.parse(source)
+            _ProgramValidator().visit(tree)
+            compile(tree, '<archived-version>', 'exec')
+            acknowledged = self._acknowledge('human_confirmed_version_replay')
+            replay = dict(id=uuid4().hex, version=version, source_sha256=digest, status='returning',
+                          requested_s=time.time(), synthetic=self.runtime.adapter.synthetic)
+            entry.setdefault('replays', []).append(replay)
+            self.state['interventions'].append(dict(time=replay['requested_s'], kind='human_authorized_version_replay',
+                version=version, replay_id=replay['id'], acknowledged_robot_state=acknowledged))
+            self.save()
+            self.replay = replay
+            return self._launch(lambda: self._run_replay(replay, source))
+
+    def _run_replay(self, replay, source):
+        name = 'replay-' + replay['id']
+        def update(**changes):
+            with self.lock:
+                replay.update(changes)
+                self.save()
+        try:
+            reset = self._reset_receipt()
+            update(reset=reset)
+            if self.stop.is_set() or self.runtime.paused:
+                update(status='paused')
+                return
+            if not reset['ok'] or self.runtime.faulted:
+                update(status='reset_failed', reason=(reset.get('error') or {}).get('message', 'robot_reset_failed'))
+                return
+            update(status='observing')
+            _, before = self.observe(name + '-before')
+            update(before=before['observation_id'])
+            if self.stop.is_set() or self.runtime.paused:
+                update(status='paused')
+                return
+            self._authorize()
+            update(status='executing')
+            from .recording import AttemptRecording
+            directory = self.folder / 'replays' / replay['id']
+            with AttemptRecording(self.runtime, self.folder, self.state.get('record_cameras'), name) as recording:
+                feedback = ProgramExecutor(self.runtime, self.context()).execute(source, directory,
+                    should_stop=self.stop.is_set)
+            self._revoke()
+            update(result_file='replays/' + replay['id'] + '/result.json', program_ok=feedback['ok'])
+            if self.runtime.faulted or (feedback.get('error') or {}).get('code') == 'outcome_unknown':
+                failure = self.runtime.handle_execution_fault() if self.runtime.faulted else {'kind':'unknown'}
+                update(status='execution_failed', failure=failure)
+                self.desk_recovery_ready.set()
+            elif self.stop.is_set() or self.runtime.paused:
+                update(status='paused')
+            else:
+                _, after = self.observe(name + '-after')
+                update(status='finished' if feedback['ok'] else 'execution_failed', after=after['observation_id'])
+            self._finish_recording(recording, replay)
+        except Exception as error:
+            from ..cameras import CameraUnavailable
+            update(status='error', reason=error.code if isinstance(error, CameraUnavailable) else type(error).__name__)
+        finally:
+            with self.lock:
+                self.replay = None
+                update(finished_s=time.time())
 
     def build_request(self, observation, phase, history=None):
         """The exact payload sent to the model, so the console can show it."""
@@ -854,9 +954,8 @@ class ExperimentController:
                 'phase': phase, 'system_chars': len(request[0]['content']),
                 'context_chars': len(json.dumps(context, ensure_ascii=False))}
 
-    def _return_robot(self):
+    def _reset_receipt(self):
         """Authorized arm return, then gripper restore through the same Runtime."""
-        self.step('RETURN')
         receipt = dict(ok=False, error={'message': 'arm_return_not_completed'})
         stage = 'arm'
         try:
@@ -929,6 +1028,11 @@ class ExperimentController:
             receipt.update(ok=False, error={'message': message, 'type': type(error).__name__})
         finally:
             self._revoke()
+        return receipt
+
+    def _return_robot(self):
+        self.step('RETURN')
+        receipt = self._reset_receipt()
         self.state['interventions'].append(dict(time=time.time(), kind='arm_return_result', result=receipt))
         self.state['history'].append({'arm_return_result': receipt})
         if self.stop.is_set() or self.runtime.paused:
@@ -957,7 +1061,7 @@ class ExperimentController:
     def pause(self, session_id):
         with self.lock:
             self.check_session(session_id)
-            if self.state['status'] in TERMINAL: raise ValueError('experiment_finished')
+            if self.state['status'] in TERMINAL and self.replay is None: raise ValueError('experiment_finished')
             self.stop.set()
             if not self.busy(): self.save('paused', pending=None)
             self.state['interventions'].append(dict(time=time.time(), kind='pause_requested'))

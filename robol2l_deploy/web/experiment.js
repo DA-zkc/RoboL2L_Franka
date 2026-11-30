@@ -15,6 +15,7 @@
   let referenceFormBusy = false;
   let apiTestBusy = false;
   let releasingGripper = false;
+  let replaySubmitting = false;
   let refreshing = false, draft = null, jumpTo = null;
 
   /* ---------------------------------------------------------------- flow graph */
@@ -294,13 +295,37 @@
                    ['pre_b', 'PRE-B · 预测与风险 / Predictions & risks'],
                    ['post', 'POST · 结果分析 / Outcome analysis']];
 
+  const REPLAY_STATUS = {
+    returning:'正在复位 / Resetting', observing:'正在观测 / Observing', executing:'正在执行 / Running',
+    finished:'程序执行完毕 / Program finished', execution_failed:'执行失败 / Execution failed',
+    reset_failed:'复位失败 / Reset failed', paused:'已暂停 / Paused', interrupted:'已中断 / Interrupted',
+    error:'出错 / Error'
+  };
+
+  async function replayVersion(event, entry, sessionId) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.currentTarget.disabled || replaySubmitting || sessionId !== experiment.session_id) return;
+    const body = {session_id:sessionId, version:entry.version, expected_attempt:experiment.attempts,
+      expected_replays:(entry.replays || []).length, confirmed:true};
+    if (!window.confirm(`已还原道具、清除夹持物并确认现场安全？机械臂和夹爪将复位，随后执行 ${entry.version} 的存档代码一次。\nReset arm and gripper and run archived ${entry.version} once? Restore the scene and clear held objects first.`)) return;
+    replaySubmitting = true;
+    renderControls();
+    try {
+      await request('experiment/replay', body);
+      notice(`已提交 ${entry.version} 重跑 / Replay requested`);
+      await refresh();
+    } catch (error) { notice(error.message); }
+    finally { replaySubmitting = false; renderControls(); }
+  }
+
   function renderVersions() {
     const host = $('exp-versions'), versions = experiment.versions || [];
     $('exp-versions-empty').hidden = versions.length > 0;
     $('exp-version-count').textContent = String(versions.length);
     for (const entry of versions) {
       const outcome = verdict(entry);
-      const signature = JSON.stringify([outcome, entry.pre_a, entry.pre_b, entry.post, entry.rejected, entry.failure, entry.motion_evidence,
+      const signature = JSON.stringify([outcome, (entry.replays || []).map(r => [r.id,r.status,r.reason]), entry.pre_a, entry.pre_b, entry.post, entry.rejected, entry.failure, entry.motion_evidence,
         (entry.feedback || {}).calls ? entry.feedback.calls.length : 0]);
       let box = host.querySelector(`[data-version="${entry.version}"]`);
       if (box && box.dataset.signature === signature) continue;
@@ -309,9 +334,18 @@
       box.dataset.outcome = outcome;
       box.dataset.signature = signature;
       const summary = el('summary');
+      const replayButton = el('button', 'exp-replay', '复位重跑 / Rerun');
+      replayButton.type = 'button';
+      replayButton.setAttribute('aria-label', `复位并重跑 ${entry.version} / Reset and rerun ${entry.version}`);
+      replayButton.dataset.finished = String(entry.status === 'finished');
+      const sessionId = experiment.session_id;
+      replayButton.onclick = event => replayVersion(event, entry, sessionId);
       summary.append(el('span', 'exp-version-id', entry.version),
-        el('span', `chat-tag ${['failed', 'crashed'].includes(outcome) ? 'error' : ''}`, VERDICTS[outcome][0]),
+        el('span', `chat-tag ${['failed', 'crashed'].includes(outcome) ? 'error' : ''}`, VERDICTS[outcome][0]), replayButton,
         el('span', 'exp-version-sum', entry.reason || ''));
+      const latestReplay = entry.replays?.at(-1);
+      if (latestReplay) summary.append(el('span', 'exp-version-sum', '最近重跑 / Last replay · ' +
+        (REPLAY_STATUS[latestReplay.status] || latestReplay.status)));
       const body = el('div', 'exp-version-body');
       if (entry.motion_evidence) body.append(el('p', '', (entry.motion_evidence.synthetic ? 'Mock 软件证据 / Synthetic evidence: ' : '') + (entry.motion_evidence.verified_no_motion
         ? '运动核验：未下发动作，实测关节/夹爪未变化（记录容差内）；可跳过本轮复位。 / No action dispatched; joint/gripper measurements unchanged within recorded tolerances. Reset may be skipped.'
@@ -334,6 +368,13 @@
       if (entry.feedback) {
         body.append(el('strong', '', '执行轨迹 / Execution trace'));
         body.append(feedbackBody(el('div', 'chat-body'), entry.feedback));
+      }
+      for (const replay of entry.replays || []) {
+        const row = el('div', 'exp-record');
+        const detail = replay.reason || replay.failure?.kind;
+        row.append(el('span', '', '重跑 / Replay · ' + new Date(replay.requested_s * 1000).toLocaleTimeString()),
+          el('p', '', (REPLAY_STATUS[replay.status] || replay.status) + (detail ? ' · ' + errorText_({message:detail}) : '')));
+        body.append(row);
       }
       box.replaceChildren(summary, body);
       box.open = open;
@@ -488,6 +529,13 @@
     const status = experiment.status || 'idle';
     const terminal = ['idle', 'completed', 'exhausted', 'stopped'].includes(status);
     const waiting = ['waiting_reset', 'paused', 'interrupted', 'waiting_operator', 'error'].includes(status) && !experiment.busy && !unlockingJoints && !releasingGripper;
+    for (const button of $('exp-versions').querySelectorAll('.exp-replay')) {
+      button.disabled = button.dataset.finished !== 'true' || !(terminal || waiting) || experiment.busy ||
+        replaySubmitting || releasingGripper || unlockingJoints || calling || experimentStatusError ||
+        !experiment.version_replay_supported || !!state?.capabilities?.busy;
+      button.title = !experiment.version_replay_supported ? '重载后台后可用 / Reload backend to enable replay'
+        : button.disabled ? '设备和实验空闲后可用 / Available when idle' : button.getAttribute('aria-label');
+    }
     const exhausted = (experiment.attempts || 0) >= 8;
     const fixed = experiment.initial_position_config;
     $('exp-start').disabled = !terminal || experiment.busy || unlockingJoints || referenceFormBusy || releasingGripper ||
@@ -606,6 +654,10 @@
         report.outcome === 'failure' ? '实验结束，任务未完成 / Ended; task incomplete' : '实验结束，结果未确认 / Ended; outcome unknown';
       $('exp-now-detail').textContent = (experiment.reason || '') + '\n结果依据 / Outcome evidence: ' + (report.evidence || '未提供 / Not provided');
     }
+    if (experiment.active_replay_version) {
+      $('exp-now-title').textContent = experiment.active_replay_version + ' 重跑 / Replay · ' +
+        (REPLAY_STATUS[experiment.status] || experiment.status);
+    }
     $('exp-device').textContent = !experiment.session_id ? '未启动 / Idle'
       : (experiment.synthetic ? 'Mock' : '实机 / Live') + ' · ' + (experiment.attempts || 0) + ' / 8';
     renderBudget();
@@ -694,6 +746,8 @@
     $('exp-note-status').textContent = '说明已保存，将随下一次模型请求发送；没有授权或启动动作。 / Note saved for the next model request; no motion authorized or started.';
   });
   let unlockingJoints = false, deskState = null;
+  // Display only. Recovery controls use deskState, which is invalidated when busy.
+  let lastDeskState = null;
   let deskGrantPending = false;
   let deskReadPhase = 'waiting', deskReadError = '', deskReadAt = 0, deskAutoReadAttempted = false, deskSynthetic = false;
   function showDeskGrantPrompt() {
@@ -783,6 +837,7 @@
 
   function renderDeskPanel() {
     let title, detail, badge, tone = 'ready';
+    const monitorBusy = experimentLoaded && !experimentStatusError && experiment.desk_panel_supported && deskBusy();
     if (experimentStatusError) {
       title = '暂时无法连接服务'; badge = '连接异常 / Offline'; tone = 'error';
       detail = '正在重试连接。连接恢复前，设备操作不可用。 / Reconnecting. Device controls remain unavailable until the service responds.';
@@ -796,9 +851,10 @@
       title = '正在优先处理设备故障'; badge = '设备恢复优先 / Recovery first'; tone = 'busy';
       detail = '先核对停止原因；控制器故障会先请求 Programming，随后开放本面板。此阶段不会采集执行后图像或进行模型复盘。 / Checking the stop cause. Controller faults request Programming before opening this panel. No post-execution image capture or model review runs in this phase.';
     } else if (deskBusy()) {
-      title = experiment.status === 'reviewing' ? '实验正在复盘，请等待' : '实验正在进行，请等待';
-      badge = '暂不可操作 / Busy'; tone = 'busy';
-      detail = '此时无需读取或操作设备。实验停下后，这里会自动查询设备状态。也可暂停派发并等待当前操作完成；暂停不是急停。 / No device action is needed now. Status will load when the experiment stops. You may pause dispatch and wait for the current operation; pause is not an emergency stop.';
+      const stage = NODES[STAGE[experiment.status]?.node];
+      title = stage?.zh ? stage.zh + ' / ' + stage.en : '实验运行中 / Experiment running';
+      badge = '恢复操作暂不可用 / Recovery busy'; tone = 'busy';
+      detail = '右侧显示实验最近采集的设备读数和时间。恢复操作开放后，会重新查询 Desk。 / The monitor shows the latest measurements and their timestamps. Desk will be queried again when recovery becomes available.';
     } else if (deskReadPhase === 'loading') {
       title = '正在查询设备状态'; badge = '查询中 / Reading'; tone = 'loading';
       detail = '正在读取模式、关节制动器和故障信息；不会执行恢复或运动。 / Reading mode, brakes and recovery information. No recovery or motion is requested.';
@@ -829,21 +885,41 @@
     $('exp-monitor-status').textContent = title + ' · ' + badge;
     $('exp-desk-background').hidden = !experiment.busy || deskBusy();
     $('exp-desk-fci').hidden = !deskState || deskState.operating_mode !== 'Execution' || deskState.fci === 'Active';
+    const runtimeReading = $('exp-runtime-reading');
+    runtimeReading.hidden = !monitorBusy;
+    if (monitorBusy) {
+      const connection = state?.connection;
+      const robot = connection?.robot_state;
+      const position = robot?.end_effector_poses?.primary?.position;
+      const opening = robot?.gripper_positions?.primary;
+      const readings = [];
+      if (Array.isArray(position) && position.length === 3 && position.every(Number.isFinite))
+        readings.push('末端 / TCP XYZ (m)  ' + position.map(x => x.toFixed(3)).join(' · '));
+      if (Number.isFinite(opening)) readings.push('夹爪 / Gripper  ' + (opening * 80).toFixed(1) + ' mm');
+      runtimeReading.textContent = readings.length && Number.isFinite(connection?.checked_at_s)
+        ? [ (state.capabilities?.synthetic ? 'Mock · ' : '') + 'Runtime 最近采样 / Last sample · ' +
+          new Date(connection.checked_at_s * 1000).toLocaleString(), ...readings ].join('\n')
+        : 'Runtime 尚无采样 / No runtime measurement yet';
+    }
     const stateHost = $('exp-desk-state');
-    stateHost.hidden = !deskState;
-    $('exp-desk-stamp').hidden = !deskState;
-    if (deskState) {
-      $('exp-desk-stamp').textContent = (deskSynthetic ? 'Mock 软件状态 · ' : '') +
-        '读取于 / Read at ' + new Date(deskReadAt).toLocaleTimeString() + (experiment.busy ? ' · 上次查询结果 / Previous reading' : '');
+    const reading = experimentStatusError ? null : monitorBusy ? lastDeskState : deskState;
+    stateHost.hidden = !reading;
+    $('exp-desk-stamp').hidden = !reading && !monitorBusy;
+    $('exp-desk-stamp').textContent = reading
+      ? (deskSynthetic ? 'Mock · ' : '') +
+        (monitorBusy ? '上次 Desk 查询（历史值） / Previous Desk reading · ' : 'Desk 查询于 / Desk read at · ') +
+        new Date(deskReadAt).toLocaleString()
+      : '本页尚无 Desk 读数，空闲后自动查询 / No Desk reading on this page yet. It will load when available.';
+    if (reading) {
       const modes = {Programming:'人工编程 / Programming', Execution:'执行 / Execution', SafetyRecovery:'安全恢复 / Safety recovery', SelfTest:'自检 / Self-test', Undefined:'未就绪 / Not ready'};
       const brakes = {Locked:'已锁住 / Locked', Unlocked:'已解锁 / Unlocked', Mixed:'部分锁住 / Mixed'};
       const unknown = '设备未返回 / Not reported';
-      const values = [['操作模式 / Mode', modes[deskState.operating_mode] || deskState.operating_mode || unknown],
-        ['制动器 / Brakes', brakes[deskState.brake_state] || deskState.brake_state || unknown],
-        ['外部控制 / FCI', {Active:'已启用 / Active', Inactive:'未启用 / Inactive'}[deskState.fci] || deskState.fci || unknown],
-        ['本服务控制权 / This session', deskState.has_control === true ? '已持有 / Acquired' : deskState.has_control === false ? '未持有 / Not acquired' : unknown],
-        ['登记持有者 / Registered holder', deskState.control_status === 'unowned' ? '无人持有 / Unowned'
-          : deskState.control_owner ? deskState.control_owner + (deskState.control_status === 'other_session' ? ' · 其他会话（同名不等于本服务） / Other session' : '') : unknown]];
+      const values = [['操作模式 / Mode', modes[reading.operating_mode] || reading.operating_mode || unknown],
+        ['制动器 / Brakes', brakes[reading.brake_state] || reading.brake_state || unknown],
+        ['外部控制 / FCI', {Active:'已启用 / Active', Inactive:'未启用 / Inactive'}[reading.fci] || reading.fci || unknown],
+        ['本服务控制权 / This session', reading.has_control === true ? '已持有 / Acquired' : reading.has_control === false ? '未持有 / Not acquired' : unknown],
+        ['登记持有者 / Registered holder', reading.control_status === 'unowned' ? '无人持有 / Unowned'
+          : reading.control_owner ? reading.control_owner + (reading.control_status === 'other_session' ? ' · 其他会话（同名不等于本服务） / Other session' : '') : unknown]];
       stateHost.replaceChildren(...values.map(([label, value]) => {
         const item = el('div', 'desk-metric'); item.append(el('span', '', label), el('strong', '', value)); return item;
       }));
@@ -856,7 +932,7 @@
         ...(r.joints ? ['关节 / Joints: ' + r.joints.join(', ')] : [])].join('\n');
     }
     $('exp-desk-control-hint').hidden = deskBusy() || !deskState || deskState.has_control;
-    $('exp-desk-confirm-hint').textContent = deskBusy() ? '当前设备操作结束后，才能进行设备恢复。 / Recovery becomes available once the current device operation finishes.'
+    $('exp-desk-recovery').title = deskBusy() ? '当前设备操作结束后，才能进行设备恢复。 / Recovery becomes available once the current device operation finishes.'
       : !deskState ? '查询设备状态后，才能确认具体故障。 / Read device status before acknowledging a specific recovery.'
       : !deskState.recovery ? '当前没有需要 Confirm 的设备提示，无需点击此按钮。 / No recovery acknowledgement is currently required.'
       : !deskState.confirmable ? '当前故障需要专门恢复，普通 Confirm 不可用。 / This recovery cannot use the generic Confirm button.'
@@ -870,6 +946,7 @@
       const value = await request('desk-operation', {action: 'status'});
       if (!value.ok) throw new Error(errorText_({message: value.error || 'desk_connection_or_status_failed'}));
       deskState = value.state; deskReadAt = Date.now(); deskSynthetic = !!value.synthetic;
+      lastDeskState = deskState;
       deskReadPhase = 'ready';
       return true;
     } catch (error) {

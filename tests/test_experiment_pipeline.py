@@ -106,6 +106,25 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(second['physical_task_success'])
         self.assertGreater(self.runtime.adapter.executions,0)
 
+    def test_replay_validates_archive_before_motion_and_reset_failure_blocks_dispatch(self):
+        state = self.start()
+        state = self.confirm()
+        folder = self.controller.folder
+        source_file = folder / 'v00' / 'source.py'
+        code = source_file.read_bytes()
+        source_file.write_bytes(b'result = 123')
+        with self.assertRaisesRegex(ValueError, 'source_mismatch'):
+            self.controller.replay_version(state['session_id'], 'v00', True, state['attempts'], 0)
+        source_file.write_bytes(code)
+        with patch.object(self.controller, '_reset_receipt', return_value={'ok':False,'error':{'message':'arm_return_failed'}}):
+            self.controller.replay_version(state['session_id'], 'v00', True, state['attempts'], 0)
+            final = self.wait()
+        replay = final['versions'][0]['replays'][0]
+        self.assertEqual(replay['status'], 'reset_failed')
+        self.assertFalse((folder / 'replays' / replay['id']).exists())
+        self.assertEqual(final['status'], state['status'])
+        self.assertFalse(self.runtime.allow_motion)
+
     def test_restart_preserves_budget_but_never_executes(self):
         self.start();self.confirm()
         before=self.runtime.adapter.executions
@@ -1600,6 +1619,39 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.assertEqual(state['attempts'],2)
         self.assertTrue(state['versions'][0]['motion_evidence']['verified_no_motion'])
         self.assertTrue(any(i['kind']=='reset_skipped_no_motion' for i in state['interventions']))
+
+    def test_replay_http_resets_and_runs_only_selected_archive_once(self):
+        self.post('settings', {'mode':'fixture'})
+        self.post('start', {'goal':'Replay mock', 'criteria':'mock goal', 'confirmed':True}, 202)
+        session = self.wait()['session_id']
+        self.post('confirm-reset', {'session_id':session,'confirmed':True,'note':'','expected_attempt':0}, 202)
+        original = self.wait()
+        self.assertEqual(original['status'], 'completed')
+        self.assertEqual(original['attempts'], 2)
+        body = dict(session_id=session, version='v00', expected_attempt=2, expected_replays=0, confirmed=True)
+        self.post('replay', dict(body, confirmed=False), 409)
+        self.post('replay', dict(body, version='../v00'), 409)
+        self.post('replay', dict(body, source='result = 123'), 409)
+        with patch.object(ModelProfiles, 'model', side_effect=AssertionError('Replay must not call a model')):
+            self.post('replay', body, 202)
+            final = self.wait()
+        self.assertEqual(final['status'], original['status'])
+        self.assertEqual(final['attempts'], 2)
+        self.assertEqual(final['completion_report'], original['completion_report'])
+        replay = final['versions'][0]['replays'][0]
+        self.assertTrue(replay['reset']['ok'])
+        self.assertEqual(replay['status'], 'execution_failed')  # v00 fixture intentionally raises.
+        folder = Path(self.tmp.name)/'shared'/'experiments'/session
+        receipt = json.loads((folder/replay['result_file']).read_text())
+        self.assertEqual(receipt['source_sha256'], original['versions'][0]['feedback']['source_sha256'])
+        self.assertEqual((folder/replay['result_file']).with_name('source.py').read_bytes(), (folder/'v00'/'source.py').read_bytes())
+        self.assertEqual(final['versions'][0]['feedback'], original['versions'][0]['feedback'])
+        self.post('replay', body, 409)  # A duplicate click may never move equipment again.
+        self.post('replay', dict(body, version='v01'), 202)
+        final = self.wait()
+        self.assertEqual(final['versions'][1]['replays'][0]['status'], 'finished')
+        self.assertEqual(final['attempts'], 2)
+        self.assertFalse(self.runtime.allow_motion)
 
     def test_desk_panel_routes_require_explicit_confirmation_and_record_actions(self):
         page=self.client.get(self.url+'/hardware').text
