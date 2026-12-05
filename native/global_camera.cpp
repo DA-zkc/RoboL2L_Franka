@@ -1,4 +1,5 @@
 #include <libobsensor/ObSensor.hpp>
+#include "camera_protocol.hpp"
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -16,6 +17,7 @@ int main(int argc,char** argv){try{
   const bool usb=argc==4 && std::string(argv[3])=="--usb-gemini305";
   if(argc==4 && !usb)throw std::runtime_error("Unknown camera transport");
   const bool streaming=std::string(argv[2])=="--stream";
+  CameraProtocol protocol(streaming);
   std::signal(SIGTERM,stopStream);std::signal(SIGINT,stopStream);
   std::filesystem::path out(argv[2]);if(!streaming)std::filesystem::create_directories(out);
   ob::Context::setLoggerSeverity(OB_LOG_SEVERITY_ERROR);ob::Context ctx;
@@ -99,11 +101,8 @@ int main(int argc,char** argv){try{
   if(streaming){
     auto text=meta.str();
     // Fixed ASCII length header followed by JSON, JPEG, native uint16 depth.
-    std::cout<<text.size()<<" "<<frame->getDataSize()<<" "<<depth->getDataSize()<<"\n";
-    std::cout.write(text.data(),text.size());
-    std::cout.write((const char*)frame->getData(),frame->getDataSize());
-    std::cout.write((const char*)depth->getData(),depth->getDataSize());std::cout.flush();
-    if(!std::cout)break;
+    if(!protocol.packet(text.data(),text.size(),frame->getData(),frame->getDataSize(),
+                        depth->getData(),depth->getDataSize()))break;
   }else{std::ofstream file(out/"camera.json");file<<meta.str();if(!file)throw std::runtime_error("metadata write failed");}
   }while(streaming&&running);
   pipe.stop();return 0;

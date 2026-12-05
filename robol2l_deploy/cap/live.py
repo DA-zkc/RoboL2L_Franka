@@ -10,7 +10,7 @@ from ..adapters.fr3 import FR3Adapter
 from ..runtime import StationRuntime
 from ..web import hardware_handler
 from ..physical import authorize,revoke
-from .codex_model import CodexModel
+from .official_agent import CodexPlanAgent
 from .session import CapController
 from .physical_task import PhysicalPickPlaceTask,PhysicalProbeTask
 
@@ -35,7 +35,7 @@ def main():
     try:
         # Acquire and validate live stationary RGB-D before enabling the session.
         runtime.get_observation()
-        model=CodexModel(args.codex_model,executable=args.codex_bin)
+        model=CodexPlanAgent(args.codex_model,executable=args.codex_bin)
         task=PhysicalProbeTask(args.probe_distance_m) if args.task=='probe' else PhysicalPickPlaceTask()
         authorize(runtime,task.context.task_name,args.authorization,
             probe_distance_m=args.probe_distance_m if args.task=='probe' else .004,

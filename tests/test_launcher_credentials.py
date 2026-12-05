@@ -78,6 +78,10 @@ class LauncherCredentialTests(unittest.TestCase):
                 with self.assertRaises(HTTPError): urlopen(Request(url,data=body),timeout=3)
                 with urlopen(Request(url,data=body,headers={'X-Console-Request':'1','Content-Type':'application/json'}),timeout=3) as response:
                     self.assertEqual(json.load(response), {'configured':True})
+                with patch.object(runtime.adapter, 'release_desk_control', create=True) as release:
+                    with urlopen(Request(url,data=body,headers={'X-Console-Request':'1','Content-Type':'application/json'}),timeout=3) as repeated:
+                        self.assertEqual(json.load(repeated), {'configured':True})
+                    release.assert_not_called()
                 self.assertEqual(os.environ['FRANKA_DESK_PASSWORD'], CREDS['password'])
                 self.assertEqual(runtime.adapter.executions,0)
                 self.assertFalse(runtime.allow_motion)

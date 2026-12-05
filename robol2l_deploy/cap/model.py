@@ -4,7 +4,6 @@ import json
 import re
 from urllib.parse import urlparse
 import cv2
-from franka_player.runtime import request_decision
 from .program import compact
 
 SYSTEM = '''You are the RoboL2L deployment Player's basic Code-as-Policy agent.
@@ -85,10 +84,8 @@ def messages(api,observation,history,verification):
 class ConfiguredModel:
     label='configured_model'
     @property
-    def settings(self):
-        return {'model':self.config['model'],'reasoning':self.config['reasoning'],
-                'endpoint_host':urlparse(self.config['base_url']).hostname,
-                'api_key_env':self.config['api_key_env'],'transport':'chat_completions'}
+    def settings(self): return self.agent.settings
+    def decide_cancellable(self, messages, cancel): return self.agent.decide_cancellable(messages, cancel)
     def __init__(self,config):
         names=('base_url','model','reasoning','api_key_env')
         self.config={k:config[k] for k in names}
@@ -105,7 +102,16 @@ class ConfiguredModel:
         if self.config['reasoning'] not in ('none','low','medium','high','xhigh'):
             raise ValueError('invalid_model_configuration')
         if not re.fullmatch('[A-Za-z_][A-Za-z0-9_]*',self.config['api_key_env']):raise ValueError('invalid_key_environment_name')
-    def decide(self,messages):return request_decision(self.config,messages)
+        self._agent = None
+
+    @property
+    def agent(self):
+        from .official_agent import OfficialCodingAgent
+        if self._agent is None:
+            self._agent = OfficialCodingAgent(dict(provider='openai',reasoning=self.config['reasoning'],profiles={'openai':self.config}))
+        return self._agent
+
+    def decide(self,messages):return self.agent.decide(messages)
 
 
 class FeedbackFixture:

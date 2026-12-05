@@ -40,6 +40,10 @@ class PhaseModel:
 
 
 class ExperimentTests(unittest.TestCase):
+    """Historical single-program records retain their existing count semantics.
+
+    New record_schema=2 behavior is tested in test_measured_experiments.
+    """
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.runtime = StationRuntime(MockAdapter(), Path(self.tmp.name)/'runtime')
@@ -58,9 +62,18 @@ class ExperimentTests(unittest.TestCase):
 
     def start(self):
         self.controller.start('Move mock object','Object reaches target', True)
-        return self.wait()
+        self.wait()
+        for key in ('attempt_policy', 'record_schema', 'reset_speed_factor', 'reset_speed_multiplier'):
+            self.controller.state.pop(key, None)
+        self.controller.save()
+        return self.controller.snapshot()
 
     def confirm(self):
+        # Explicitly exercise a legacy archive rather than opt new experiments
+        # out of the production measured policy.
+        for key in ('attempt_policy', 'record_schema', 'reset_speed_factor', 'reset_speed_multiplier'):
+            self.controller.state.pop(key, None)
+        self.controller.save()
         # These tests exercise the human-reset path with unavailable motion
         # evidence. Verified no-motion continuation has its own integration suite.
         with patch.object(self.controller, '_stationary_evidence',
@@ -939,7 +952,26 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual((self.controller.directory/first/'experiment.json').stat().st_mtime_ns,before)
         self.assertEqual(self.controller.record(first)['tags'],['后补标签'])
         restored=ExperimentController(self.runtime,lambda:self.model,self.controller.directory)
-        self.assertEqual(restored.state['session_id'],newest)
+        self.assertEqual(restored.snapshot()['status'], 'idle')
+        self.assertEqual(restored.record(newest)['status'], 'stopped')
+
+    def test_shared_archive_cannot_select_another_runtime_or_newer_old_record(self):
+        own = self.start()['session_id']
+        other = StationRuntime(MockAdapter(), Path(self.tmp.name)/'other-runtime')
+        try:
+            foreign = ExperimentController(other, lambda:self.model, self.controller.directory)
+            self.assertEqual(foreign.snapshot()['status'], 'idle')
+            foreign.start('other scene','other criteria',True)
+            foreign.thread.join(10)
+            receipt = foreign.folder/'experiment.json'
+            evidence = receipt.read_bytes()
+            restored = ExperimentController(self.runtime, lambda:self.model, self.controller.directory)
+            self.assertEqual(restored.state['session_id'], own)
+            self.assertEqual(restored.state['status'], 'interrupted')
+            self.assertEqual(receipt.read_bytes(), evidence)
+            self.assertIsNone(restored.thread)
+        finally:
+            other.close()
 
     def test_bulk_delete_refuses_while_a_selected_run_is_live(self):
         self.start();self.confirm()
@@ -1108,6 +1140,8 @@ class ExperimentTests(unittest.TestCase):
 
 class ModelSettingsTests(unittest.TestCase):
     def setUp(self):
+        env=patch.dict(os.environ,{'TEST_MODEL_API_KEY':'private-test-key','BACKUP_API_KEY':'backup-key','CLAUDE_TEST_API_KEY':'claude-key'})
+        env.start(); self.addCleanup(env.stop)
         self.tmp=tempfile.TemporaryDirectory()
         self.path=Path(self.tmp.name)/'experiment-model-settings.json'
         self.profiles=ModelProfiles(self.path,lambda:dict(base_url='https://example.test/v1',model='existing-model'))
@@ -1115,7 +1149,7 @@ class ModelSettingsTests(unittest.TestCase):
 
     def configure(self,provider='openai'):
         return self.profiles.save(dict(mode='api',provider=provider,reasoning='none',
-            profile=dict(base_url='https://example.test/v1',model='test-model',api_key='private-test-key')))
+            profile=dict(base_url='https://example.test/v1',model='test-model',api_key_env='TEST_MODEL_API_KEY')))
 
     def test_persist_and_redact_separate_profiles(self):
         self.assertEqual(self.profiles.public()['profiles']['openai']['model'],'existing-model')
@@ -1123,77 +1157,33 @@ class ModelSettingsTests(unittest.TestCase):
         self.assertNotIn('private-test-key',json.dumps(visible))
         self.assertEqual(self.path.stat().st_mode&0o777,0o600)
         restored=ModelProfiles(self.path)
-        self.assertEqual(restored.read()['profiles']['openai']['api_key'],'private-test-key')
-        restored.save(dict(profile={'api_key':''}))
-        self.assertTrue(restored.public()['profiles']['openai']['key_saved'])
-        self.assertFalse(restored.public()['profiles']['claude']['key_saved'])
-        restored.save(dict(clear_key=True))
+        self.assertNotIn('api_key',restored.read()['profiles']['openai'])
+        self.assertEqual(restored.read()['profiles']['openai']['api_key_env'],'TEST_MODEL_API_KEY')
+        self.assertTrue(restored.public()['profiles']['openai']['environment_key_loaded'])
         self.assertFalse(restored.public()['profiles']['openai']['key_saved'])
+        self.assertNotIn('private-test-key',self.path.read_text())
 
-    def test_key_round_trip_and_rejected_input_preserves_saved_key(self):
+    def test_reject_raw_keys_and_ignore_legacy_credentials(self):
         self.configure()
-        token = 'sk-test_AZaz09-._+/='  # synthetic credential, never sent
-        body = json.loads(json.dumps({'profile': {'api_key': token}}))
-        self.profiles.save(body)
-        model = ExperimentAPIModel(ModelProfiles(self.path).read())
-        self.assertEqual(model.key, token)
-        for bad in ('中文测试凭据', 'sk-test\nheader', 'sk-test space', 'sk-test\x7f'):
-            with self.assertRaisesRegex(ModelConfigurationError, '^model_configuration_error_key_format$'):
-                self.profiles.save({'profile': {'api_key': bad}})
-            self.assertEqual(self.profiles.read()['profiles']['openai']['api_key'], token)
-        # Older saved configurations are validated before any request too.
-        cfg = self.profiles.read()
-        cfg['profiles']['openai']['api_key'] = '中文测试凭据'
-        with patch('requests.post') as post:
-            with self.assertRaisesRegex(ModelConfigurationError, 'key_format'):
-                ExperimentAPIModel(cfg)
-            post.assert_not_called()
+        with self.assertRaisesRegex(ValueError, 'require_server_environment'):
+            self.profiles.save({'profile': {'api_key':'fixture-secret'}})
+        data = self.profiles.read()
+        data['profiles']['openai']['api_key'] = 'legacy-fixture'
+        data['profiles']['openai']['api_key_env'] = 'ABSENT_API_KEY'
+        self.path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ModelConfigurationError,'key_missing'):
+            self.profiles.model(True)
+        self.assertNotIn('legacy-fixture',json.dumps(self.profiles.public()))
 
-    def test_request_header_error_is_configuration_error_without_secret(self):
-        import requests
-        self.configure()
-        model = ExperimentAPIModel(self.profiles.read())
-        for error in (UnicodeEncodeError('latin-1', '秘密', 0, 2, 'bad'),
-                      requests.exceptions.InvalidHeader('private-test-key')):
-            with patch('requests.post', side_effect=error), self.assertRaisesRegex(
-                    ModelConfigurationError, '^model_configuration_error_request_header$'):
-                model.decide([])
-
-    def test_protocols_and_no_secret_in_settings(self):
-        messages=[{'role':'system','content':'system'},{'role':'user','content':[
-            {'type':'text','text':'task'}, {'type':'image_url','image_url':{'url':'data:image/jpeg;base64,YWJj'}}]}]
-        for provider in ('openai','claude'):
+    def test_provider_routes_and_timeouts(self):
+        for provider, transport in [('openai','codex_exec_api'),('claude','claude_code_api')]:
             self.configure(provider)
-            model=ExperimentAPIModel(self.profiles.read())
+            model=self.profiles.model(True)
+            self.assertEqual(model.settings['transport'],transport)
             self.assertNotIn('private-test-key',json.dumps(model.settings))
-            answer=json.dumps({'kind':'assist','reason':'mock'})
-            raw={'choices':[{'message':{'content':answer}}]} if provider=='openai' else {'content':[{'type':'text','text':answer}]}
-            response=Mock(ok=True,is_redirect=False);response.json.return_value=raw
-            with patch('requests.post',return_value=response) as post:
-                self.assertEqual(model.decide(messages)['kind'],'assist')
-            sent=post.call_args.kwargs
-            self.assertFalse(sent['allow_redirects'])
-            if provider=='claude':
-                self.assertEqual(sent['json']['messages'][0]['content'][1]['source']['data'],'YWJj')
-                self.assertEqual(sent['headers']['x-api-key'],'private-test-key')
-            else:self.assertEqual(sent['headers']['Authorization'],'Bearer private-test-key')
-
-    def test_provider_errors_never_echo_key(self):
-        self.configure();model=ExperimentAPIModel(self.profiles.read())
-        response=Mock(ok=False,is_redirect=False,status_code=401,text='private-test-key')
-        with patch('requests.post',return_value=response), self.assertRaisesRegex(RuntimeError,'http_401') as error:
-            model.decide([])
-        self.assertNotIn('private-test-key',str(error.exception))
-
-    def test_api_timeout_is_a_named_error_and_configurable(self):
-        import requests
-        self.configure();model=ExperimentAPIModel(self.profiles.read())
-        self.assertEqual(model.timeout_s,600)
-        with patch('requests.post',side_effect=requests.Timeout()) as post, self.assertRaisesRegex(RuntimeError,'^model_request_timeout$'):
-            model.decide([])
-        self.assertEqual(post.call_args.kwargs['timeout'],600)
-        with patch.dict(os.environ,{'ROBOL2L_MODEL_TIMEOUT_S':'1200'}):
-            self.assertEqual(ExperimentAPIModel(self.profiles.read()).timeout_s,1200)
+            self.assertEqual(model.timeout_s,900)
+            with patch.dict(os.environ,{'ROBOL2L_MODEL_TIMEOUT_S':'1200'}):
+                self.assertEqual(self.profiles.model(True).timeout_s,1200)
 
     def test_api_reply_parsing_tolerates_fences_and_prose_but_not_garbage(self):
         from robol2l_deploy.cap.experiment_models import decision_json
@@ -1208,7 +1198,7 @@ class ModelSettingsTests(unittest.TestCase):
     def test_api_profile_reasoning_is_saved_per_profile(self):
         self.configure()
         made=self.profiles.save(dict(create_profile=True,provider='claude',profile_name='Claude 深度',
-            profile_reasoning='high',profile=dict(model='m',api_key='k')))
+            profile_reasoning='high',profile=dict(model='m',api_key_env='SPECIAL_API_KEY')))
         self.assertEqual(made['profiles'][made['profile_id']]['reasoning'],'high')
         self.assertEqual(made['profiles']['openai']['reasoning'],'none')
         self.assertEqual(made['reasoning'],'none')  # the Codex/global value is untouched
@@ -1220,7 +1210,7 @@ class ModelSettingsTests(unittest.TestCase):
                                (RuntimeError('model_request_timeout'),'model_request_timeout'),
                                (RuntimeError('codex_request_timeout'),'codex_request_timeout'),
                                (RuntimeError('model_request_failed_http_429'),'model_request_failed_http_429'),
-                               (RuntimeError('provider said: secret-token-123'),'RuntimeError')):
+                               (RuntimeError('provider said: secret-token-123'),'model_request_internal_error')):
             with tempfile.TemporaryDirectory() as tmp:
                 runtime=StationRuntime(MockAdapter(),Path(tmp)/'runtime')
                 class Failing:
@@ -1245,17 +1235,17 @@ class ModelSettingsTests(unittest.TestCase):
     def test_named_profiles_keep_multiple_accounts_and_selected_name_after_restart(self):
         self.configure()
         first=self.profiles.save(dict(create_profile=True,provider='openai',profile_name='OpenAI 备用',
-            profile=dict(base_url='https://backup.example.test/v1',model='backup-model',api_key='backup-key')))
+            profile=dict(base_url='https://backup.example.test/v1',model='backup-model',api_key_env='BACKUP_API_KEY')))
         key=first['profile_id']
         second=self.profiles.save(dict(create_profile=True,provider='claude',profile_name='Claude 实验账号',
-            profile=dict(model='claude-test',api_key='claude-key')))
+            profile=dict(model='claude-test',api_key_env='CLAUDE_TEST_API_KEY')))
         self.assertEqual(len(second['profiles']),4)
         self.assertNotIn('backup-key',json.dumps(second))
         self.profiles.save(dict(profile_id=key,profile_name='OpenAI 备用重命名'))
         restored=ModelProfiles(self.path)
         self.assertEqual(restored.public()['profile_id'],key)
-        self.assertEqual(restored.read()['profiles'][key]['api_key'],'backup-key')
-        self.assertEqual(restored.read()['profiles']['openai']['api_key'],'private-test-key')
+        self.assertEqual(restored.read()['profiles'][key]['api_key_env'],'BACKUP_API_KEY')
+        self.assertEqual(restored.read()['profiles']['openai']['api_key_env'],'TEST_MODEL_API_KEY')
         model=restored.model(synthetic=True)
         self.assertEqual(model.settings['profile_name'],'OpenAI 备用重命名')
         self.assertEqual(model.key,'backup-key')
@@ -1268,7 +1258,7 @@ class ModelSettingsTests(unittest.TestCase):
     def test_delete_profile_needs_confirmation_and_never_strands_the_active_one(self):
         self.configure()
         created=self.profiles.save(dict(create_profile=True,provider='claude',profile_name='要删除的 / Scratch',
-            profile=dict(model='scratch-model',api_key='scratch-key')))
+            profile=dict(model='scratch-model',api_key_env='SCRATCH_API_KEY')))
         key=created['profile_id']
         self.assertEqual(created['profile_id'],key)
         for body in (dict(delete_profile_id=key),
@@ -1289,7 +1279,7 @@ class ModelSettingsTests(unittest.TestCase):
         self.assertNotIn('scratch-key',json.dumps(visible))
         restored=ModelProfiles(self.path)
         self.assertNotIn('scratch-key',self.path.read_text())
-        self.assertEqual(restored.read()['profiles']['openai']['api_key'],'private-test-key')
+        self.assertEqual(restored.read()['profiles']['openai']['api_key_env'],'TEST_MODEL_API_KEY')
 
     def test_cannot_delete_the_last_remaining_profile(self):
         self.configure()
@@ -1309,7 +1299,7 @@ class ModelSettingsTests(unittest.TestCase):
         self.path.write_text(json.dumps(value))
         migrated=ModelProfiles(self.path)
         self.assertEqual(migrated.read()['profile_id'],'claude')
-        self.assertEqual(migrated.read()['profiles']['claude']['api_key'],'private-test-key')
+        self.assertEqual(migrated.read()['profiles']['claude']['api_key_env'],'TEST_MODEL_API_KEY')
         self.assertEqual(migrated.public()['profiles']['claude']['name'],'Claude 默认 / Default')
 
 
@@ -1549,8 +1539,8 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.server.shutdown();self.server.server_close();self.thread.join()
         self.runtime.close();self.console.shutdown();self.client.close();self.tmp.cleanup()
 
-    def post(self,action,body,expected=200):
-        response=self.client.post(self.url+'/api/hardware/experiment/'+action,json=body,headers={'X-Console-Request':'1'},timeout=10)
+    def post(self,action,body,expected=200,headers=None):
+        response=self.client.post(self.url+'/api/hardware/experiment/'+action,json=body,headers={'X-Console-Request':'1', **(headers or {})},timeout=10)
         self.assertEqual(response.status_code,expected,response.text)
         return response.json()
 
@@ -1561,6 +1551,22 @@ class ExperimentHTTPTests(unittest.TestCase):
             if not state['busy']:return state
             time.sleep(.02)
         self.fail('experiment HTTP lifecycle did not settle')
+
+    def test_delayed_start_from_previous_form_cannot_start_third_run(self):
+        body = dict(goal='test',criteria='test criterion',confirmed=True)
+        self.post('settings', {'mode':'fixture'})
+        first = self.post('start', body, 202)['session_id']
+        self.wait()
+        self.post('end', {'session_id':first})
+        second = self.post('start', body, 202, {'X-Experiment-Id':first})['session_id']
+        self.wait()
+        self.post('end', {'session_id':second})
+        stale = self.client.post(self.url+'/api/hardware/experiment/start',json=body,
+            headers={'X-Console-Request':'1','X-Experiment-Id':first},timeout=5)
+        self.assertEqual(stale.status_code,409,stale.text)
+        self.assertTrue(stale.headers['X-Runtime-Id'])
+        self.assertEqual(self.wait()['session_id'],second)
+        self.assertEqual(self.runtime.adapter.executions,0)
 
     def test_api_probe_does_not_hold_control_lock_or_change_experiment(self):
         entered, release = threading.Event(), threading.Event()
@@ -1591,6 +1597,18 @@ class ExperimentHTTPTests(unittest.TestCase):
         response = self.client.post(self.url+'/api/hardware/experiment/test-api', json={'profile_id': 'openai'})
         self.assertEqual(response.status_code, 403)
 
+    def test_codex_probe_uses_active_model_without_actuation(self):
+        from robol2l_deploy.cap.official_agent import CodexPlanAgent
+        self.post('settings', {'mode': 'codex', 'codex_model': 'test-plan'})
+        agent = CodexPlanAgent.__new__(CodexPlanAgent)
+        agent.model = 'test-plan'
+        agent.station_proxy = 'http://127.0.0.1:7897'
+        with patch.object(ModelProfiles, 'model', return_value=agent) as factory, patch.object(agent, 'probe', return_value=True):
+            self.assertEqual(self.post('test-codex', {}), dict(ok=True, model='test-plan', station_proxy=True))
+            factory.assert_called_once_with(False)
+            self.post('test-codex', {'source':'unexpected'}, 400)
+        self.assertEqual(self.runtime.adapter.executions, 0)
+
     def test_browser_routes_fixture_flow_and_access_checks(self):
         page=self.client.get(self.url+'/hardware').text
         self.assertLess(page.index('data-panel="cap-panel"'),page.index('data-panel="experiment-panel"'))
@@ -1616,9 +1634,9 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.post('confirm-reset',{'session_id':session,'confirmed':True,'note':'mock initial scene','expected_attempt':0},202)
         state=self.wait()
         self.assertEqual(state['status'],'completed')
-        self.assertEqual(state['attempts'],2)
-        self.assertTrue(state['versions'][0]['motion_evidence']['verified_no_motion'])
-        self.assertTrue(any(i['kind']=='reset_skipped_no_motion' for i in state['interventions']))
+        self.assertEqual(state['attempts'],1)
+        self.assertFalse(state['versions'][0]['programs'][0]['counted'])
+        self.assertFalse(any(i.get('kind')=='reset_skipped_no_motion' for i in state['interventions']))
 
     def test_replay_http_resets_and_runs_only_selected_archive_once(self):
         self.post('settings', {'mode':'fixture'})
@@ -1627,8 +1645,8 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.post('confirm-reset', {'session_id':session,'confirmed':True,'note':'','expected_attempt':0}, 202)
         original = self.wait()
         self.assertEqual(original['status'], 'completed')
-        self.assertEqual(original['attempts'], 2)
-        body = dict(session_id=session, version='v00', expected_attempt=2, expected_replays=0, confirmed=True)
+        self.assertEqual(original['attempts'], 1)
+        body = dict(session_id=session, version='v00', expected_attempt=1, expected_replays=0, confirmed=True)
         self.post('replay', dict(body, confirmed=False), 409)
         self.post('replay', dict(body, version='../v00'), 409)
         self.post('replay', dict(body, source='result = 123'), 409)
@@ -1636,21 +1654,19 @@ class ExperimentHTTPTests(unittest.TestCase):
             self.post('replay', body, 202)
             final = self.wait()
         self.assertEqual(final['status'], original['status'])
-        self.assertEqual(final['attempts'], 2)
+        self.assertEqual(final['attempts'], 1)
         self.assertEqual(final['completion_report'], original['completion_report'])
         replay = final['versions'][0]['replays'][0]
         self.assertTrue(replay['reset']['ok'])
-        self.assertEqual(replay['status'], 'execution_failed')  # v00 fixture intentionally raises.
+        self.assertEqual(replay['status'], 'finished')  # Replays the latest c002 program of v00.
         folder = Path(self.tmp.name)/'shared'/'experiments'/session
         receipt = json.loads((folder/replay['result_file']).read_text())
         self.assertEqual(receipt['source_sha256'], original['versions'][0]['feedback']['source_sha256'])
-        self.assertEqual((folder/replay['result_file']).with_name('source.py').read_bytes(), (folder/'v00'/'source.py').read_bytes())
+        self.assertEqual((folder/replay['result_file']).with_name('source.py').read_bytes(), (folder/'v00'/'c002'/'source.py').read_bytes())
         self.assertEqual(final['versions'][0]['feedback'], original['versions'][0]['feedback'])
         self.post('replay', body, 409)  # A duplicate click may never move equipment again.
-        self.post('replay', dict(body, version='v01'), 202)
-        final = self.wait()
-        self.assertEqual(final['versions'][1]['replays'][0]['status'], 'finished')
-        self.assertEqual(final['attempts'], 2)
+        self.post('replay', dict(body, version='v01'), 409)  # No second measured version exists.
+        self.assertEqual(final['attempts'], 1)
         self.assertFalse(self.runtime.allow_motion)
 
     def test_desk_panel_routes_require_explicit_confirmation_and_record_actions(self):
@@ -1685,6 +1701,7 @@ class ExperimentHTTPTests(unittest.TestCase):
         session=self.wait()['session_id']
         finishing=threading.Event();release=threading.Event()
         def failed(*args,**kwargs):
+            Path(args[1]).mkdir(parents=True)  # Preserve executor archive-directory contract.
             self.runtime.faulted=True
             return dict(ok=False,calls=[])
         def finalize(*args):
@@ -1709,11 +1726,11 @@ class ExperimentHTTPTests(unittest.TestCase):
                 self.assertEqual(self.runtime.adapter.executions,0)
             finally:
                 release.set();state=self.wait()
-        self.assertEqual(state['attempts'],1)
+        self.assertEqual(state['attempts'],0)  # Faulted with no measured motion or gripper dispatch.
         self.assertEqual(state['interventions'][-1]['action'],'execution')
 
     def test_settings_dont_return_secret_or_leak_through_images(self):
-        result=self.post('settings',dict(mode='api',profile=dict(api_key='test-persistent-secret',model='test')))
+        result=self.post('settings',dict(mode='api',profile=dict(api_key='test-persistent-secret',model='test')),409)
         self.assertNotIn('test-persistent-secret',json.dumps(result))
         self.assertNotIn('test-persistent-secret',(self.runtime.directory/'events.jsonl').read_text())
         response=self.client.get(self.url+'/api/hardware/experiment/image',params={'session':'../shared','file':'experiment-model-settings.json'})
@@ -1784,7 +1801,7 @@ class ExperimentHTTPTests(unittest.TestCase):
 
     def test_delete_profile_route_is_guarded_and_locked_during_an_experiment(self):
         created=self.post('settings',dict(create_profile=True,provider='claude',profile_name='要删除的 / Scratch',
-            profile=dict(model='scratch',api_key='delete-route-secret')))
+            profile=dict(model='scratch',api_key_env='DELETE_ROUTE_API_KEY')))
         key=created['profile_id']
         self.post('delete-profile',{'delete_profile_id':key},409)
         self.post('delete-profile',{'delete_profile_id':key,'profile_id':key,'confirmed':True},409)

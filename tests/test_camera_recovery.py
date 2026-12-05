@@ -33,6 +33,23 @@ class CameraRecoveryTests(unittest.TestCase):
     def frame(self,age=0):
         return Frame(np.zeros((2,3,3),np.uint8),np.ones((2,3)),{},time.monotonic()-age)
 
+    def test_malformed_packet_reason_without_vendor_log_content(self):
+        import io
+        for header in (b'[error] test vendor line\n', b'1 nope 3\n'):
+            source=GeminiSource('test')
+            source._read=io.BytesIO(header).read
+            with self.assertRaisesRegex(ValueError,'^invalid_stream_header$'):
+                source.read()
+        for detail in ('invalid_stream_header', 'private vendor text'):
+            source=QueueSource();owner=CameraOwner(source,name='wrist')
+            try:
+                source.items.put(ValueError(detail))
+                with self.assertRaises(CameraUnavailable) as caught:owner.latest(timeout=1)
+                self.assertEqual(caught.exception.diagnostics.get('source_error'),
+                                 detail if detail=='invalid_stream_header' else None)
+                self.assertNotIn('private vendor text',json.dumps(caught.exception.details()))
+            finally:owner.close()
+
     def test_one_rejection_does_not_kill_owner_or_return_old_frame(self):
         source=QueueSource();owner=CameraOwner(source,name='wrist')
         try:

@@ -47,5 +47,16 @@
       "frame": "base"
     }
   },
-  "sha256": "3801bffe4e394db11f738824c8ff317e3caf840dc4d3a91d82b87232bb5b169d"
+  "gripper_positions": {
+    "primary": 1.0
+  },
+  "gripper_reference": {
+    "source": "human_requested_target",
+    "width_m": 0.08,
+    "normalized_position": 1.0,
+    "confirmed_at": "2026-12-02T20:55:16.867960+08:00",
+    "instruction": "完全张开（80 mm）",
+    "measured": false
+  },
+  "sha256": "2dbb603af22b1a8d1f4afe12e87fbe5675e832277bc297dd7f91446b8b0aaa9c"
 }

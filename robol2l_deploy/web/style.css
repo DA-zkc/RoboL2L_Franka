@@ -557,3 +557,21 @@ body.experiment-view{height:100dvh;overflow:hidden;display:flex;flex-direction:c
  .simple-launcher{padding:20px 14px}
  .simple-launcher h1 small{display:block;margin:4px 0 0}
 }
+
+/* Experiment program revisions and human archive summaries. */
+.exp-program { margin: 10px 0; padding: 10px; border: 1px solid var(--line, #ccd4df); border-radius: 8px; }
+.exp-program pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.exp-program video { max-width: 100%; }
+.exp-summary-preview { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-weight: normal; }
+#exp-meta-drop { border: 1px dashed #71839a; border-radius: 8px; padding: 10px; }
+#exp-summary { width: 100%; box-sizing: border-box; }
+.exp-monitor .exp-version-body>.exp-check{font-size:11px;margin:0 0 10px}
+
+.gripper-control{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex-shrink:0;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:white}
+.gripper-control label{margin:0;font-weight:600}
+.gripper-control label small,.gripper-control>span{color:var(--muted)}
+.gripper-control input{width:6rem;margin:0}
+.gripper-control>span{margin-left:auto}
+
+#runtime-read-status:empty,#cap-read-status:empty,#exp-sample-status:empty{display:none}
+#runtime-read-status:not(:empty),#cap-read-status:not(:empty),#exp-sample-status:not(:empty){padding:6px 10px;background:#fff2d7;color:#674512}

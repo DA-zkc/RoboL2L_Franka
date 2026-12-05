@@ -74,8 +74,14 @@ class CameraOwner:
                 with self.condition:
                     self.frame=frame;self.error=None;self.condition.notify_all()
         except Exception as error:
+            detail={'error_type':type(error).__name__}
+            # Keep the diagnostic actionable without exposing arbitrary SDK output.
+            if type(error) is ValueError and str(error) in (
+                    'invalid_stream_header','invalid_stream_lengths','invalid_jpeg','camera_serial_mismatch',
+                    'invalid_color_dimensions','depth_not_aligned','invalid_depth_scale','rgbd_timestamp_skew'):
+                detail['source_error']=str(error)
             with self.condition:
-                self.frame=None;self.error=CameraUnavailable(self.name,'camera_acquisition_failed',{'error_type':type(error).__name__});self.condition.notify_all()
+                self.frame=None;self.error=CameraUnavailable(self.name,'camera_acquisition_failed',detail);self.condition.notify_all()
         finally: self.source.close()
     def latest(self, *, after=0, timeout=20.):
         self.start(); deadline=None if timeout is None else time.monotonic()+timeout

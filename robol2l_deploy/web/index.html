@@ -13,18 +13,25 @@
 <main><h1 id="page-title" hidden>控制面板</h1>
 <div id="simulation-banner" class="simulation-banner" hidden>软件模拟：不会连接或移动真实机器人。<small>Software simulation — no physical devices.</small><a id="real-link" href="http://127.0.0.1:8770">连接我的 FR3 / Connect my FR3 ↗</a></div>
 <div class="status-strip"><span id="status">正在连接 / Connecting…</span><div><button id="connect">重新连接 / Reconnect</button><button id="pause">暂停 / Pause</button><button id="resume" hidden>继续 / Continue</button><button id="disconnect-top">断开 / Disconnect</button><button id="disarm" hidden>禁用运动 / Disable motion</button></div></div>
-<div id="notice" role="status" hidden></div><div id="action-result" role="status" class="action-result" hidden></div>
+<form id="gripper-control" class="gripper-control" aria-label="夹爪开度 / Gripper opening">
+  <label for="manual-width">夹爪开度 / Gripper opening <small>0–8 cm</small></label>
+  <input id="manual-width" type="number" min="0" max="8" step="any" required placeholder="cm" aria-label="目标开度（厘米） / Target opening in cm">
+  <button id="manual-gripper" type="submit" class="primary" disabled>设置 / Set</button>
+  <button type="button" data-manual-width="8" disabled>全开 / Open</button>
+  <button type="button" data-manual-width="0" disabled>闭合 / Close</button>
+  <button type="button" id="gripper-read" disabled>重读开度 / Read opening</button>
+  <span>上次读数 / Last reading <strong id="gripper-value">—</strong></span>
+</form>
+<div id="runtime-read-status" role="status"></div><div id="notice" role="status" hidden></div><div id="action-result" role="status" class="action-result" hidden></div>
 <section class="page-panel" id="observe-panel">
 <section id="endpoint-feedback" class="card" hidden><h2 id="endpoint-title">终点偏差 / Endpoint deviation</h2><strong id="endpoint-summary"></strong><p id="endpoint-delta"></p><p id="endpoint-next"></p><details><summary>各关节偏差与精度阈值 / Joint errors & tolerance</summary><pre id="endpoint-joints"></pre></details></section>
-<div class="control-grid">
+<div>
 <article class="card"><h2>移动机械臂 <small>Move robot</small></h2><p>相对当前位置，单位 mm。 / Offset from current position, in mm.</p>
 <div class="field-grid"><label>X<input id="move-x" type="number" value="0" step="1"></label><label>Y<input id="move-y" type="number" value="0" step="1"></label><label>Z · 上 / Up<input id="move-z" type="number" value="20" step="1"></label></div>
 <div class="actions"><button id="move-offset" class="primary">移动 / Move</button><button id="preview-offset">只预览 / Preview only</button></div><div id="simple-preview"></div>
 <details class="advanced"><summary>当前位置 / Current position</summary><p id="tcp-value">—</p><span id="robot-mode">尚未读取 / Not read</span><button id="state">刷新 / Refresh</button></details>
 </article>
-<article class="card"><h2>夹爪 <small>Gripper</small></h2><label>开口宽度 / Opening · mm<input id="manual-width" type="number" min="0" max="80" step="1" value="80"></label>
-<div class="actions"><button id="manual-gripper" class="primary">设置宽度 / Set width</button><button data-manual-width="80">打开 / Open</button><button data-manual-width="0">闭合 / Close</button></div><p>当前开口 / Current opening：<strong id="gripper-value">—</strong></p>
-</article></div>
+</div>
 <div class="section-heading"><h2>相机 <small>Cameras</small></h2><div class="actions"><button id="observe">冻结并测量 / Freeze & measure</button><button id="live-all">实时画面 / Live video</button></div></div><span id="observation-value" class="badge">实时 / Live</span><div id="cameras" class="camera-grid"></div>
 <details class="advanced"><summary>定位结果 / Measurements</summary><p>冻结后点击图像获取坐标；Shift + 点击测量区域。 / Click a frozen image for coordinates; Shift + click for a region.</p><pre id="measurement">尚无测量 / No measurement.</pre></details>
 </section>
@@ -53,7 +60,7 @@
   <div class="two-column"><article class="card"><label>接口 / Function<select id="api-tool"></select></label><code id="signature"></code><label>参数 / JSON arguments<textarea id="api-arguments" class="code-input" spellcheck="false">{}</textarea></label><button id="api-call" class="primary">调用 API / Call API</button><p id="api-reason"></p></article><article class="card"><h3>结果引用 / Result references</h3><p><code>{"$ref":"id","path":["segmentations",0]}</code><br><code>{"$pose":{"position":[0,0,0.3],"quaternion_wxyz":[1,0,0,0],"frame":"base"}}</code><br><code>{"$array":[[80,60]]}</code></p><div id="references" class="reference-list"></div></article></div>
   <article class="card"><h3>支持范围 / Capability catalogue</h3><div id="catalogue" class="catalogue"></div></article>
 </section>
-<section class="page-panel" id="cap-panel" hidden>
+<section class="page-panel" id="cap-panel" hidden><div id="cap-read-status" role="status"></div>
   <p id="model-status"></p><div class="two-column cap-layout"><article class="card"><div class="step-label">LANGUAGE → CODE → FEEDBACK</div><h2>启动 CaP <small>Run an autonomous task</small></h2><p><a href="/" target="_blank" rel="noopener">模型 API 配置 / Model API settings ↗</a></p><label>模型入口 / Model<select id="cap-model"><option value="codex">使用 Codex 额度 / Codex plan</option><option value="fixture">软件测试模型 / Software test fixture</option><option value="configured" selected>已配置 API 模型 / Configured API model</option></select></label><label>任务 / Task<select id="cap-task"><option value="mock">Mock 生成、执行、修复 / Mock loop</option><option value="visual">绿色方块抓放：只读准备 / Read-only preparation</option><option value="probe">真机离台试运动 / Physical clearance probe</option><option value="pick-place">真机绿色方块放到盘中 / Physical pick and place</option></select></label><label hidden>真机任务授权 / Physical task authorization<input id="cap-authorization" type="hidden" value="Human started the selected physical CaP task in the panel"></label><label>诊断幅度 / Probe distance<select id="cap-distance"><option value="0.02">20 mm</option><option value="0.004">4 mm</option></select></label><div id="cap-continuation" hidden><label>补充说明（可选） / Optional note<textarea id="cap-message" rows="2" placeholder="可直接点击继续，AI 会重新观察并修订程序 / Continue directly, or add a note"></textarea></label><button id="cap-continue" class="primary">继续当前任务 / Continue current task</button><p>保留原对话、程序版本和执行记录。 / Keep conversation, program versions and execution records.</p></div><div class="actions"><button id="cap-start" class="primary">启动所选任务 / Start selected task</button><button id="cap-pause">暂停下一次派发 / Pause CaP</button><button id="cap-prepare" class="quiet">查看抓放任务要求 / Task requirements</button></div><p>Codex 沿用本机 ChatGPT 登录，无需 API key；API 模型使用服务端已有密钥。<br>Codex uses your local ChatGPT login. API models use the existing server key.</p></article>
   <article class="card cap-conversation"><div class="section-heading"><h2>任务对话 <small>Task conversation</small></h2><span id="cap-state-label" class="badge">未启动 / Idle</span></div>
 <div id="cap-outcome" class="cap-outcome" role="status"><strong id="cap-outcome-title">尚未启动 / Not started</strong><p id="cap-feedback">每轮输入、AI 程序与执行反馈会显示在下方。 / Inputs, AI programs and feedback appear below.</p><div class="cap-next"><strong>接下来 / Next step</strong><p id="cap-next-step">选择左侧任务后开始，无需重启程序。 / Choose a task to start; no restart needed.</p><small id="cap-next-en"></small></div></div>
@@ -66,6 +73,7 @@
 <aside class="exp-pipeline" aria-label="实验流程 / Experiment pipeline"><figure class="exp-flow-wrap"><figcaption><span class="eyebrow">EXPERIMENT PIPELINE</span><h2>实验流程 <small>Live workflow</small></h2></figcaption><div id="exp-flow-trail" class="exp-flow-trail" hidden></div><div id="exp-flow" class="exp-flow" role="img" aria-label="实验流程图，当前步骤高亮 / Experiment pipeline with the current step highlighted"></div><p class="exp-legend"><span class="exp-key exp-key-human"></span>人工 / Human<span class="exp-key exp-key-machine"></span>自动 / Auto<span class="exp-key exp-key-done"></span>已走过 / Visited</p></figure></aside>
 <div class="exp-workspace" tabindex="0" aria-label="实验操作区 / Experiment controls"><div class="exp-workspace-heading"><div><span class="eyebrow">WORKSPACE</span><h2>单臂实验 <small>Single-arm experiment</small></h2></div><nav class="exp-quick-nav" aria-label="操作区导航 / Controls navigation"><a href="#exp-start-card">任务<small>Task</small></a><a href="#exp-reset-card">下一版<small>Next</small></a><a href="#exp-desk-card">恢复<small>Recovery</small></a><a href="#exp-more">更多<small>More</small></a></nav></div><article class="card" id="exp-start-card">
 <div class="section-heading"><h3>任务 <small>Task</small></h3><span class="exp-section-number">01</span></div>
+<p id="exp-summary-status" role="status" hidden>上一场总结已保存，可准备下一次实验。 / Summary saved. Prepare the next experiment.</p>
 <div class="exp-task-presets"><details id="exp-preset-box" class="exp-preset-box"><summary>从常用任务载入 <span id="exp-preset-count" class="badge"></span></summary>
 <input id="exp-preset-search" placeholder="按名称搜索 / Search by name" autocomplete="off">
 <div id="exp-preset-list" class="exp-preset-list"></div>
@@ -75,15 +83,21 @@
 <label>完成条件 / Criteria<textarea id="exp-criteria" rows="3" placeholder="描述可观察的完成现象 / Describe observable completion"></textarea></label>
 </div>
 <details class="exp-inline-options"><summary>参考资料、速度与录像 <small>References, speed & video</small></summary>
-<div class="exp-attach"><div class="exp-attach-row"><button id="exp-skills-choose" type="button">选择参考文件 / Choose files</button><select id="exp-skills-pick"></select></div><input id="exp-skills-file" type="file" accept=".zip,.md,application/zip" multiple hidden><div id="exp-skills-preview" class="exp-skills-preview"></div><p>支持 ZIP 或多个 Markdown 文件。 / ZIP or multiple Markdown files.</p></div>
+<div class="exp-attach" id="exp-meta-drop"><div class="exp-attach-row"><button id="exp-skills-choose" type="button">选择参考文件 / Choose files</button><select id="exp-skills-pick"></select></div><input id="exp-skills-file" type="file" accept=".zip,.md,application/zip" multiple hidden><div id="exp-skills-preview" class="exp-skills-preview"></div><p>拖放一个 ZIP，或分批添加多个 Markdown 文件（累计 24 MiB）。 / Drop one ZIP or add Markdown files in batches (24 MiB total).</p></div>
 <label>推荐速度 / Suggested speed<input id="exp-speed" type="number" min="0.01" max="1" step="0.01" value="0.05"></label><p>供 Agent 参考，不是硬性限速。 / A suggestion, not a speed limit.</p>
-<label>执行期录像 / Execution video</label><div id="exp-record-cameras" class="exp-record-cameras"></div>
+<label>复位速率 / Reset speed factor<input id="exp-reset-speed" type="number" min="0.01" max="1" step="0.01" value="0.3"></label><p>直接使用此复位速率；默认 0.3，开始时冻结。 / Use this reset speed directly; default 0.3, frozen at Start.</p><label>执行期录像 / Execution video</label><div id="exp-record-cameras" class="exp-record-cameras"></div>
 </details>
-<div class="actions exp-task-actions"><button id="exp-start" class="primary">开始实验 · 记录初态 / Start & capture</button><button id="exp-pause">暂停派发 / Pause</button><button id="exp-end">结束 / End</button></div>
-<p class="exp-brief">开始即授权任务，此步只记录；暂停不是急停。<small>Authorize task; capture only. Pause is not an emergency stop.</small></p>
+<div class="actions"><button type="button" id="exp-next-position-save" aria-describedby="exp-next-position" hidden disabled>用当前位置作为本场起点（仅记录） / Use current arm pose for this run</button></div>
+<p id="exp-next-position" role="status" hidden></p>
+<div class="actions exp-task-actions"><button id="exp-start" class="primary" aria-describedby="exp-start-blocker">开始实验 · 复位并记录 / Start, reset & capture</button><button id="exp-pause">暂停／取消等待 / Pause / cancel wait</button><button id="exp-end">结束 / End</button></div>
+<p id="exp-start-blocker" class="chat-error" role="status" hidden></p><button id="exp-start-config" type="button" hidden>查看固定起点设置 / Open fixed start settings</button>
+<p class="exp-brief">有固定姿态时：开始即授权臂爪复位、记录初态并执行首版。暂停不是急停。<small>With a fixed pose, Start authorizes reset, initial capture and the first program. Pause is not an emergency stop.</small></p>
 
-</article><article class="card" id="exp-reset-card"><div class="section-heading"><h3>复位与下一版 <small>Reset & next version</small></h3><span class="exp-section-number">02</span></div>
-<p id="exp-assistance" class="desk-callout" hidden></p>
+</article><article class="card" id="exp-summary-card" hidden><h3>实验者总结 <small>Operator summary</small></h3><textarea id="exp-summary" rows="4" placeholder="记录结果、失败原因和下次建议 / Results, causes and next steps"></textarea><button id="exp-summary-save">保存总结并准备下一次实验 / Save summary &amp; prepare next experiment</button></article><article class="card" id="exp-reset-card"><div class="section-heading"><h3>复位与下一版 <small>Reset & next version</small></h3><span class="exp-section-number">02</span></div>
+<p id="exp-model-failure" role="status" hidden></p>
+<button id="exp-retry-model" hidden>重试原请求 / Retry original request</button>
+<button id="exp-retry-init" class="warning" hidden>重新授权复位并记录初态（将运动并继续首版） / Reset, capture initial scene and continue (moves)</button>
+<button id="exp-retry-review" hidden>重新取图后复盘（不执行） / Review fresh observations (no execution)</button><p id="exp-assistance" class="desk-callout" hidden></p>
 <p class="exp-reset-authorization"><strong>确认回位路径、夹爪开合安全后授权。</strong><small>Confirm clearance for arm and gripper movement before authorizing.</small></p>
 <div class="exp-reset-actions"><button id="exp-confirm" class="primary">授权复位并继续（将运动） / Reset & continue (moves)</button><button id="exp-return" class="warning">仅复位臂爪（将运动） / Reset only (moves)</button></div>
 <details class="exp-inline-options" id="exp-note-details"><summary>人工说明（可选） <small>Operator note (optional)</small></summary>
@@ -95,7 +109,7 @@
 <small lang="en">Save note only records the text and leaves the experiment waiting. Reset &amp; continue submits the text with your authorization. Reset only leaves the text unsubmitted.</small></p>
 <div class="actions"><button id="exp-save-note">仅保存说明 / Save note only</button><span id="exp-note-status" role="status"></span></div>
 </details>
-<details class="exp-inline-options"><summary>复位规则 <small>Reset details</small></summary><p>先回到固定关节位置，再恢复本实验初始夹爪开度。核验通过后才读取新观测并继续；失败或暂停就停止。配置固定起点时首轮也会复位。<small>Return to fixed joints, then restore this experiment's initial gripper opening. Continue only after verification; failure or pause stops the flow. The first attempt also resets when a fixed start is configured.</small></p><p>复位不消耗版本；只有确认未下发动作、实测未变化时才跳过复位。<small>Reset does not spend an attempt. It is skipped only when no commands were sent and measurements are unchanged.</small></p></details></article><article class="card desk-panel" id="exp-desk-card"><div class="desk-heading"><h3>设备状态与恢复 <small>Status & recovery</small></h3><span class="badge" id="exp-desk-badge">连接中 / Connecting</span></div>
+<details class="exp-inline-options"><summary>复位规则 <small>Reset details</small></summary><p>恢复本实验冻结的固定关节位置与夹爪开度。核验通过后才读取新观测并继续；失败或暂停就停止。配置固定起点时首轮也会复位。<small>Restore the fixed arm and gripper target frozen for this experiment. Continue only after verification; failure or pause stops the flow. The first attempt also resets when a fixed start is configured.</small></p><p>复位不占额度。实测未到计次边界且证据完整时，在同版复用原观测改码；已计次后进入下一版需重新授权复位。<small>Reset does not spend an attempt. Complete below-threshold evidence permits same-version repair using the original observation; a new counted version requires reset authorization.</small></p></details></article><article class="card desk-panel" id="exp-desk-card"><div class="desk-heading"><h3>设备状态与恢复 <small>Status & recovery</small></h3><span class="badge" id="exp-desk-badge">连接中 / Connecting</span></div>
 <div id="exp-desk-availability" class="desk-notice" role="status" aria-live="polite"><strong id="exp-desk-title">正在连接服务</strong><p id="exp-desk-guidance">正在获取实验状态，请稍候。 / Loading experiment status.</p></div><p id="exp-desk-background" class="desk-callout" hidden><strong>本轮已停止，设备恢复已开放。</strong><span class="desk-en">This attempt has stopped. Device recovery is available now.</span>录像正在后台收尾，不必等待即可处理设备；继续实验仍需后续授权。<span class="desk-en">Video finalization does not block recovery. Continuing the experiment still requires authorization.</span></p><div id="exp-desk-recovery-summary" class="desk-recovery" hidden><strong>需要处理的设备提示 / Device recovery required</strong><p id="exp-desk-recovery-details"></p></div><p id="exp-desk-control-hint" class="desk-callout" hidden>点击“获取控制权”后，请回到 Desk 点击 Grant。此处会弹窗提示，并在获取成功后自动关闭。<span class="desk-en">After clicking Acquire control, return to Desk and click Grant. The waiting dialog closes automatically once control is acquired.</span></p><div class="exp-recovery-actions"><button id="exp-desk-status" class="primary"><span>刷新设备状态</span><span class="desk-en">Refresh device status</span></button><button id="exp-desk-acquire"><span>获取控制权</span><span class="desk-en">Acquire control</span></button><button id="exp-desk-programming"><span>切到人工编程模式</span><span class="desk-en">Programming</span></button><button id="exp-desk-recovery" disabled><span>确认当前故障</span><span class="desk-en">Confirm displayed recovery</span></button><button id="exp-desk-controller" aria-describedby="exp-desk-controller-hint"><span>恢复控制器错误</span><span class="desk-en">Recover controller errors</span></button><button id="exp-unlock" class="warning"><span>解锁关节</span><span class="desk-en">Unlock joints</span></button><button id="exp-desk-execution"><span>回到 Execution 并启用 FCI</span><span class="desk-en">Execution & enable FCI</span></button><button id="exp-desk-fci" hidden><span>重试启用 FCI</span><span class="desk-en">Retry FCI activation</span></button><button id="exp-release-gripper" class="warning" disabled>松爪（张开到 80 mm） / Release gripper (80 mm)</button></div>
 <p class="exp-recovery-safety">松爪前托稳物体。急停须现场解除；解锁会有小幅运动。<small>Support objects before release. Clear emergency stops on site; unlocking moves joints slightly.</small></p>
 <div id="exp-unlock-result" class="desk-result" role="status" aria-live="polite"></div><p id="exp-release-hint" class="desk-action-hint"></p><div id="exp-release-result" class="desk-result" role="status" aria-live="polite"></div><p id="exp-desk-update" class="desk-callout" hidden>合并操作尚未加载：当前实验停下后需重载后端，才能一次完成 Execution 和 FCI。<span class="desk-en">The combined action is not loaded yet. Reload the backend after the current operation stops to enable Execution and FCI together.</span></p>
@@ -120,19 +134,19 @@
     <dd><span lang="zh-CN">点<strong>刷新设备状态</strong>，确认制动器为 <code>Unlocked</code>、模式为 <code>Execution</code>、FCI 为 <code>Active</code>。</span><span lang="en">Select <strong>Refresh device status</strong> and verify <code>Unlocked</code> brakes, <code>Execution</code> mode and <code>Active</code> FCI.</span></dd>
   </dl>
 </details></article><div class="exp-more-heading" id="exp-more">更多设置与记录 <small>Settings & records</small></div><details class="card exp-fold" id="exp-current-card"><summary><span>阶段详情<small>Stage details</small></span></summary><div class="exp-fold-body">
-    <p class="exp-now-detail" id="exp-now-detail">Describe the task, prepare the scene, then start.</p>
+    <p role="status" id="exp-sample-status"></p><p class="exp-now-detail" id="exp-now-detail">Describe the task, prepare the scene, then start.</p>
 </div></details><details class="card exp-fold" id="exp-fixed-initial"><summary><span>固定初始位置<small>Fixed start position</small></span></summary><div class="exp-fold-body">
 
 <p id="exp-fixed-initial-status">正在读取 / Loading</p>
 <button id="exp-fixed-initial-save" class="quiet">更新为当前位置（仅记录） / Update from current pose (record only)</button>
-<p>摆好后保存，仅记录关节位置；所有新任务共用。 / Position the arm, then save; records joints only for all new tasks.</p>
+<p>摆好机械臂和夹爪后保存，同时更新固定关节位置和夹爪开度，不发送动作。 / Position both arm and gripper, then save; updates both fixed joint positions and gripper opening without motion.</p>
 </div></details><details class="card exp-fold" id="exp-prompt-card"><summary><span>发给 Agent 的内容<small>Agent input</small></span></summary><div class="exp-fold-body"><div class="section-heading"><div><p>任务目标、完成条件和技能库是这条消息里的填空；其余是机器生成的上下文。<br>Goal, criteria and the skill library are the blanks you fill in this message; the rest is machine-generated context.</p></div><button id="exp-prompt-refresh">读取当前内容 / Load current payload</button></div>
 <div id="exp-prompt-summary" class="exp-prompt-summary">实验开始后可读取。<br>Available once an experiment has started.</div>
 <div id="exp-prompt-body"></div></div></details><details class="card exp-fold" id="exp-skills-card"><summary><span>参考资料库<small>Reference libraries</small></span></summary><div class="exp-fold-body"><div class="section-heading"><div><p>上传的资料会保存在这里，下次可从下拉菜单选用。<br>Uploaded reference libraries are saved here. Select one from the dropdown to reuse it.</p></div><span id="exp-skills-state" class="badge">未启用 / None active</span></div>
 <div id="exp-skills-libraries" class="exp-profiles"></div>
 <p>每个文本文件最多 256 KiB，每组文本共 24 MiB。直接上传 .md 不限文件数。ZIP 最大 8 MiB，最多保留 400 个文本文件。每轮提示按容量截取资料。<br>Up to 256 KiB per text file and 24 MiB per batch. Direct .md uploads have no file count limit. ZIPs may be up to 8 MiB and retain up to 400 text files. Each prompt includes what fits its budget.</p>
 </div></details><details class="card exp-fold" id="exp-records-card"><summary><span>历史实验<small>Experiment history</small></span></summary><div class="exp-fold-body"><div class="section-heading"><div><p>每次实验的完整证据都保存在磁盘上，可回看和导出。<br>Every run's full evidence stays on disk for review and export.</p></div><button id="exp-records-refresh">刷新 / Refresh</button></div>
-<div class="exp-records-bulk">
+<label>搜索实验与总结 / Search runs and summaries<input id="exp-records-search" type="search"></label><div class="exp-records-bulk">
 <label class="exp-check"><input type="checkbox" id="exp-records-all">全选 / Select all</label>
 <span id="exp-records-selected" class="exp-preset-state"></span>
 <input id="exp-records-tags" placeholder="标签，逗号分隔 / Tags, comma separated" autocomplete="off">
@@ -146,6 +160,7 @@
 <details><summary>完整初始观测 / Full initial observation</summary><pre id="exp-initial">尚未记录 / Not captured</pre></details></div></details><details class="card exp-fold" id="exp-trail-card"><summary><span>人工干预与流程<small>Interventions & flow</small></span></summary><div class="exp-fold-body">
 <ol class="exp-trail" id="exp-trail"></ol>
 <details><summary>原始状态记录 / Raw records</summary><pre id="exp-events"></pre></details></div></details><details class="card exp-fold" id="exp-settings"><summary><span>模型配置<small>Model settings</small></span></summary><div class="exp-fold-body"><div class="section-heading"><div><p>跨重启保存，可保留多套具名配置。<br>Saved across restarts. Keep as many named profiles as you need.</p></div><span id="exp-active-model" class="badge">读取中 / Loading</span></div>
+<p id="exp-agent-capability" role="status">正在读取后台模型能力 / Checking backend agent capabilities</p>
 <label>入口 / Mode<select id="exp-mode"><option value="codex">Codex 额度 / Codex plan</option><option value="api">API</option><option value="fixture">Mock 软件模型 / Software fixture</option></select></label>
 <div id="exp-codex-fields"><div class="two-column"><label>Codex 模型（留空沿用现有配置） / Codex model<input id="exp-codex-model" placeholder="留空即沿用 / Blank keeps current"></label>
 <label>思考深度 / Reasoning<select id="exp-reasoning"><option>none</option><option>low</option><option selected>medium</option><option>high</option><option>xhigh</option></select></label></div>
@@ -164,8 +179,8 @@
 <label>Base URL（包含 /v1）<input id="exp-base-url" type="url" placeholder="https://api.openai.com/v1"></label>
 <label>API 模型 / Model<input id="exp-api-model" placeholder="模型名 / Model name"></label>
 <label>思考深度 / Reasoning<select id="exp-api-reasoning"><option>none</option><option>low</option><option selected>medium</option><option>high</option><option>xhigh</option></select></label>
-<label>API key（留空保留已存 key） / Key (blank keeps the saved key)<input id="exp-api-key" type="password" autocomplete="new-password"></label>
-<label class="exp-check"><input type="checkbox" id="exp-clear-key">删除已存 key / Delete saved key</label>
+<label>服务端密钥环境变量名（请勿填密钥） / Server key variable name (never enter a key)<input id="exp-api-key" type="text" autocomplete="off" spellcheck="false"></label>
+
 <p id="exp-key-status"></p>
 </div></div>
 <div class="actions"><button id="exp-save-settings" class="primary">保存并设为默认 / Save as default</button><button id="exp-cancel-edit" class="quiet">取消编辑 / Cancel edit</button></div>
@@ -179,7 +194,7 @@
     <div class="exp-budget" id="exp-budget" aria-label="八个版本的进度 / Progress across eight versions"></div>
     <p class="exp-budget-note" id="exp-budget-note">八个版本 v00–v07 / Eight versions v00–v07</p>
   </article><article class="card exp-version-panel" id="exp-versions-card"><div class="exp-monitor-heading exp-version-heading"><h3>版本记录 <small>Version records</small></h3><span id="exp-version-count" class="badge">0</span></div><div class="exp-version-list" tabindex="0" role="region" aria-label="版本列表 / Version list">
-<p id="exp-versions-empty">开始实验并确认复位后，每一版的分析、程序和执行轨迹都会出现在这里。<br>Once you start and confirm the reset, every version's analysis, program and execution trace appears here.</p>
+<p id="exp-versions-empty">每版可含多份程序；达到运动边界或派发夹爪才计次。<br>Each version can contain multiple programs; measured motion or a gripper dispatch consumes one attempt.</p>
 <div id="exp-versions" class="exp-versions"></div></div></article><article class="card exp-monitor-device" id="exp-monitor-device">
 <div class="exp-monitor-heading"><h3>设备状态 <small>Device status</small></h3><a href="#exp-desk-card">恢复操作 / Recovery →</a></div>
 <p id="exp-monitor-status" role="status">正在连接服务 / Connecting</p>
@@ -194,7 +209,8 @@
   <article class="card"><h3>断开设备 / Disconnect devices</h3><p>空闲时释放设备连接；断开不发送夹爪或机械臂指令。<br>Disconnect when idle; no gripper or arm command is sent.</p><button id="end-session" class="danger">断开并返回 / Disconnect & return</button></article>
 </section>
 
-<details class="card result-dock"><summary>技术详情 / Technical details <span id="result-kind" class="badge">—</span></summary><pre id="output">尚无操作 / No operation.</pre></details>
+<details class="card result-dock"><summary>技术详情 / Technical details <span id="result-kind" class="badge">—</span></summary><pre id="output">尚无操作 / No operation.</pre>
+<details><summary>状态请求耗时 / Status request timings</summary><p>请求开始时间（UTC）、接口、结果、网页总耗时、服务端处理耗时。未收到服务端计时时显示 —。保留每个接口最近一次结果及最近十二次异常。</p><p>Start time (UTC), route, result, total browser time and server processing time. A dash means server timing was unavailable. Shows the latest result per route and the last twelve errors.</p><pre id="poll-timing"></pre></details></details>
 </main>
 <dialog id="exp-desk-grant-dialog" class="desk-grant-dialog" aria-labelledby="exp-desk-grant-title" aria-describedby="exp-desk-grant-instructions exp-desk-grant-status">
   <h2 id="exp-desk-grant-title">请到 Desk 点击 Grant<small>Return to Desk and click Grant</small></h2>

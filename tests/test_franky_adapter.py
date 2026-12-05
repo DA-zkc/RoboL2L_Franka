@@ -124,6 +124,31 @@ class FrankyAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unknown_robot_backend'):
             make_driver('uninstalled', 'not-a-device')
 
+    def test_transport_failure_discards_handles_and_next_read_connects_once(self):
+        class DeadDevice:
+            @property
+            def state(self):
+                raise RuntimeError('Net Exception')
+        good = SimpleNamespace(state=SimpleNamespace(
+            current_errors=SimpleNamespace(__getstate__=lambda: (False,))))
+        self.library.ControllerMode = SimpleNamespace(JointImpedance=1)
+        self.library.RealtimeConfig = SimpleNamespace(Enforce=1)
+        for stage in ('robot_state', 'gripper_state'):
+            self.driver.robot = DeadDevice() if stage == 'robot_state' else good
+            self.driver.gripper = DeadDevice()
+            self.library.Robot.reset_mock(); self.library.Gripper.reset_mock()
+            self.library.Robot.return_value = good
+            with self.assertRaisesRegex(RuntimeError, 'Net Exception') as error:
+                self.driver.read()
+            self.assertEqual(error.exception.device_read_stage, stage)
+            self.assertIsNone(self.driver.robot); self.assertIsNone(self.driver.gripper)
+            self.library.Robot.assert_not_called(); self.library.Gripper.assert_not_called()
+            with patch('franka_cap.common.hardware_lock'), patch('robol2l_deploy.adapters.franky.robot_state') as convert:
+                self.assertIs(self.driver.read(), convert.return_value)
+            self.library.Robot.assert_called_once(); self.library.Gripper.assert_called_once()
+            self.library.Gripper.return_value.move.assert_not_called()
+            self.driver.close()
+
     def test_read_uses_error_bits_instead_of_truthy_errors_object(self):
         errors=SimpleNamespace(__getstate__=lambda: (False, False))
         self.assertTrue(bool(errors))

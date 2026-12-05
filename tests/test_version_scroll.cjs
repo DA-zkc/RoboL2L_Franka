@@ -32,7 +32,7 @@ const selectors={panel:'#exp-versions-card',body:'#exp-versions-card>.exp-versio
     const experiment={session_id:'fixture',attempts:8,versions:Array.from({length:8},(_,i)=>({
       version:'v0'+i,status:'finished',outcome:'task_incomplete',reason:'测试记录 / Test record'}))};
     let jumpTo=null,replaySubmitting=false;
-    const renderControls=()=>{},notice=()=>{},refresh=async()=>{},request=async(path,body)=>{window.submitted={path,body}};
+    const bind=()=>{}, loadRecords=async()=>{}, renderControls=()=>{},notice=()=>{},refresh=async()=>{},request=async(path,body)=>{window.submitted={path,body}};
     ${module.slice(module.indexOf('  const VERDICTS'),module.indexOf('  const FIELDS'))}
     renderVersions();
     for(const body of document.querySelectorAll('.exp-version-body')){
@@ -50,7 +50,7 @@ const selectors={panel:'#exp-versions-card',body:'#exp-versions-card>.exp-versio
   page.once('dialog',dialog=>dialog.accept());
   await button.click();
   assert.deepEqual(await page.evaluate(()=>window.submitted),{path:'experiment/replay',
-    body:{session_id:'fixture',version:'v01',expected_attempt:8,expected_replays:0,confirmed:true}});
+    body:{session_id:'fixture',version:'v01',expected_attempt:8,expected_replays:0,confirmed:true,record_global:false}});
   assert.equal(await page.locator('[data-version="v01"]').evaluate(e=>e.open),false,'Replay click must leave disclosure alone');
   assert.equal(await page.locator('#exp-versions-card>summary').count(),0,'Version list must not have an outer disclosure');
   assert.equal(await page.locator('.exp-version:not([open])').count(),8,'Versions are individually collapsed');
@@ -78,6 +78,7 @@ const selectors={panel:'#exp-versions-card',body:'#exp-versions-card>.exp-versio
    for(let i=0;i<14;i++){await page.mouse.wheel(0,1200);await page.waitForTimeout(20);}
    const end=page.locator('[data-version="v07"] .record-end');
    const visible=await end.evaluate(e=>{const b=e.getBoundingClientRect(),p=document.querySelector('#exp-versions-card').getBoundingClientRect();return b.top>=p.top && b.bottom<=p.bottom && b.bottom<=innerHeight});
+   if(!visible){await page.screenshot({path:'/tmp/franka-scroll-failure.png'});console.log(await end.evaluate(e=>({end:e.getBoundingClientRect().toJSON(),panel:document.querySelector('#exp-versions-card').getBoundingClientRect().toJSON(),list:document.querySelector('#exp-versions').parentElement.getBoundingClientRect().toJSON()})));}
    assert(visible,'The end of the final version must be reachable with wheel scrolling');
    // Keyboard scrolling should work when the reader is focused.
    await page.locator(selectors.body).focus();

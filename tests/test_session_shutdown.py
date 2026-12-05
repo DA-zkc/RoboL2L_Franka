@@ -28,7 +28,7 @@ class FakeDesk:
         self.close_calls = 0
     @property
     def has_control(self):
-        return self.remote_id == self.control_token_id
+        return self.control_token_id is not None and self.remote_id == self.control_token_id
     def open(self, **kwargs):
         self.is_open = True
     def send_api_request(self, path, method):
@@ -119,8 +119,29 @@ class SessionShutdownTests(unittest.TestCase):
         desk = FakeDesk()
         desk.send_api_request = Mock(side_effect=lambda *args, **kwargs:
             {'tokenId': desk.remote_id, 'owner': desk.username} if desk.remote_id else {})
-        self.assertTrue(self.owner(desk).close()['control_release_confirmed'])
+        self.assertEqual(self.owner(desk).close()['ownership_after'], 'unowned')
         self.assertEqual(desk.release_calls, 1)
+
+    def test_missing_remote_id_with_registered_owner_blocks_exit(self):
+        desk = FakeDesk()
+        owner = self.owner(desk)
+        desk.send_api_request = Mock(return_value={'owner':desk.username})
+        self.assertFalse(owner.close()['ok'])
+        self.assertIs(owner.desk, desk)
+        self.assertEqual((desk.release_calls, desk.close_calls), (0, 0))
+
+    def test_lost_grant_response_blocks_exit_even_without_local_token(self):
+        desk = FakeDesk()
+        desk.control_token_id = None
+        desk.take_control = Mock(side_effect=TimeoutError('no reply'))
+        owner = self.owner(desk)
+        with self.assertRaises(TimeoutError):
+            owner.request_control(desk)
+        self.assertFalse(owner.close()['ok'])
+        self.assertEqual((desk.release_calls, desk.close_calls), (0, 0))
+        desk.remote_id = None
+        self.assertEqual(owner.close()['ownership_after'], 'unowned')
+        desk.take_control.assert_called_once_with(wait_timeout=30, force=False)
 
     def test_fr3_cleanup_failure_is_not_ignored(self):
         adapter = FR3Adapter.__new__(FR3Adapter)

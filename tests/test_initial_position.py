@@ -33,6 +33,7 @@ class InitialPositionTests(unittest.TestCase):
 
     def make_controller(self):
         model = Mock(label='synthetic_test', settings={})
+        model.decide.return_value = dict(kind='finish', reason='done', task_outcome='unknown', outcome_evidence='')
         self.controller = ExperimentController(self.runtime, lambda:model, self.root/'experiments')
         return self.controller
 
@@ -40,21 +41,111 @@ class InitialPositionTests(unittest.TestCase):
         self.controller.thread.join(10)
         self.assertFalse(self.controller.busy())
 
-    def test_fixed_reference_keeps_registered_gripper_target_after_first_observation(self):
-        self.runtime.adapter.q[:] = .13
+    def test_next_position_can_freeze_measured_gripper_without_changing_station(self):
+        self.runtime.adapter.gripper = .75
         self.runtime.capture_initial_position(True)
+        before = self.path.read_bytes()
+        self.runtime.adapter.gripper = .25
+        controller = self.make_controller()
+        ref = controller.capture_next_position(True, use_current_gripper=True)['reference']
+        self.assertEqual(ref['gripper_positions'], {'primary': .25})
+        self.assertEqual(ref['gripper_target_source'], 'current_measurement')
+        self.assertEqual(controller._next_position_store().load(), ref)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.runtime.adapter.executions, 0)
+
+    def test_next_position_is_read_only_and_only_claimed_by_one_new_experiment(self):
         self.runtime.adapter.gripper = .7
+        fixed = self.runtime.capture_initial_position(True)['reference']
+        before = self.path.read_bytes()
+        controller = self.make_controller()
+        self.runtime.adapter.q[:] = .21
+        self.runtime.adapter.gripper = .2
+        queued = controller.capture_next_position(True)
+        reference = queued['reference']
+        self.assertFalse(queued['motion_sent'])
+        self.assertEqual(self.runtime.adapter.executions, 0)
+        self.assertEqual(reference['measured_gripper_positions']['primary'], .2)
+        with self.assertRaisesRegex(ValueError, 'task_and_completion'):
+            controller.start('', 'criterion', True)
+        controller = self.make_controller()
+        def check_prompt(context):
+            caps = context['api']['capabilities']
+            self.assertEqual(caps['home'], reference)
+            self.assertEqual(caps['initial_position']['reference'], reference)
+            self.assertEqual(context['experiment']['initial_position'], reference)
+            self.assertEqual(self.runtime.describe()['home'], fixed)
+        check_prompt(controller.preview(goal='new', criteria='new criterion')['context'])
+        self.assertEqual(controller.snapshot()['next_experiment_initial_position']['reference'], reference)
+        self.runtime.adapter.q[:] = .39
+        controller.start('mock task', 'mock criterion', True)
+        self.wait()
+        self.assertEqual(controller.state['initial_position'], reference)
+        request, context = controller.build_request(self.runtime.get_observation(), 'generate')
+        check_prompt(json.loads(request[-1]['content'][0]['text']))
+        np.testing.assert_allclose(self.runtime.adapter.q, [.21]*7)
+        self.assertAlmostEqual(self.runtime.adapter.gripper, .7)
+        self.assertFalse(controller.snapshot()['next_experiment_initial_position']['configured'])
+        self.runtime.allow_motion = True
+        self.runtime.adapter.q[:] = .44
+        self.assertTrue(controller._executor().api.tools()['go_home']().ok)
+        np.testing.assert_allclose(self.runtime.adapter.q, [.21]*7)
+        self.assertTrue(self.runtime.go_home().ok)
+        np.testing.assert_allclose(self.runtime.adapter.q, [0]*7)
+        self.runtime.allow_motion = False
+        controller.start('another mock task', 'mock criterion', True)
+        self.wait()
+        self.assertEqual(controller.state['initial_position'], fixed)
+        self.assertEqual(before, self.path.read_bytes())
+
+    def test_fixed_reference_freezes_saved_gripper_before_start(self):
+        self.runtime.adapter.q[:] = .13
+        self.runtime.adapter.gripper = .7
+        self.runtime.capture_initial_position(True)
+        self.runtime.adapter.gripper = .2
         controller = self.make_controller()
         controller.start('mock task', 'mock criterion', True)
         self.wait()
-        controller.state['registration_initial'] = copy.deepcopy(controller.state['initial'])
-        controller.state['initial']['observation']['robot_state']['gripper_positions']['primary'] = .699
-        self.runtime.adapter.gripper = .2
-        self.assertTrue(controller._return_robot())
-        result = controller.state['history'][-1]['arm_return_result']
-        self.assertEqual(result['gripper_return']['target_position'], .7)
+        self.assertEqual(controller.state['initial']['observation']['robot_state']['gripper_positions']['primary'], .7)
         self.assertAlmostEqual(self.runtime.adapter.gripper, .7)
         np.testing.assert_allclose(self.runtime.adapter.q, [.13]*7)
+
+    def test_start_repairs_only_stale_read_before_claiming_one_time_reference(self):
+        self.runtime.capture_initial_position(True)
+        controller = self.make_controller()
+        reference = controller.capture_next_position(True)['reference']
+        read = self.runtime.adapter.get_robot_state
+        driver = self.runtime.adapter.driver = Mock()
+        with patch.object(self.runtime.adapter, 'get_robot_state', side_effect=RuntimeError('Net Exception')) as failed:
+            with self.assertRaisesRegex(RuntimeError, 'Net Exception'):
+                controller.start('mock', 'criterion', True)
+            self.assertEqual(failed.call_count, 2)
+            driver.close.assert_called_once()
+            self.assertIsNone(controller.state)
+            self.assertEqual(self.runtime.adapter.executions, 0)
+            self.assertEqual(controller.snapshot()['next_experiment_initial_position']['reference'], reference)
+        calls = []
+        def stale_once():
+            calls.append(True)
+            if len(calls) == 1: raise RuntimeError('Net Exception')
+            return read()
+        with patch.object(self.runtime.adapter, 'get_robot_state', side_effect=stale_once):
+            controller.start('mock', 'criterion', True)
+            self.wait()
+        self.assertEqual(driver.close.call_count, 2)
+        self.assertEqual(controller.state['status'], 'completed')
+        self.assertEqual(controller.state['initial_position'], reference)
+
+    def test_start_read_leaves_interlocks_and_motion_untouched(self):
+        driver = self.runtime.adapter.driver = Mock()
+        for faulted, enabled, message in [(True, False, 'Net Exception'), (False, True, 'Net Exception'),
+                                          (False, False, 'robot_not_idle')]:
+            self.runtime.faulted, self.runtime.allow_motion = faulted, enabled
+            with patch.object(self.runtime.adapter, 'get_robot_state', side_effect=RuntimeError(message)) as read:
+                with self.assertRaisesRegex(RuntimeError, message): self.runtime.read_experiment_start_state()
+                read.assert_called_once()
+        driver.close.assert_not_called()
+        self.assertEqual(self.runtime.adapter.executions, 0)
 
     def test_pending_never_captures_first_observation_and_blocks_new_task(self):
         self.runtime.get_robot_state()
@@ -84,7 +175,7 @@ class InitialPositionTests(unittest.TestCase):
         finally:
             other.close()
 
-    def test_first_and_next_task_return_to_shared_reference_only_after_authorization(self):
+    def test_first_and_next_task_return_before_initial_capture(self):
         self.runtime.adapter.q[:] = .13
         ref = self.runtime.capture_initial_position(True)['reference']
         controller = self.make_controller()
@@ -93,32 +184,19 @@ class InitialPositionTests(unittest.TestCase):
             controller.start('mock task', 'mock criterion', True)
             self.wait()
             self.assertEqual(controller.state['initial_position']['sha256'], ref['sha256'])
-            self.assertEqual(controller.state['initial']['observation']['robot_state']['joint_positions']['primary'], [q]*7)
-            before = self.runtime.adapter.executions
-            with self.assertRaisesRegex(ValueError, 'explicit_return_confirmation_required'):
-                controller.confirm_reset(controller.state['session_id'], True, expected_attempt=0)
-            self.assertEqual(self.runtime.adapter.executions, before)
-            with patch.object(controller, '_cycle') as cycle:
-                controller.confirm_reset(controller.state['session_id'], True,
-                                         expected_attempt=0, return_authorized=True)
-                self.wait()
-                cycle.assert_called_once()
-            np.testing.assert_allclose(self.runtime.adapter.q, [.13]*7)
-            self.assertEqual(controller.state['attempts'], 0)
-            self.assertEqual(controller.state['history'][-1]['arm_return_result']['initial_position_sha256'], ref['sha256'])
+            np.testing.assert_allclose(controller.state['initial']['observation']['robot_state']['joint_positions']['primary'], [.13]*7)
+            self.assertEqual(controller.state['status'], 'completed')
             self.assertFalse(self.runtime.allow_motion)
-            controller.end(controller.state['session_id'])
 
-    def test_changed_or_corrupt_reference_cannot_silently_retarget_an_experiment(self):
+    def test_new_fixed_record_does_not_retarget_frozen_experiment(self):
         self.runtime.capture_initial_position(True)
         controller = self.make_controller()
         controller.start('mock task', 'mock criterion', True)
         self.wait()
         self.runtime.adapter.q[:] = .23
-        self.runtime.capture_initial_position(True)  # Direct host call, simulating an external edit.
-        with self.assertRaisesRegex(ValueError, 'experiment_initial_position_changed'):
-            controller.confirm_reset(controller.state['session_id'], True, expected_attempt=0, return_authorized=True)
-        self.assertEqual(self.runtime.adapter.executions, 0)
+        self.runtime.capture_initial_position(True)
+        controller.check_session(controller.state['session_id'])
+        self.assertEqual(controller.state['initial_position']['joint_positions']['primary'], [0]*7)
         data = json.loads(self.path.read_text())
         data['joint_positions']['primary'][0] = 123
         self.path.write_text(json.dumps(data))
@@ -184,6 +262,20 @@ class InitialPositionHTTPTests(unittest.TestCase):
                                      headers={'X-Console-Request':'1'},timeout=3)
                 self.assertEqual(response.status_code,200)
                 self.assertTrue(response.json()['configured'])
+                fixed = path.read_bytes()
+                capture = lambda: client.post(url+'experiment/capture-next-position', json={'confirmed':True},
+                                              headers={'X-Console-Request':'1'}, timeout=3)
+                response = capture()
+                self.assertEqual(response.status_code, 200)
+                receipt = response.json()
+                self.assertIs(receipt['motion_sent'], False)
+                queued = receipt['reference']
+                self.assertEqual(queued['scope'], 'next_experiment')
+                with patch.object(ExperimentController, 'active', return_value=True):
+                    self.assertEqual(capture().status_code, 409)
+                status = client.get(url+'experiment/state', timeout=3).json()
+                self.assertEqual(status['next_experiment_initial_position']['reference'], queued)
+                self.assertEqual(path.read_bytes(), fixed)
                 self.assertEqual(runtime.adapter.executions,0)
                 self.assertFalse(runtime.allow_motion)
             finally:

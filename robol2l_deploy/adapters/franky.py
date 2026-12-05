@@ -37,27 +37,43 @@ class FrankyDriver:
         from franka_cap.common import hardware_lock
         self._ownership = hardware_lock()
         self._ownership.__enter__()
+        stage = 'robot_connect'
         try:
             with library_thread_policy():
                 self.robot = self.library.Robot(self.address,
                     controller_mode=self.library.ControllerMode.JointImpedance,
                     realtime_config=self.library.RealtimeConfig.Enforce,
                     configure_collision_behavior=False)
+                stage = 'gripper_connect'
                 self.gripper = self.library.Gripper(self.address)
-        except Exception:
-            self.close()
+        except Exception as error:
+            error.device_read_stage = stage
+            self._disconnect()
             raise
 
     def read(self):
         self.connect()
         with library_thread_policy():
-            state = self.robot.state
+            stage = 'robot_state'
+            try:
+                state = self.robot.state
+                stage = 'gripper_state'
+                hand = self.gripper.state
+            except Exception as error:
+                error.device_read_stage = stage
+                if (isinstance(error, (ConnectionError, TimeoutError)) or
+                        any(k in str(error) for k in ('Net Exception', 'NetworkException', 'Connection reset', 'Broken pipe'))
+                        or type(error).__name__ == 'NetworkException'):
+                    # Fail this read. A later request must open fresh native handles.
+                    # Curves are offline data; disconnecting never sends a command.
+                    self._disconnect()
+                raise
             # franky.Errors has no __bool__; even its empty value is truthy.
             # Its documented binding serializes the actual libfranka error bits.
             flags = state.current_errors.__getstate__()
             if not isinstance(flags, tuple) or not flags or any(type(flag) is not bool for flag in flags):
                 raise ValueError('invalid_franky_error_flags')
-            return robot_state(state, self.gripper.state, self.backend, has_errors=any(flags))
+            return robot_state(state, hand, self.backend, has_errors=any(flags))
 
     def recover(self):
         """Operator-pressed error recovery. The execution path never calls this."""
@@ -166,6 +182,9 @@ class FrankyDriver:
 
     def close(self):
         self.trajectories.clear()
+        self._disconnect()
+
+    def _disconnect(self):
         self.gripper = self.robot = None
         if self._ownership is not None:
             self._ownership.__exit__(None, None, None)

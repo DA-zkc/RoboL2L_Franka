@@ -107,6 +107,34 @@ class DeploymentTests(unittest.TestCase):
         self.r.jobs={'a':dict(status='running',dispatch='sent'),'b':dict(status='accepted',dispatch='not_sent')};self.r._persist()
         a=MockAdapter();other=StationRuntime(a,self.tmp.name,allow_motion=True)
         self.assertEqual(other.jobs['a']['status'],'outcome_unknown');self.assertEqual(other.jobs['b']['status'],'interrupted');self.assertEqual(a.executions,0);other.close()
+    def test_current_job_view_isolated_but_old_id_cannot_redispatch(self):
+        self.r.submit('old','get_robot_state',{})
+        self.wait_job('old')
+        self.assertIn('old', self.r.snapshot()['jobs'])
+        self.r.begin_experiment_scope('next')
+        self.assertNotIn('old', self.r.snapshot()['jobs'])
+        other = StationRuntime(MockAdapter(), self.tmp.name)
+        try:
+            for runtime in (self.r, other):
+                self.assertIn('old', runtime.jobs)
+                self.assertNotIn('old', runtime.snapshot()['jobs'])
+                with self.assertRaisesRegex(ValueError, 'previous_session'):
+                    runtime.submit('old', 'get_robot_state', {})
+            self.assertEqual(other.adapter.executions, 0)
+        finally: other.close()
+
+    def test_scope_change_discards_old_telemetry_but_preserves_device_fault(self):
+        self.r.get_observation()
+        self.r.connection.update(status='error', error='Net Exception')
+        self.r.faulted = True
+        self.r.begin_experiment_scope('another')
+        snapshot = self.r.snapshot()
+        self.assertEqual(snapshot['connection'], dict(status='awaiting_read', robot_state=None, cameras={}))
+        self.assertTrue(snapshot['capabilities']['faulted'])
+        self.assertEqual(self.a.executions, 0)
+        self.r.get_robot_state()
+        self.assertEqual(self.r.snapshot()['connection']['status'], 'state_read')
+
     def test_six_dof_and_arbitrary_camera_names(self):
         a=MockAdapter(6,('overhead','side','tool'));other=StationRuntime(a,Path(self.tmp.name)/'six',allow_motion=True)
         try:
@@ -201,7 +229,7 @@ class HardwareHttpTests(unittest.TestCase):
                     time.sleep(.01)
                 self.fail('job timeout')
             try:
-                self.assertIn(b'Hardware Workbench',request('/hardware'))
+                self.assertIn(b'id="gripper-control"',request('/hardware'))
                 with self.assertRaises(HTTPError) as error:request('/api/hardware/jobs',dict(request_id='x',operation='get_robot_state',arguments={}),{'Origin':'http://evil','X-Console-Request':'1'})
                 self.assertEqual(error.exception.code,403)
                 obs=job('obs','get_observation',{});self.assertEqual(obs['status'],'completed')

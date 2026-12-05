@@ -65,8 +65,10 @@ class GeminiSource:
         while not header.endswith(b'\n'):
             if len(header)>100:raise ValueError('invalid_stream_header')
             header.extend(self._read(1))
-        lengths=list(map(int,header.split()))
-        if len(lengths)!=3 or not all(0<n<=16_000_000 for n in lengths):raise ValueError('invalid_stream_lengths')
+        fields=header.split()
+        if len(fields)!=3 or not all(x.isdigit() for x in fields):raise ValueError('invalid_stream_header')
+        lengths=list(map(int,fields))
+        if not all(0<n<=16_000_000 for n in lengths):raise ValueError('invalid_stream_lengths')
         self.startup=False
         meta=json.loads(self._read(lengths[0]));encoded=self._read(lengths[1]);raw=self._read(lengths[2])
         # Drain complete stale packets before spending time decoding/remapping them.

@@ -43,6 +43,19 @@ class DeskControl:
         self.credentials = None
         self.recovery_view = None
         self._pending_release = None
+        self._grant_uncertain = False
+
+    def request_control(self, desk):
+        # A lost response to :take can register a holder before franky learns
+        # its token. Keep that uncertainty until a device read resolves it.
+        try:
+            desk.take_control(wait_timeout=30, force=False)
+        except Exception as error:
+            if (type(error).__name__ != 'TakeControlTimeoutError'
+                    and getattr(error, 'http_code', None) not in (400, 401, 403, 409, 424)):
+                self._grant_uncertain = True
+            raise
+        self._grant_uncertain = False
 
     def connection(self, username, password):
         import franky
@@ -63,19 +76,20 @@ class DeskControl:
         """Release only our token, verify remotely, and retain failed cleanup for retry."""
         desk = self.desk
         if desk is None:
-            return {'ok': True, 'control_release_confirmed': True}
+            return {'ok': True, 'control_release_confirmed': True, 'ownership_after': 'no_local_session'}
+        after = 'no_local_token'
         try:
-            if not desk.is_open and self._pending_release is None and desk.control_token_id is None:
+            if not desk.is_open and not self._grant_uncertain and self._pending_release is None and desk.control_token_id is None:
                 # A failed login never acquired control and needs no network cleanup.
                 self.desk = self.credentials = self.recovery_view = None
-                return {'ok': True, 'control_release_confirmed': True}
+                return {'ok': True, 'control_release_confirmed': True, 'ownership_after': after}
             if not desk.is_open:
                 desk.open(timeout=5)
             if self._pending_release is None and desk.control_token_id is not None:
                 self._pending_release = (desk.control_token_id, desk.username)
             if self._pending_release is not None:
                 token_id, username = self._pending_release
-                def still_owned():
+                def ownership():
                     from franky.desk import NO_TOKEN_ID
                     state = desk.send_api_request('/api/system/control-token', method='GET')
                     # FR3 returns {} when no session holds control.
@@ -83,18 +97,31 @@ class DeskControl:
                         raise ValueError('desk_invalid_status')
                     if token_id is NO_TOKEN_ID:
                         # Old firmware cannot distinguish same-name sessions.
-                        return state.get('owner') == username
+                        if not state.get('owner') and state.get('tokenId') is not None:
+                            raise ValueError('desk_owner_identity_unverified')
+                        return ('this_session' if state.get('owner') == username else
+                                'other_session' if state.get('owner') else 'unowned')
                     current = state.get('tokenId')
-                    return current is not None and str(current) == str(token_id)
-                if still_owned():
+                    if current is None and state.get('owner'):
+                        raise ValueError('desk_owner_identity_unverified')
+                    return ('unowned' if current is None else 'this_session'
+                            if str(current) == str(token_id) else 'other_session')
+                if ownership() == 'this_session':
                     try:
                         desk.release_control()
                     except Exception:
                         # A lost reply may follow a successful release. Read before retrying.
-                        if still_owned():
+                        if ownership() == 'this_session':
                             raise
-                if still_owned():
+                after = ownership()
+                if after == 'this_session':
                     raise RuntimeError('desk_control_release_not_confirmed')
+            if self._grant_uncertain:
+                state = self.control_status(desk)
+                after = state['control_status']
+                if after != 'unowned' and not (after == 'other_session' and
+                        state['control_owner'] and state['control_owner'] != desk.username):
+                    raise RuntimeError('desk_owner_identity_unverified')
             desk.close()
         except Exception:
             # Keep credentials/token in memory. Never replace this owner after a failed release.
@@ -104,7 +131,8 @@ class DeskControl:
         self.credentials = None
         self.recovery_view = None
         self._pending_release = None
-        return {'ok': True, 'control_release_confirmed': True}
+        self._grant_uncertain = False
+        return {'ok': True, 'control_release_confirmed': True, 'ownership_after': after}
 
     @staticmethod
     def control_status(desk):
@@ -209,7 +237,7 @@ class DeskControl:
                     return dict(receipt, error='desk_recovery_view_expired')
                 if not self.confirmable(view[2]):
                     return dict(receipt, error='desk_recovery_requires_special_procedure')
-                if not desk.has_control: desk.take_control(wait_timeout=30, force=False)
+                if not desk.has_control: self.request_control(desk)
                 current = self.recovery_descriptor(desk.send_api_request('/api/safety/recovery', method='GET').get('recovery'))
                 if current != view[2] or time.monotonic()-view[1] > 60:
                     return dict(receipt, error='desk_recovery_changed_refresh')
@@ -219,20 +247,33 @@ class DeskControl:
                 receipt.update(ok=after is None, recovery=after, physical_evidence=True)
                 if after is not None: receipt['error'] = 'desk_recovery_still_required'
             elif action == 'enable_fci':
-                if not desk.has_control: desk.take_control(wait_timeout=30, force=False)
+                if not desk.has_control: self.request_control(desk)
                 before = self.status(desk)
                 if before['recovery'] or before['operating_mode'] != 'Execution' or before['brake_state'] != 'Unlocked':
                     return dict(receipt, error='desk_execution_not_ready', state=before)
                 if before['fci'] != 'Active':
                     receipt['command_sent'] = True
                     desk.enable_fci()
-                fci = desk.send_api_request('/api/fci', method='GET')['status']
+                # Activation may be acknowledged before the read endpoint changes.
+                # Poll status only. A missing response must never repeat activation.
+                started = time.monotonic()
+                reads = 0
+                while True:
+                    fci = desk.send_api_request('/api/fci', method='GET')['status']
+                    reads += 1
+                    elapsed = time.monotonic() - started
+                    receipt.update(verification_reads=reads, verification_elapsed_s=round(elapsed, 3))
+                    if fci not in ('Active', 'Inactive'):
+                        raise ValueError('desk_invalid_status')
+                    if fci == 'Active' or not receipt['command_sent'] or elapsed >= 5:
+                        break
+                    time.sleep(min(.2, 5 - elapsed))
                 receipt.update(ok=fci == 'Active', fci=fci, physical_evidence=True)
                 if not receipt['ok']: receipt['error'] = 'desk_fci_not_confirmed'
             elif action == 'acquire':
                 if not desk.has_control:
                     receipt['command_sent'] = True
-                    desk.take_control(wait_timeout=30, force=False)
+                    self.request_control(desk)
                 receipt.update(ok=bool(desk.has_control), physical_evidence=True)
                 if not receipt['ok']: receipt['error'] = 'desk_control_unavailable'
             else:
@@ -280,7 +321,7 @@ class DeskControl:
             receipt['operating_mode'] = before
             if before != target:
                 if not desk.has_control:
-                    desk.take_control(wait_timeout=30, force=False)
+                    self.request_control(desk)
                 receipt['command_sent'] = True
                 change()
                 deadline = time.monotonic() + 5
@@ -326,7 +367,7 @@ def unlock_joints(address, *, control=None):
             # A retained token is checked on the device; never assume username
             # alone confers ownership. The library handles its own token validity.
             if not desk.has_control:
-                desk.take_control(wait_timeout=30, force=False)
+                owner.request_control(desk)
             receipt['command_sent'] = True
             desk.unlock_brakes()
             deadline = time.monotonic() + 10

@@ -14,7 +14,7 @@ from uuid import uuid4
 MAX_PRESETS = 60
 MAX_NAME = 120
 MAX_TEXT = 4000
-FIELDS = ('name', 'goal', 'criteria', 'skills', 'speed', 'record')
+FIELDS = ('name', 'goal', 'criteria', 'skills', 'speed', 'record', 'reset_speed_factor')
 
 
 class TaskPresets:
@@ -66,6 +66,9 @@ class TaskPresets:
         speed = body.get('speed', 0.05)
         if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
             raise ValueError('speed_must_be_above_0_and_at_most_1')
+        reset_speed = body.get('reset_speed_factor', 0.3)
+        if isinstance(reset_speed, bool) or not isinstance(reset_speed, (int, float)) or not 0 < reset_speed <= 1:
+            raise ValueError('reset_speed_factor_must_be_above_0_and_at_most_1')
         value = self.read()
         rows = value['presets']
         name = body['name'].strip()
@@ -83,6 +86,7 @@ class TaskPresets:
             rows.append(target)
         target.update(name=name, goal=body['goal'].strip(), criteria=body['criteria'].strip(),
                       skills=skills.strip(), speed=float(speed), record=record.strip(),
+                      reset_speed_factor=float(reset_speed),
                       updated_s=time.time())
         return self._write(value)
 

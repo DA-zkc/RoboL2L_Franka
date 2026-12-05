@@ -4,20 +4,81 @@ let state = null, catalogue = null, robotState = null, observationId = null, pla
 let launcherURL = 'http://127.0.0.1:8770', currentBackend = null, firstRefresh = true;
 const handles = {}, seen = new Set();
 let calling = false, polling = false, ending = false, sessionId = null;
+let lastConnectionRead, lastRuntimePoll = 0, runtimePollStale = false, capPolling = false;
+let finitePreview = false;
+const pollHeaders = {'X-Status-Poll':'1'};
+function readDelay(error) {
+  return error.message === 'status_sample_busy' ? '服务正在更新状态 / Snapshot busy'
+    : error.name === 'TimeoutError' ? '状态请求超时 / Status request timed out'
+    : '未取得状态 / Status unavailable';
+}
+function sampleTime(time) {
+  return time ? new Date(time).toLocaleTimeString([], {hour12:false}) : '—';
+}
+let sessionReady=false, catalogueLoading=false;
+async function initSession() {
+  const session=await request('session');
+  finitePreview=session.preview_single_frame===true;
+  launcherURL=session.launcher_url;sessionId=session.session_id;
+  for (const id of ['real-link','launcher-link','launcher-top']) $(id).href=launcherURL;
+  sessionReady=true;
+}
 let modelServices = null, modelChoiceRestored = false;
 let capState = null;
-async function request(path, body) {
-  const response = await fetch('/api/hardware/'+path, body === undefined ? {} : {
-    method:'POST', headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||''}, body:JSON.stringify(body)});
-  const value = await response.json();
+let runtimeInstance = null, runtimeChanged = false, displayedScope, jobGeneration = 0;
+// Retain only status route names and timings in this page, never headers or payloads.
+const pollFailures=[], latestPolls=new Map();
+function recordPoll(path, started, response, result) {
+  const ms=response?.headers.get('Server-Timing')?.match(/snapshot;dur=([0-9.]+)/)?.[1];
+  const row=[new Date(performance.timeOrigin+started).toISOString(),path,result,
+    Math.round(performance.now()-started)+' ms',ms===undefined?'—':ms+' ms'].join('  ');
+  latestPolls.set(path,row);
+  if (result!=='200') {pollFailures.push(row);if(pollFailures.length>12)pollFailures.shift();}
+  $('poll-timing').textContent=[...latestPolls.values(),...pollFailures].join('\n');
+}
+async function request(path, body, headers = {}) {
+  const tracking=body===undefined && headers['X-Status-Poll']==='1';
+  const started=performance.now();
+  const signal = AbortSignal.timeout(body === undefined ? 15000 : 180000);
+  let response,value;
+  try {
+    response = await fetch('/api/hardware/'+path, body === undefined ? {signal, cache:'no-store', headers, priority:headers['X-Status-Poll']?'high':'auto'} : {
+      method:'POST', signal, headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'', ...(runtimeInstance ? {'X-Runtime-Id':runtimeInstance} : {}), ...headers}, body:JSON.stringify(body)});
+    const instance = response.headers.get('X-Runtime-Id');
+    if (instance && runtimeInstance && instance !== runtimeInstance) {
+      runtimeChanged = true;
+      if (!ending) { ending = true; window.location.reload(); }
+      throw Error('session_changed');
+    }
+    if (instance) runtimeInstance = instance;
+    value = await response.json();
+  } catch (error) {
+    if (tracking) recordPoll(path,started,response,signal.aborted?'timeout':error.name);
+    if (!signal.aborted) throw error;
+    const route=path.split('?')[0];
+    const message=body===undefined ? '读取超时 / Read timed out · '+route :
+      '请求回执超时，结果未知。请先核对记录，不会自动重发。 / Receipt timed out. Check the record before another request. · '+route;
+    throw new DOMException(message,'TimeoutError');
+  }
+  if (tracking) recordPoll(path,started,response,String(response.status));
+  if (runtimeChanged) throw Error('session_changed');
+  if (path === 'state' && Number.isInteger(value.job_generation)) {
+    if (value.job_generation < jobGeneration) throw Error('job_no_longer_current');
+    jobGeneration = value.job_generation;
+  }
   if (!response.ok) throw Error(value.message_zh || value.error || response.status);
   return value;
 }
 function errorText(text) {
   const rules=[
-    ['Connection to FCI refused','请在 Franka Desk 开启 FCI，再点重新连接。 / Enable FCI in Desk, then reconnect.'],
+    ['Connection to FCI refused','机器人拒绝 FCI 连接。先刷新 Desk 状态，再单独读取机器人状态核验连接。 / FCI connection refused. Refresh Desk status and verify with a fresh robot state read.'],
+    ['Net Exception','设备连接中断。点击「重读开度」检查连接。 / Device connection lost. Use Read opening to check the connection.'],
+    ['NetworkException','设备连接中断。点击「重读开度」检查连接。 / Device connection lost. Use Read opening to check the connection.'],
     ['session_changed','连接已切换，请重新打开面板。 / Connection changed; reopen the panel.'],
+    ['job_receipt_timeout','等待回执超时，执行结果尚未确认。请核对作业记录，不会重发动作。 / Receipt timed out. Check the job record; no command was resent.'],
+    ['job_no_longer_current','作业回执已不在当前会话，请核对记录。不会重发动作。 / Job is no longer current. Check the record; no command was resent.'],
     ['Failed to fetch','连接已断开。点击上方连接入口重新进入。 / Disconnected; use the Connection link above.'],
+    ['experiment_busy','实验正在运行，结束当前操作后可调整开度。 / Experiment busy. Wait for the current operation to finish.'],
     ['station_busy','正在处理上一项操作，请稍候。 / An operation is still running.'],
     ['station_faulted_or_paused','当前已暂停或出现控制故障，请查看状态。 / Paused or controller fault; check status.'],
     ['gripper_sweep_collision','夹爪开合规划预测模型相交；本次未发送动作。 / Predicted geometry intersection; no command sent.'],
@@ -45,16 +106,31 @@ function displayRobot(value) {
   const pose = value.end_effector_poses.primary;
   $('robot-mode').textContent = value.embodiment || 'primary';
   $('tcp-value').textContent = pose.position.map(x=>Number(x).toFixed(4)).join(' · ');
-  const width = value.gripper_positions.primary;
-  $('gripper-value').textContent = (Number(width)*80).toFixed(1)+' mm';
+  const width = value.gripper_positions?.primary;
+  $('gripper-value').textContent = Number.isFinite(width) ? (width*8).toFixed(2)+' cm' : '—';
 }
 function acceptJob(job) {
   show(job.result || {status:job.status,error:job.error},job.operation);
   if(job.operation.startsWith('manual:')) {
     $('action-result').hidden=false;
     const result=job.result,diagnostics=result?.execution?.diagnostics;
-    $('action-result').textContent=result?.warning_only ? '移动完成，偏差见下方，可以继续。 / Move completed; measured deviation below.' : result?.ok ? (job.operation==='manual:move'?'移动完成 / Move completed':`夹爪到位 / Gripper reached · 目标 ${diagnostics?.target_width_mm?.toFixed(1)} mm → 实测 ${diagnostics?.actual_width_mm?.toFixed(1)} mm`) : errorText(result?.error?.message_zh||result?.error?.message||result?.error||job.error||'操作未完成 / Operation did not complete');
-    if(diagnostics?.actual_width_mm!=null)$('gripper-value').textContent=diagnostics.actual_width_mm.toFixed(1)+' mm';
+    const isGripper = ['manual:gripper','manual:release_gripper'].includes(job.operation);
+    const actual = diagnostics?.actual_width_mm, target = diagnostics?.target_width_mm;
+    let message;
+    if (isGripper && job.dispatch==='not_sent' && job.status==='failed')
+      message = '夹爪指令未发送 / Gripper command was not sent · '+errorText(job.error||job.message_zh||job.status);
+    else if (isGripper && (job.status==='outcome_unknown' || diagnostics?.outcome==='unknown' || result?.error?.code==='outcome_unknown'))
+      message = '夹爪指令结果未知。请先核对现场和作业记录。 / Gripper outcome unknown. Check the device and job record before another command.';
+    else if (isGripper && result?.ok) message = result.synthetic ? '模拟夹爪动作完成 / Simulated gripper command completed' : '夹爪动作完成 / Gripper command completed';
+    else if (result?.warning_only) message = '动作完成，见偏差 / Completed with deviation';
+    else if (result?.ok) message = '移动完成 / Move completed';
+    else message = errorText(result?.error_zh||result?.error?.message_zh||result?.error?.message||result?.error||job.error||'操作未完成 / Operation did not complete');
+    if (isGripper && Number.isFinite(target)) message += ' · 目标 / Target '+(target/10).toFixed(2)+' cm';
+    if (isGripper && Number.isFinite(actual)) {
+      $('gripper-value').textContent=(actual/10).toFixed(2)+' cm';
+      message += ' · 读数 / Reading '+$('gripper-value').textContent;
+    }
+    $('action-result').textContent = message;
     if(!job.result?.ok&&!job.result?.warning_only)notice($('action-result').textContent);
     planHandle=null;return;
   }
@@ -93,10 +169,13 @@ async function call(operation, arguments_={}) {
   try {
     const id=crypto.randomUUID();
     await request('operator/call',{request_id:id,operation,arguments:arguments_});
+    const deadline = Date.now() + 300000;
     while (true) {
+      if (Date.now() >= deadline) throw Error('job_receipt_timeout');
       const snapshot=await request('state');state=snapshot;
       const job=snapshot.jobs[id];
-      if (job && !['accepted','running'].includes(job.status)) {
+      if (!job) throw Error('job_no_longer_current');
+      if (!['accepted','running'].includes(job.status)) {
         seen.add(id);acceptJob(job);await loadCatalogue(false);
         if (job.status!=='completed') throw Error(job.error||job.status);
         if (job.result?.value?.ok===false)throw Error(job.result.value.error?.message_zh||job.result.value.error?.message||'操作未完成');
@@ -115,7 +194,12 @@ function fillPose(value,offset=[0,0,0]) {
   ['px','py','pz'].forEach((id,i)=>$(id).value=(value.position[i]+offset[i]).toFixed(6));
   ['qw','qx','qy','qz'].forEach((id,i)=>$(id).value=value.quaternion_wxyz[i].toFixed(7));
 }
+function syncCameraPreviews() {
+  for (const img of $('cameras').querySelectorAll('img')) img.syncPreview();
+}
+document.addEventListener('visibilitychange',syncCameraPreviews);
 function cameraPanels(names) {
+  for (const old of $('cameras').querySelectorAll('img')) old.removeAttribute('src');
   $('cameras').replaceChildren();$('perception-camera').replaceChildren();
   for (const name of names) {
     const option=new Option(name,name);$('perception-camera').add(option);
@@ -137,11 +221,26 @@ function cameraPanels(names) {
     const grid=document.createElement('div');grid.className='camera-images';
     for (const depth of [0,1]) {
       const figure=document.createElement('figure'),img=document.createElement('img'),caption=document.createElement('figcaption');
-      img.dataset.camera=name;img.dataset.depth=String(depth);img.alt=name+(depth?' depth':' RGB');
-      const stream=()=>{delete img.dataset.frozen;img.src='/api/hardware/stream?camera='+encodeURIComponent(name)+'&depth='+depth+'&t='+Date.now();};
-      stream();caption.textContent=depth?'DEPTH · 0–2 m':'';figure.append(img,caption);
-      if(depth){const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看深度 / Depth';detail.append(summary,figure);grid.append(detail);}else grid.append(figure);
-      img.onerror=()=>{label.textContent='相机暂不可用，请点实时画面重试。 / Camera unavailable; retry Live video.';};
+      img.fetchPriority='low';img.dataset.camera=name;img.dataset.depth=String(depth);img.alt=name+(depth?' depth':' RGB');
+      let timer;
+      const visible=()=>img.isConnected && !document.hidden && !$('observe-panel').hidden &&
+        !img.dataset.frozen && (!depth || img.closest('details')?.open);
+      const frame=()=>{
+        if (!visible()) return;
+        img.src='/api/hardware/stream?camera='+encodeURIComponent(name)+'&depth='+depth+
+          (finitePreview?'&single=1':'')+'&t='+Date.now();
+      };
+      img.syncPreview=()=>{
+        clearTimeout(timer);
+        if (img.dataset.frozen) return;
+        if (!visible()) img.removeAttribute('src');
+        else if (!img.hasAttribute('src')) frame();
+        else if (finitePreview && img.complete) timer=setTimeout(frame,150);
+      };
+      img.onload=()=>{clearTimeout(timer);if(finitePreview && visible())timer=setTimeout(frame,150);};
+      caption.textContent=depth?'DEPTH · 0–2 m':'';figure.append(img,caption);
+      if(depth){const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看深度 / Depth';detail.append(summary,figure);grid.append(detail);detail.ontoggle=img.syncPreview;}else grid.append(figure);
+      img.onerror=()=>{if(visible())label.textContent='相机暂不可用，请点实时画面重试。 / Camera unavailable; retry Live video.';};
       if (!depth) img.addEventListener('click',async event=>{
         try {
           if (!img.dataset.frozen) throw Error('请先冻结 RGB-D / Freeze RGB-D first');
@@ -155,11 +254,12 @@ function cameraPanels(names) {
           $('measurement').textContent=JSON.stringify({pixel:[x,y],...value},null,2);show(value,'人工测量 / Manual measurement');
         } catch(error) {notice(error.message);}
       });
-      live.addEventListener('click',()=>{stream();label.textContent='实时 / Live';});
+      live.addEventListener('click',()=>{delete img.dataset.frozen;img.removeAttribute('src');img.syncPreview();label.textContent='实时 / Live';});
     }
     const label=document.createElement('p');label.className='camera-state';label.textContent='实时 / Live';
     card.append(grid,label);$('cameras').append(card);
   }
+  syncCameraPreviews();
   if (names.includes('global')) $('perception-camera').value='global';
 }
 function drawPreview(points, id='preview') {
@@ -229,13 +329,17 @@ async function loadCatalogue(initial) {
 }
 function updateControls() {
   if (!state) return;
-  const c=state.capabilities,busy=calling||c.busy||!!catalogue?.cap_running;
+  const c=state.capabilities,busy=runtimePollStale||calling||c.busy||!!catalogue?.cap_running;
   const canMove=!c.paused&&!c.faulted&&!busy;
   const blocked=busy||c.paused||c.faulted;
   $('execute').disabled=!planHandle||blocked;
-  for(const id of ['move-offset','manual-gripper'])$(id).disabled=blocked;
-  document.querySelectorAll('[data-manual-width]').forEach(button=>button.disabled=blocked);
+  $('move-offset').disabled=blocked;
+  const gripperBlocked=blocked || !!state.experiment_busy;
+  $('manual-gripper').disabled=gripperBlocked;
+  $('gripper-read').disabled=busy || !!state.experiment_busy;
+  document.querySelectorAll('[data-manual-width]').forEach(button=>button.disabled=gripperBlocked);
   $('preview-offset').disabled=busy;$('disconnect-top').disabled=busy;
+  $('resume').disabled=runtimePollStale;
   $('pause').hidden=c.paused;$('resume').hidden=!c.paused;
   document.querySelectorAll('[data-motion]').forEach(button=>button.disabled=!canMove);
   for (const id of ['connect','state','observe','use-current','offset','ik','plan','segment','localize','project','geometry','grasps','select-grasp','perception-freeze','perceive-all','arm']) $(id).disabled=busy;
@@ -250,14 +354,34 @@ function updateControls() {
   $('cap-continue').disabled=busy||!capState?.presentation?.can_continue||(!c.synthetic&&model==='fixture');
   $('cap-authorization').disabled=!physical;$('cap-distance').disabled=task!=='probe';
 }
+async function refreshCapPanel(needLegacyBusy) {
+  if (capPolling || ($('cap-panel').hidden && !needLegacyBusy)) return;
+  capPolling=true;
+  try {
+    capState=await request('cap/state');
+    if (needLegacyBusy && catalogue) catalogue.cap_running=['ready','running'].includes(capState.status);
+    if (!$('cap-panel').hidden) renderCapConversation(capState,request);
+    updateControls();
+  } catch (error) { $('cap-read-status').textContent=readDelay(error); return; }
+  finally {capPolling=false;}
+  $('cap-read-status').textContent='';
+}
 async function refresh() {
   if (polling||ending) return;
   polling=true;
   try {
-    const [snapshot,cap]=await Promise.all([request('state'),request('cap/state')]);state=snapshot;capState=cap;
+    let snapshot;
+    try {if(!sessionReady)await initSession();snapshot=await request('state',undefined,pollHeaders);}
+    catch (error) {
+      runtimePollStale=true;
+      $('runtime-read-status').textContent=readDelay(error)+' · 上次更新 / Last update '+sampleTime(lastRuntimePoll)+' · 设备可能仍在运动 / Motion may continue';
+      updateControls();return;
+    }
+    if (runtimeChanged || snapshot.job_generation < jobGeneration) return;
+    state=snapshot;lastRuntimePoll=Date.now();runtimePollStale=false;$('runtime-read-status').textContent='';
     if(sessionId&&state.session_id&&sessionId!==state.session_id){ending=true;window.location.assign(launcherURL);return;}
     const c=state.capabilities;
-    if (catalogue) catalogue.cap_running=['ready','running'].includes(cap.status);
+    if (catalogue && typeof snapshot.cap_running==='boolean') catalogue.cap_running=snapshot.cap_running;
     $('backend').textContent=c.synthetic?'软件模拟 / Simulation':c.robot_backend+' · FR3';
     $('backend').className='badge'+(c.synthetic?' amber':'');
     const speed=c.motion_speed;$('motion-speed').hidden=!speed;
@@ -268,19 +392,50 @@ async function refresh() {
     $('simulation-banner').hidden=!c.synthetic;
     const connection=state.connection;
     let status=c.synthetic?'模拟模式 · 没有连接硬件 / Simulation · No hardware':'FR3 · '+(connection?.robot_state?'已读取状态 / State received':'正在连接 / Connecting…');
+    if(!c.synthetic && connection?.status==='awaiting_read')status='等待新的机器人读数 / Awaiting a fresh robot reading';
     if(connection?.error)status=errorText(connection.error);
     if(c.busy)status+=' · 正在处理 / Working…';
     if(c.paused)status+=' · 已暂停 / Paused';
     if(c.faulted)status+=' · 控制故障 / Controller fault';
     $('status').textContent=status;
-    if(connection?.robot_state)displayRobot(connection.robot_state);
     $('policy').textContent=c.physical_session?JSON.stringify(c.physical_session,null,2):'';
-    renderCapConversation(cap,request);
-    if (currentBackend===null) {currentBackend=c.robot_backend||'mock';cameraPanels(c.cameras);}
+    void refreshCapPanel(typeof snapshot.cap_running!=='boolean');
+    if (!catalogue && !catalogueLoading) {
+      catalogueLoading=true;
+      loadCatalogue(true).then(updateControls).catch(error=>console.warn('Operator catalogue',error.message))
+        .finally(()=>{catalogueLoading=false;});
+      if(!$('cap-task').dataset.restored)$('cap-task').value=c.synthetic?'mock':'visual';
+      if(c.synthetic)$('cap-model').value='fixture';
+    }
+    if (currentBackend===null) currentBackend=c.robot_backend||'mock';
+    if (firstRefresh || displayedScope !== state.experiment_scope) {
+      displayedScope = state.experiment_scope;lastConnectionRead=undefined;
+      for (const key of Object.keys(handles)) delete handles[key];
+      robotState = observationId = planHandle = null;
+      for (const id of ['tcp-value','gripper-value','result-kind']) $(id).textContent = '—';
+      $('robot-mode').textContent = '尚未读取 / Not read';
+      $('output').textContent = '尚无操作 / No operation';
+      $('plan-summary').textContent = '未登记计划 / No registered plan';
+      drawPreview([]); drawPreview([], 'simple-preview');
+      notice('');
+      seen.clear();
+      $('action-result').hidden = true;
+      $('perception-output').textContent = '';
+      $('observation-value').textContent = '—';
+      if (currentBackend !== null) cameraPanels(c.cameras);
+    }
+    if(connection?.robot_state && connection.checked_at_s !== lastConnectionRead){
+      displayRobot(connection.robot_state);lastConnectionRead=connection.checked_at_s;
+    }
     if (firstRefresh) {Object.keys(state.jobs).filter(id=>!id.startsWith('startup-connect')||!Object.keys(state.jobs).at(-1).startsWith('startup-connect')).forEach(id=>seen.add(id));firstRefresh=false;}
     for (const job of Object.values(state.jobs)) {
       if (seen.has(job.id)||['accepted','running'].includes(job.status)) continue;
       seen.add(job.id);acceptJob(job);
+    }
+    if (connection?.status === 'error' || connection?.status === 'awaiting_read') {
+      robotState = null; lastConnectionRead = undefined;
+      $('robot-mode').textContent = '无当前读数 / No current reading';
+      $('tcp-value').textContent = $('gripper-value').textContent = '—';
     }
     renderEndpoint(state.last_execution);renderJobs();updateControls();
   } finally {polling=false;}
@@ -333,22 +488,41 @@ async function manualAction(action, arguments_) {
   try {
     const id=crypto.randomUUID();
     await request('manual/action',{request_id:id,action,arguments:arguments_});
+    const deadline = Date.now() + 300000;
     while(true){
+      if (Date.now() >= deadline) throw Error('job_receipt_timeout');
       const snapshot=await request('state');state=snapshot;const job=snapshot.jobs[id];
-      if(job&&!['accepted','running'].includes(job.status)){
+      if(!job) throw Error('job_no_longer_current');
+      if(!['accepted','running'].includes(job.status)){
         seen.add(id);acceptJob(job);succeeded=!!(job.result?.ok||job.result?.can_continue);
-        if(job.status!=='completed')throw Error(job.error||job.status);
+        if(job.status!=='completed')return; // acceptJob displayed the terminal receipt, including dispatch status.
         break;
       }
       await new Promise(resolve=>setTimeout(resolve,250));
     }
+  } catch (error) {
+    $('action-result').textContent=errorText(error.message);
+    throw error;
   } finally {calling=false;await refresh();}
-  if(succeeded)await call('get_robot_state');
+  if(succeeded && action!=='gripper')await call('get_robot_state'); // The hand receipt already includes its measured opening.
 }
 function offsetMetres(){return ['move-x','move-y','move-z'].map(id=>Number($(id).value)/1000);}
 $('move-offset').onclick=act(()=>manualAction('move',{delta_m:offsetMetres()}));
-$('manual-gripper').onclick=act(()=>manualAction('gripper',{position:Number($('manual-width').value)/80}));
-for(const button of document.querySelectorAll('[data-manual-width]'))button.onclick=act(async()=>{$('manual-width').value=button.dataset.manualWidth;await manualAction('gripper',{position:Number(button.dataset.manualWidth)/80});});
+function submitGripperWidth() {
+  const cm=$('manual-width').valueAsNumber;
+  if (!Number.isFinite(cm) || cm < 0 || cm > 8) throw Error('请输入 0–8 cm 的开度 / Enter an opening from 0 to 8 cm');
+  if (!$('manual-gripper').disabled) return manualAction('gripper',{position:cm/8});
+}
+$('gripper-read').onclick=act(async()=>{
+  await call('get_robot_state');
+  $('action-result').hidden=false;
+  $('action-result').textContent='已重读开度 / Opening read · '+$('gripper-value').textContent+' · 未发送动作 / No motion sent';
+});
+$('gripper-control').onsubmit=event=>{event.preventDefault();return act(submitGripperWidth)();};
+for(const button of document.querySelectorAll('[data-manual-width]'))button.onclick=act(()=>{
+  $('manual-width').value=button.dataset.manualWidth;
+  return submitGripperWidth();
+});
 $('preview-offset').onclick=act(async()=>{
   const reply=await call('get_observation');fillPose(reply.value.robot_state.end_effector_poses.primary,offsetMetres());
   await call('plan_motion',{goal:{$pose:pose()}});
@@ -421,6 +595,7 @@ for (const button of document.querySelectorAll('[data-panel]')) button.onclick=(
   document.body.classList.toggle('experiment-view', button.dataset.panel === 'experiment-panel');
   document.querySelectorAll('.page-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);
   document.querySelectorAll('[data-panel]').forEach(item=>item.classList.toggle('active',item===button));
+  syncCameraPreviews();
   $('page-title').replaceChildren(button.querySelector('span').cloneNode(true));
   document.querySelector('.tools-menu').open=false;
   if (button.dataset.panel==='evidence-panel'||button.dataset.panel==='perception-panel') evidence().catch(error=>notice(error.message));
@@ -457,10 +632,8 @@ async function serviceStatus(){
   renderModelStatus();updateControls();
 }
 (async()=>{
-  try {const session=await request('session');launcherURL=session.launcher_url;sessionId=session.session_id;$('real-link').href=launcherURL;$('launcher-link').href=launcherURL;$('launcher-top').href=launcherURL;await refresh();await loadCatalogue(true);if(!$('cap-task').dataset.restored)$('cap-task').value=state.capabilities.synthetic?'mock':'visual';if(state.capabilities.synthetic)$('cap-model').value='fixture';updateControls();}
-  catch(error) {notice(error.message);}
   const selectedPanel=Array.from(document.querySelectorAll('[data-panel]')).find(button=>'#'+button.dataset.panel===location.hash);
   if(selectedPanel)selectedPanel.click();
-  serviceStatus().catch(error=>notice(error.message));
-  setInterval(()=>refresh().catch(error=>notice(error.message)),1200);
+  await refresh().catch(error=>notice(error.message));
+  setInterval(()=>{if (!document.hidden) refresh().catch(error=>notice(error.message));},1200);
 })();

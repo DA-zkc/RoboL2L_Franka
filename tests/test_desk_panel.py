@@ -145,11 +145,40 @@ class DeskPanelTests(unittest.TestCase):
 
     def test_execution_fci_requires_verified_active_result(self):
         self.desk.recovery=None;self.desk.brakes='Unlocked'
-        with patch.object(self.desk,'enable_fci') as enable:
+        from itertools import count
+        clock = count(0, 6)
+        with patch.object(self.desk,'enable_fci') as enable, patch('robol2l_deploy.adapters.desk.time.monotonic', side_effect=lambda: next(clock)):
             result=self.owner.operate('execution')
         enable.assert_called_once()
         self.assertFalse(result['ok']);self.assertEqual(result['error'],'desk_fci_not_confirmed')
         self.assertTrue(result['mode_result']['ok']);self.assertFalse(result['fci_result']['ok'])
+
+    def test_activation_waits_for_a_later_get_without_sending_another_activation(self):
+        self.desk.mode = 'Execution'; self.desk.brakes = 'Unlocked'; self.desk.recovery = None
+        with patch.object(self.desk, 'enable_fci') as activate, patch(
+                'robol2l_deploy.adapters.desk.time.sleep',
+                side_effect=lambda _: setattr(self.desk, 'fci', 'Active')) as wait:
+            receipt = self.owner.operate('enable_fci')
+        activate.assert_called_once()
+        wait.assert_called_once()
+        self.assertTrue(receipt['ok']); self.assertEqual(receipt['verification_reads'], 2)
+        self.assertEqual(receipt['fci'], 'Active')
+
+    def test_desk_result_cannot_resurrect_old_data_channel_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = StationRuntime(MockAdapter(), directory)
+            try:
+                runtime.get_robot_state()
+                with patch.object(runtime.adapter, 'get_robot_state', side_effect=RuntimeError('Net Exception')):
+                    with self.assertRaises(RuntimeError): runtime.get_robot_state()
+                self.assertIsNone(runtime.connection['robot_state'])
+                self.assertTrue(runtime.desk_operation('programming', True)['ok'])
+                self.assertEqual(runtime.connection['status'], 'awaiting_read')
+                self.assertIsNone(runtime.connection['robot_state'])
+                self.assertFalse(runtime.allow_motion)
+                runtime.get_robot_state()
+                self.assertEqual(runtime.connection['status'], 'state_read')
+            finally: runtime.close()
 
     def test_fci_requires_execution_unlocked_and_no_recovery(self):
         self.assertFalse(self.owner.operate('enable_fci')['ok'])

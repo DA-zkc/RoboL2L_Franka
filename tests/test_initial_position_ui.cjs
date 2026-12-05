@@ -21,4 +21,12 @@ const action = source.slice(source.indexOf("  bind('exp-confirm',"), source.inde
     assert.equal(requests[0].body.return_authorized, authorized);
   }
   console.log('4 initial-position UI authorization scenarios passed (no hardware).');
+  const record = source.slice(source.indexOf("  if ($('exp-next-position-save')) bind("), source.indexOf("  bind('exp-fixed-initial-save',"));
+  const posted = [], handlers = {};
+  vm.runInNewContext(record, {$: () => ({}), bind: (id, fn) => handlers[id] = fn,
+    request: async (route, data) => posted.push([route,JSON.parse(JSON.stringify(data))])});
+  assert.deepEqual(posted, []);
+  await handlers['exp-next-position-save']();
+  assert.deepEqual(posted, [['experiment/capture-next-position',{confirmed:true}]]);
+  console.log('One click records only the next arm start, with no other request.');
 })().catch(error => {console.error(error); process.exitCode=1;});

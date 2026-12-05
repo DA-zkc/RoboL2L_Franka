@@ -22,6 +22,7 @@ class StationEnvironment:
     def __init__(self, runtime, task_context):
         self.runtime, self.task_context = runtime, task_context
         self.embodiment = runtime.adapter.describe()['embodiment']
+        self.experiment_home = None
         self.observation = None
         self.observation_id = None
         self.binding = None
@@ -88,8 +89,10 @@ class StationEnvironment:
     def set_grippers(self, positions):
         return self._execute(self.runtime.set_grippers, positions)
 
-    def go_home(self, **kwargs):
-        return self._execute(self.runtime.go_home, **kwargs)
+    def go_home(self, *, arm='primary'):
+        if self.experiment_home is not None:
+            return self._execute(self.runtime._go_home, arm=arm, reference=self.experiment_home)
+        return self._execute(self.runtime.go_home, arm=arm)
 
     def step(self, action):
         try:return self.runtime.step(action)
@@ -171,6 +174,10 @@ class PublicAPI:
 
     def describe(self):
         capabilities=self.runtime.describe()
+        reference = self.environment.experiment_home
+        if reference is not None:
+            capabilities['home'] = reference
+            capabilities['initial_position'] = dict(required=True, configured=True, reference=reference)
         # Runtime lists device primitives; the Player also has shared perception
         # and geometry tools. Do not advertise the lower-layer list as its subset.
         capabilities['runtime_operations']=capabilities.pop('supported')
@@ -207,5 +214,5 @@ class PublicAPI:
             'motion_speed_guidance':'For station pose planning, MotionStrategy(ik_solver="station", pose_planner="station", time_dilation_factor=s) selects this plan\'s native speed factor. Default/recommended s=0.05; choose lower near contact, with held objects or uncertain geometry, and within the native speed-factor range for clear transfers. Must satisfy the native domain 0<s<=1; no additional project speed cap. Smaller is slower; actual duration is provider-dependent, not a linear task-time guarantee. Read plan.diagnostics.get("speed_factor") and plan.diagnostics.get("duration_s"); missing values mean unknown. Omit strategy to use the configured default. This does not change subsequent plans, gripper speed, controller gains, collision settings or the server limit.',
             'observation_semantics':'The model receives camera RGB images each decision turn. get_observation returns RGB-D arrays, intrinsics, camera poses and robot state. Explicit perception calls share that frozen snapshot; raw masks and retained result references are accepted, and the caller selects which snapshot to use. The agent chooses whether to segment, localize or generate grasps. Planning and gripper operations never trigger perception, build an obstacle model or require a registered target.',
             'step_semantics':'step sends one joint target over the configured control_period_s (default 1/30 s); native FR3 dynamics can reject a target too far for that duration. Use move_to_joints for full native planned moves. Camera capture follows execution; this Python API is not a 1 kHz streaming servo.',
-            'home_semantics':'go_home explicitly moves to the station fixed initial position when configured; a missing fixed reference is an error. Legacy/mock stations use configured or first measured session joints. It never runs automatically.',
+            'home_semantics':'go_home uses the frozen arm position of this experiment.' if self.environment.experiment_home is not None else 'go_home explicitly moves to the station fixed initial position when configured; a missing fixed reference is an error. Legacy/mock stations use configured or first measured session joints. It never runs automatically.',
             'execution_semantics':'All 24 public ASPIRE tools are registered. Single-arm dictionary operations use primary. Hand columns execute at change waypoints with blocking dwell, not simultaneous servo timing. Public constructed trajectories use their supplied dt; registration and single-use are not required. plan_motion solves IK and time-parameterizes a native trajectory; collision_checked=False. No software scene, collision or held-object inference blocks dispatch. close_gripper performs native force-contact closing; set_gripper commands normalized opening (see gripper_units). Native ok/is_grasped/width and measured pose are feedback, not independent proof of task success.'}

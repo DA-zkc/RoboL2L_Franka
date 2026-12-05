@@ -56,6 +56,7 @@ class StationRuntime:
         self.allow_motion = allow_motion
         self.physical_session = None
         self.paused = False; self.faulted = False; self.closed = False
+        self.pause_epoch = 0
         self.motion_dispatch_count = 0
         self.connection = dict(status='not_connected', robot_state=None, cameras={})
         self.last_execution = None
@@ -129,6 +130,10 @@ class StationRuntime:
             self.last_execution.update(error=message,error_zh=chinese_error(message),diagnostics=last_unknown_details)
             if motion_not_started(last_unknown_details):
                 self.last_execution.update(accuracy=None,can_continue=not self.faulted,result_ok=False)
+        self._live_jobs = {}
+        self._previous_execution = self.last_execution
+        self.experiment_scope = None
+        self.job_generation = 0
         self._persist()
         configuration = self.adapter.configuration() if hasattr(self.adapter,'configuration') else self.adapter.describe()
         self.event('session_open', capabilities=self.describe(), configuration_binding=self.adapter.binding(), configuration=configuration)
@@ -141,6 +146,12 @@ class StationRuntime:
             temporary.replace(path)
 
     def event(self, kind, **data):
+        audit = getattr(self._local, 'attempt_audit', None)
+        if audit is not None:
+            try:
+                audit.event(kind, data)
+            except Exception:
+                audit.blockers.add('motion_audit_unavailable')
         with self._mutex:
             with (self.directory / 'events.jsonl').open('a') as stream:
                 stream.write(json.dumps(public(dict(kind=kind, timestamp_s=time.time(), **data)), allow_nan=False)+'\n')
@@ -184,6 +195,15 @@ class StationRuntime:
                     trajectory_gripper_timing='blocking hand commands at change waypoints; adds dwell to arm timing')
 
     @contextmanager
+    def audit_attempt(self, audit):
+        previous = getattr(self._local, 'attempt_audit', None)
+        self._local.attempt_audit = audit
+        try:
+            yield audit
+        finally:
+            self._local.attempt_audit = previous
+
+    @contextmanager
     def monitor_attempt_motion(self):
         from .motion_evidence import MotionEvidence
         previous = getattr(self._local, 'motion_evidence', None)
@@ -195,9 +215,31 @@ class StationRuntime:
             self._local.motion_evidence = previous
 
     def _observe_motion(self, state):
+        audit = getattr(self._local, 'attempt_audit', None)
+        if audit is not None:
+            audit.observe(state)
         evidence = getattr(self._local, 'motion_evidence', None)
         if evidence is not None:
             evidence.observe(state)
+
+    def read_experiment_start_state(self):
+        """Fresh telemetry before a new experiment is registered or any reset is authorized."""
+        with self.lease():
+            try:
+                return self.get_robot_state()
+            except RuntimeError as error:
+                driver = getattr(self.adapter, 'driver', None)
+                if (driver is None or self.allow_motion or self.faulted or isinstance(error, ApiError)
+                        or not any(s in str(error) for s in ('Net Exception', 'NetworkException',
+                                                            'Connection reset', 'Broken pipe'))):
+                    raise
+                self.event('experiment_start_read_reconnect', motion_replayed=False,
+                           error_type=type(error).__name__)
+                driver.close()
+                self.plans.clear()
+                if hasattr(self, '_motion_api'):
+                    self._motion_api.environment.invalidate()
+                return self.get_robot_state()
 
     def get_robot_state(self):
         with self.lease():
@@ -205,10 +247,10 @@ class StationRuntime:
                 state = self.adapter.get_robot_state()
             except Exception as error:
                 self._observe_motion(None)  # Missing telemetry invalidates no-reset evidence.
-                self.connection.update(status='error', error=str(error),
+                self.connection.update(status='error', error=str(error), robot_state=None, checked_at_s=None,
                     error_details=public(error) if isinstance(error,ApiError) else None)
                 raise
-            self.connection.update(status='state_read', error=None,
+            self.connection.update(status='state_read', error=None, error_details=None,
                 robot_state=public(state), checked_at_s=time.time())
             self._capture_home(state)
             self._observe_motion(state)
@@ -221,7 +263,8 @@ class StationRuntime:
                 obs = self.adapter.get_observation(camera_names)
             except Exception as error:
                 self._observe_motion(None)
-                self.connection.update(status='error', error=str(error))
+                self.connection.update(status='error', error=str(error), robot_state=None, checked_at_s=None,
+                                       error_details=public(error) if isinstance(error, ApiError) else None, camera_failure=None)
                 from .cameras import CameraUnavailable
                 if isinstance(error,CameraUnavailable):
                     self.connection['camera_failure']=error.details()
@@ -246,7 +289,7 @@ class StationRuntime:
             (folder/'metadata.json').write_text(json.dumps(metadata))
             self.observations[key] = (time.monotonic(), obs, self.adapter.binding())
             self.event('observation', observation_id=key, artifact=folder.name)
-            self.connection.update(status='observation_read', error=None,camera_failure=None,
+            self.connection.update(status='observation_read', error=None,error_details=None,camera_failure=None,
                 robot_state=public(obs.robot_state), checked_at_s=time.time(), observation_id=key,
                 cameras={name:dict(rgb_shape=list(cam.rgb.shape), depth_shape=list(cam.depth_m.shape),
                     valid_depth_fraction=float(np.mean(cam.depth_m>0))) for name,cam in obs.cameras.items()})
@@ -321,6 +364,11 @@ class StationRuntime:
             self.last_execution=feedback(result)
             self.last_execution['job_id']=job
             self.event('execution', operation=operation, result=result, physical_evidence=not self.adapter.synthetic)
+            if getattr(self._local, 'attempt_audit', None) is not None:
+                try:
+                    self.get_robot_state()
+                except Exception:
+                    self._observe_motion(None)
             return result
         except Exception as error:
             diagnostics=error.diagnostics if isinstance(error, OutcomeUnknown) else {
@@ -480,16 +528,20 @@ class StationRuntime:
     def plan_synchronized_motion(self,*args,**kwargs):return self._public_tools()['plan_synchronized_motion'](*args,**kwargs)
 
     def go_home(self,*,arm='primary'):
+        return self._go_home(arm=arm)
+
+    def _go_home(self, *, arm, reference=None):
         with self.lease():
             state=self.get_robot_state()
             if arm not in state.arms:return failure(ErrorCode.NOT_FOUND,'arm_unavailable')
-            if self.home is None:
+            reference = self.home if reference is None else reference
+            if reference is None:
                 return failure(ErrorCode.INVALID_REQUEST,'initial_position_not_configured')
-            if self.home['embodiment']!=state.embodiment or self.home['joint_names']!=public(state.joint_names):
+            if reference['embodiment']!=state.embodiment or reference['joint_names']!=public(state.joint_names):
                 return failure(ErrorCode.INVALID_REQUEST,'home_robot_identity_changed')
-            joints=self.home['joint_positions']
+            joints=reference['joint_positions']
             goal=joints[arm] if isinstance(joints,dict) else joints
-            self.event('home_requested',reference=self.home)
+            self.event('home_requested',reference=reference)
             return self.move_to_joints(goal,arm=arm)
 
     def set_grippers(self,positions):
@@ -502,6 +554,7 @@ class StationRuntime:
         return step(self,action)
 
     def pause(self, paused=True):
+        self.pause_epoch += 1
         self.paused = bool(paused); self.event('operator_pause', paused=self.paused)
 
     def unlock(self, confirmed=False):
@@ -513,6 +566,8 @@ class StationRuntime:
                 raise ApiError(ErrorCode.UNSUPPORTED, 'joint_unlock_not_supported')
             self.event('human_joint_unlock_requested', confirmed=True, synthetic=self.adapter.synthetic)
             receipt = self.adapter.unlock_joints()
+            if receipt.get('command_sent') or receipt.get('ok'):
+                self._await_robot_read()
             self.event('human_joint_unlock_result', receipt=receipt, synthetic=self.adapter.synthetic)
             return receipt
 
@@ -521,8 +576,13 @@ class StationRuntime:
             if not hasattr(self.adapter, 'release_desk_control'):
                 raise ApiError(ErrorCode.UNSUPPORTED, 'joint_unlock_not_supported')
             receipt = self.adapter.release_desk_control()
+            self._await_robot_read()
             self.event('human_desk_control_release', receipt=receipt, synthetic=self.adapter.synthetic)
             return receipt
+
+    def _await_robot_read(self):
+        # A Desk receipt describes the web API. It cannot validate the data channel.
+        self.connection = dict(status='awaiting_read', robot_state=None, cameras={})
 
     def desk_operation(self, action, confirmed=False, recovery_view_id=None):
         allowed = {'status', 'acquire', 'programming', 'execution', 'enable_fci', 'confirm_recovery', 'controller_recover'}
@@ -536,6 +596,8 @@ class StationRuntime:
                 self.event('human_desk_action_requested', action=action, confirmed=True, synthetic=self.adapter.synthetic)
             receipt = self.adapter.desk_operation(action, recovery_view_id)
             if action != 'status':
+                if receipt.get('ok') or receipt.get('command_sent'):
+                    self._await_robot_read()
                 self.event('human_desk_action_result', action=action, receipt=receipt, synthetic=self.adapter.synthetic)
             return receipt
 
@@ -591,9 +653,11 @@ class StationRuntime:
             if self.closed:raise ValueError('station_closed')
             if request_id in self.jobs:
                 if self.jobs[request_id]['signature'] != signature: raise ValueError('request_id_conflict')
+                if request_id not in self._live_jobs: raise ValueError('request_id_from_previous_session')
                 return dict(self.jobs[request_id])
             if not self._gate.acquire(False): raise ApiError(ErrorCode.SAFETY_INTERLOCK, 'station_busy')
             self.jobs[request_id] = dict(id=request_id, operation=operation, signature=signature, status='accepted', dispatch='not_sent')
+            self._live_jobs[request_id] = self.jobs[request_id]
             self._persist()
         def worker():
             self._local.owner=True; self._local.job=request_id
@@ -612,13 +676,36 @@ class StationRuntime:
                 from .localization import chinese_error
                 job.update(status='failed', error=str(error),message_zh=chinese_error(error))
                 if isinstance(error,ApiError):job['error_details']=public(error)
+                stage = getattr(error, 'device_read_stage', None)
+                if stage in ('robot_connect', 'gripper_connect', 'robot_state', 'gripper_state'):
+                    job['device_read_stage'] = stage
+                    self.event('device_read_failed', job_id=request_id, operation=operation,
+                               stage=stage, dispatch=job['dispatch'], error_type=type(error).__name__)
+                    self.connection.update(status='error', robot_state=None, checked_at_s=None,
+                                           error=str(error), error_details=None)
             finally:
                 self._persist();self._local.owner=False;self._gate.release()
         threading.Thread(target=worker, daemon=True).start()
         return dict(self.jobs[request_id])
 
+    def begin_experiment_scope(self, session):
+        with self._mutex:
+            self.experiment_scope = session
+            self.job_generation += 1
+            # Previous telemetry and read errors are not readings of the new run.
+            # Keep the independent hardware fault latch and physical session intact.
+            self.connection = dict(status='awaiting_read', robot_state=None, cameras={})
+            self._live_jobs.clear()
+            self._previous_execution = self.last_execution
+            self.plans.clear()
+            self.observations.clear()
+            if hasattr(self, '_motion_api'): self._motion_api.environment.invalidate()
+
     def snapshot(self):
-        with self._mutex: return public(dict(capabilities=self.describe(), connection=self.connection, last_execution=self.last_execution, jobs=self.jobs))
+        with self._mutex:
+            return public(dict(capabilities=self.describe(), connection=self.connection,
+                               experiment_scope=self.experiment_scope, job_generation=self.job_generation, jobs=self._live_jobs,
+                               last_execution=self.last_execution if self.faulted or self.last_execution is not self._previous_execution else None))
 
     def localize_pixel(self, observation_id, camera_name, pixel):
         stamp, obs, binding = self.observations[observation_id]
@@ -652,9 +739,11 @@ class StationRuntime:
             if self.closed:
                 return
             try:
-                self.adapter.close()
+                cleanup = self.adapter.close()
             except Exception:
                 self.event('session_close_failed', error='device_cleanup_not_confirmed')
                 raise
             self.closed = True
-            self.event('session_closed', device_cleanup_confirmed=True)
+            self.event('session_closed', device_cleanup_confirmed=True,
+                       desk_ownership_after=cleanup.get('ownership_after') if isinstance(cleanup, dict) else None,
+                       session_id=os.environ.get('ROBOL2L_MANAGED_SESSION'))

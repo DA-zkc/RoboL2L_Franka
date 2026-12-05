@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -39,7 +40,10 @@ class ModelProfiles:
                                'api_key': '', 'api_key_env': 'ANTHROPIC_API_KEY'}}}
         # Migrate the original two-provider form without renaming IDs or losing keys.
         for key, profile in value['profiles'].items():
+            profile.pop('api_key', None)  # Never use legacy on-disk secrets.
             profile.setdefault('provider', key if key in ('openai', 'claude') else 'openai')
+            if not profile.get('api_key_env'):
+                profile['api_key_env'] = 'ANTHROPIC_API_KEY' if profile['provider'] == 'claude' else 'ROBOT_MODEL_API_KEY'
             profile.setdefault('name', 'OpenAI 默认 / Default' if key == 'openai' else 'Claude 默认 / Default')
             profile.setdefault('reasoning', value['reasoning'])
         value.setdefault('profile_id', value.get('provider', 'openai'))
@@ -48,9 +52,10 @@ class ModelProfiles:
 
     def public(self):
         value = self.read()
-        value['api_test_supported'] = True
+        from .official_agent import availability
+        value.update(api_test_supported=True, coding_agents=availability(), review_timeout_s=300)
         for profile in value['profiles'].values():
-            profile['key_saved'] = bool(profile.pop('api_key', ''))
+            profile['key_saved'] = False
             profile['environment_key_loaded'] = bool(os.environ.get(profile.get('api_key_env', '')))
         return value
 
@@ -71,7 +76,7 @@ class ModelProfiles:
             key = uuid4().hex
             value['profiles'][key] = dict(name='', provider=provider,
                 base_url='https://api.anthropic.com/v1' if provider == 'claude' else 'https://api.openai.com/v1',
-                model='', api_key='', api_key_env='', reasoning=value['reasoning'])
+                model='', api_key_env=('ANTHROPIC_API_KEY' if provider == 'claude' else 'ROBOT_MODEL_API_KEY'), reasoning=value['reasoning'])
         else:
             # Compatibility with the old provider selector; named UI always supplies an ID.
             key = body.get('profile_id', body.get('provider', value['profile_id']))
@@ -97,23 +102,24 @@ class ModelProfiles:
         elif 'reasoning' in body: profile['reasoning'] = body['reasoning']
         value.update(profile_id=key, provider=provider)
         supplied = body.get('profile', {})
-        if not isinstance(supplied, dict) or set(supplied) - {'base_url', 'model', 'api_key'}:
+        if not isinstance(supplied, dict) or set(supplied) - {'base_url', 'model', 'api_key_env', 'api_key'}:
             raise ValueError('invalid_model_profile')
-        for field, item in supplied.items():  # not `key`: that still names the profile
-            if not isinstance(item, str):
-                raise ValueError('invalid_model_profile')
-            if field != 'api_key' or item:
-                profile[field] = item.strip()
-                if field == 'api_key' and body.get('clear_key') is not True:
-                    validate_api_key(profile[field])
-        if body.get('clear_key') is True:
-            profile['api_key'] = ''
+        if supplied.get('api_key'):
+            raise ValueError('model_keys_require_server_environment')
+        for field, item in supplied.items():
+            if field == 'api_key': continue
+            if not isinstance(item, str): raise ValueError('invalid_model_profile')
+            if field == 'api_key_env' and not re.fullmatch(r'[A-Z][A-Z0-9_]*_API_KEY', item.strip()):
+                raise ValueError('invalid_key_environment_name')
+            profile[field] = item.strip()
         url = urlparse(profile['base_url'])
         if url.scheme not in ('https', 'http') or not url.hostname or url.username or url.password or url.query or url.fragment:
             raise ValueError('invalid_model_endpoint')
         return self._write(value)
 
     def _write(self, value):
+        value = copy.deepcopy(value)
+        for profile in value['profiles'].values(): profile.pop('api_key', None)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd, temporary = tempfile.mkstemp(dir=self.path.parent, prefix='.experiment-model-')
         try:
@@ -148,17 +154,32 @@ class ModelProfiles:
             from .model import FeedbackFixture
             return FeedbackFixture()
         if cfg['mode'] == 'codex':
-            from .codex_model import CodexModel, configuration
+            from .official_agent import CodexPlanAgent
+            from .codex_model import configuration
             from .experiment import DECISION_FIELDS
             settings = configuration()
             if cfg['codex_model']: settings['model'] = cfg['codex_model']
             settings['reasoning'] = cfg['reasoning']
             # Declare the experiment record fields, or the output schema drops them.
-            return CodexModel(**settings, extra_fields=DECISION_FIELDS)
+            return self.with_station_proxy(CodexPlanAgent(**settings, extra_fields=DECISION_FIELDS))
         return self._api_model(cfg)
 
+    def with_station_proxy(self, model):
+        port_file = self.path.with_name('openai-proxy-port')
+        if port_file.is_file():
+            port = port_file.read_text(encoding='ascii').strip()
+            if not re.fullmatch(r'[0-9]{1,5}', port) or not 1 <= int(port) <= 65535:
+                raise ModelConfigurationError('model_proxy_failed')
+            model.station_proxy = 'http://127.0.0.1:' + port
+        return model
+
     def _api_model(self, cfg):
-        return ExperimentAPIModel(cfg, openai_proxy_port_file=self.path.with_name('openai-proxy-port'))
+        from .official_agent import OfficialCodingAgent
+        model = OfficialCodingAgent(cfg)
+        # Existing station proxy applies only to the official OpenAI origin.
+        if model.provider == 'openai' and urlparse(model.base_url).netloc in ('api.openai.com', 'api.openai.com:443'):
+            return self.with_station_proxy(model)
+        return model
 
     def test_api(self, body):
         """Probe a saved profile without changing settings or using robot data."""
@@ -173,12 +194,7 @@ class ModelProfiles:
         code = 'ok'
         try:
             model = self._api_model(cfg)
-            model.timeout_s = (5, 20)
-            value = model.decide([{'role': 'user', 'content': [
-                {'type': 'text', 'text': 'API connectivity test. Reply only with JSON: {"ok":true}'}
-            ]}], diagnostic=True)
-            if value.get('ok') is not True:
-                code = 'unexpected_model_response'
+            if not model.probe(): code = 'unexpected_model_response'
         except (RuntimeError, ValueError) as error:
             # Only expose our known codes. Never return provider bodies, URLs,
             # request headers or raw transport exceptions (which may contain keys).
@@ -188,7 +204,8 @@ class ModelProfiles:
                      'model_configuration_error_http_401', 'model_configuration_error_http_403',
                      'model_request_timeout', 'model_transport_failed', 'model_proxy_failed',
                      'model_tls_failed', 'model_connection_failed', 'invalid_model_json'}
-            code = candidate if candidate in known else 'model_test_failed'
+            from .official_agent import AGENT_ERRORS
+            code = candidate if candidate in known | AGENT_ERRORS else 'model_test_failed'
             prefix = 'model_request_failed_http_'
             if candidate.startswith(prefix) and candidate[len(prefix):].isdigit():
                 code = candidate
@@ -197,95 +214,18 @@ class ModelProfiles:
                     model=cfg['profiles'][key]['model'])
 
 
-class ExperimentAPIModel:
-    label = 'experiment_api'
-
-    def __init__(self, cfg, *, openai_proxy_port_file=None):
-        key = cfg.get('profile_id', cfg['provider'])
-        self.profile = copy.deepcopy(cfg['profiles'][key])
-        self.provider = self.profile.get('provider', cfg['provider'])
-        self.key = self.profile.pop('api_key', '') or os.environ.get(self.profile.get('api_key_env', ''), '')
-        validate_api_key(self.key)
-        if not self.profile['model']: raise ModelConfigurationError('model_configuration_error_model_missing')
-        self.reasoning = self.profile.get('reasoning', cfg['reasoning'])
-        self.timeout_s = request_timeout()
-        endpoint = urlparse(self.profile['base_url'])
-        self.settings = dict(provider=self.provider, model=self.profile['model'],
-                             profile_id=key, profile_name=self.profile.get('name', key),
-                             endpoint_host=endpoint.hostname)
-        self.proxies = None
-        if (self.provider == 'openai' and endpoint.scheme == 'https'
-                and endpoint.netloc.lower() in ('api.openai.com', 'api.openai.com:443')
-                and openai_proxy_port_file is not None):
-            try:
-                port = openai_proxy_port_file.read_text(encoding='ascii').strip()
-            except FileNotFoundError:
-                return
-            except (OSError, UnicodeError):
-                raise ModelConfigurationError('model_proxy_failed') from None
-            if not (1 <= len(port) <= 5 and port.isdecimal() and 1 <= int(port) <= 65535):
-                raise ModelConfigurationError('model_proxy_failed')
-            self.proxies = {'https': f'http://127.0.0.1:{int(port)}'}
-
-    def decide(self, messages, *, diagnostic=False):
-        import requests
-        base = self.profile['base_url'].rstrip('/')
-        headers = {'Content-Type': 'application/json'}
-        if self.provider == 'openai':
-            headers['Authorization'] = 'Bearer ' + self.key
-            body = dict(model=self.profile['model'], messages=messages, response_format={'type': 'json_object'})
-            if self.reasoning != 'none': body['reasoning_effort'] = self.reasoning
-            endpoint = base + '/chat/completions'
-        else:
-            headers.update({'x-api-key': self.key, 'anthropic-version': '2023-06-01'})
-            converted = []
-            for message in messages:
-                if message['role'] == 'system': continue
-                blocks = []
-                for block in message['content']:
-                    if block['type'] == 'text': blocks.append(block)
-                    elif block['type'] == 'image_url':
-                        meta, data = block['image_url']['url'].split(',', 1)
-                        blocks.append(dict(type='image', source=dict(type='base64',
-                            media_type=meta[5:].split(';')[0], data=data)))
-                converted.append(dict(role=message['role'], content=blocks))
-            body = dict(model=self.profile['model'], max_tokens=8192,
-                        system='\n'.join(m['content'] for m in messages if m['role'] == 'system'), messages=converted)
-            endpoint = base + '/messages'
-        try:
-            response = requests.post(endpoint, headers=headers, json=body, timeout=self.timeout_s,
-                                     proxies=self.proxies, allow_redirects=False)
-        except (UnicodeEncodeError, requests.exceptions.InvalidHeader):
-            raise ModelConfigurationError('model_configuration_error_request_header') from None
-        except requests.Timeout:
-            raise RuntimeError('model_request_timeout') from None
-        except requests.exceptions.ProxyError:
-            raise RuntimeError('model_proxy_failed' if diagnostic else 'model_transport_failed') from None
-        except requests.exceptions.SSLError:
-            raise RuntimeError('model_tls_failed' if diagnostic else 'model_transport_failed') from None
-        except requests.ConnectionError:
-            raise RuntimeError('model_connection_failed' if diagnostic else 'model_transport_failed') from None
-        except requests.RequestException:
-            raise RuntimeError('model_transport_failed') from None
-        if response.status_code in (401, 403):
-            raise ModelConfigurationError('model_configuration_error_http_' + str(response.status_code))
-        if not response.ok or response.is_redirect:
-            raise RuntimeError('model_request_failed_http_' + str(response.status_code))
-        try:
-            raw = response.json()
-            text = (raw['choices'][0]['message']['content'] if self.provider == 'openai' else
-                    '\n'.join(b['text'] for b in raw['content'] if b['type'] == 'text'))
-            return decision_json(text)
-        except (ValueError, KeyError, IndexError, TypeError):
-            raise ValueError('invalid_model_json') from None
+def ExperimentAPIModel(cfg):
+    """Compatibility constructor for the official provider agent."""
+    from .official_agent import OfficialCodingAgent
+    return OfficialCodingAgent(cfg)
 
 
 def request_timeout():
     """Per-request budget for API models; same default and bounds as Codex."""
     try:
-        value = int(os.environ.get('ROBOL2L_MODEL_TIMEOUT_S') or 600)
+        value = int(os.environ.get('ROBOL2L_MODEL_TIMEOUT_S') or 900)
     except ValueError:
-        value = 600
+        value = 900
     return min(max(value, 30), 3600)
 
 

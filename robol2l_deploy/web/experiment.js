@@ -16,6 +16,7 @@
   let apiTestBusy = false;
   let releasingGripper = false;
   let replaySubmitting = false;
+  let refreshSequence = 0, deskSequence = 0, lastExperimentPoll = 0, experimentReadIssue = '';
   let refreshing = false, draft = null, jumpTo = null;
 
   /* ---------------------------------------------------------------- flow graph */
@@ -94,6 +95,8 @@
       make('polygon', {class:'exp-edge-head', points:'44,279 38,275 38,283'}),
       make('path', {class:'exp-edge exp-loop', d:'M44,479 H16 V129 H40'}),
       make('polygon', {class:'exp-edge-head', points:'44,129 38,125 38,133'}),
+      make('path', {class:'exp-edge exp-loop', d:'M316,379 H334 V279 H320'}),
+      make('polygon', {class:'exp-edge-head', points:'316,279 322,275 322,283'}),
       make('path', {class:'exp-edge exp-loop', d:'M316,429 H344 V529 H320'}),
       make('polygon', {class:'exp-edge-head', points:'316,529 322,525 322,533'}),
       make('text', {class:'exp-branch-label', x:16, y:570}, '无动作且实测未变化，可跳过复位'),
@@ -126,7 +129,7 @@
     idle: ['填写任务，布置好场景再开始', 'Describe the task, prepare the scene, then start.'],
     capturing: ['正在冻结初始状态', 'Freezing the initial state. No motion is sent.'],
     waiting_reset: ['轮到你：检查安全并授权臂爪复位', 'Prepare props and clear held objects/contact, then authorize arm and gripper reset.'],
-    retrying: ['已核验本轮未下发动作且实测未变化，跳过复位授权', 'No action dispatched and measured state unchanged; proceeding with a fresh observation.'],
+    retrying: ['本版尚未计次，使用原观测继续修改程序', 'This version is uncounted; repair using the original observation.'],
     returning: ['正在恢复机械臂初始位置和夹爪初始开度', 'Restoring the recorded initial arm position and gripper opening.'],
     observing: ['正在读取复位后的新观测', 'Reading a fresh observation of the scene you just confirmed.'],
     generating: ['Agent 正在写这一版程序', 'The agent is analysing and writing this version. Machine checks run before dispatch.'],
@@ -153,7 +156,8 @@
   const REPLAY_MS = 260;
   let shown = 0, replayTimer = null;
 
-  function steps() { return experiment.steps || []; }
+  // Keep the original diagram; display same-version repairs at its existing code node.
+  function steps() { return (experiment.steps || []).map(step => step.node === 'REPAIR' ? {...step, node:'CODE'} : step); }
 
   function pumpReplay() {
     if (replayTimer) return;
@@ -201,7 +205,11 @@
   }
 
   function renderFlow() {
-    const stage = STAGE[experiment.status] || STAGE.idle;
+    let stage = STAGE[experiment.status] || STAGE.idle;
+    if (experiment.status === 'error' && experiment.error_category === 'model_request') {
+      const node = {generate:'CODE', review:'POST'}[experiment.model_failure?.phase];
+      if (node) stage = {...stage, node};
+    }
     const list = steps();
     if (shown > list.length) shown = list.length;
     const caught = shown >= list.length;
@@ -284,10 +292,11 @@
       if (version) slot.onclick = () => { jumpTo = id; render(); };
       slots.append(slot);
     }
-    const used = versions.length;
+    const used = experiment.attempts || 0;
+    const programs = versions.reduce((n, v) => n + (v.programs || [v]).length, 0);
     const won = versions.filter(v => verdict(v) === 'ok').length;
     $('exp-budget-note').textContent = experiment.session_id
-      ? `已执行 ${used} / 8 版 · 完成 ${won} 版 · ${experiment.synthetic ? 'Mock 软件验证 / Synthetic' : '实机 / Physical'}`
+      ? `已计次 ${used} / 8 · ${programs} 份程序 / programs · 成功 ${won} 版 · ${experiment.synthetic ? 'Mock 软件验证 / Synthetic' : '实机 / Physical'}`
       : '八个版本 v00–v07 / Eight versions v00–v07';
   }
 
@@ -302,13 +311,13 @@
     error:'出错 / Error'
   };
 
-  async function replayVersion(event, entry, sessionId) {
+  async function replayVersion(event, entry, sessionId, record = experiment, recordGlobal = false) {
     event.preventDefault();
     event.stopPropagation();
-    if (event.currentTarget.disabled || replaySubmitting || sessionId !== experiment.session_id) return;
-    const body = {session_id:sessionId, version:entry.version, expected_attempt:experiment.attempts,
-      expected_replays:(entry.replays || []).length, confirmed:true};
-    if (!window.confirm(`已还原道具、清除夹持物并确认现场安全？机械臂和夹爪将复位，随后执行 ${entry.version} 的存档代码一次。\nReset arm and gripper and run archived ${entry.version} once? Restore the scene and clear held objects first.`)) return;
+    if (event.currentTarget.disabled || replaySubmitting) return;
+    const body = {session_id:sessionId, version:entry.version, expected_attempt:record.attempts,
+      expected_replays:(entry.replays || []).length, confirmed:true, record_global:recordGlobal};
+    if (!window.confirm(`已还原道具、清除夹持物并确认现场安全？机械臂和夹爪将复位，随后执行 ${entry.version} ${entry.program_id || ""} 的存档代码一次。\nReset arm and gripper and run archived ${entry.version} once? Restore the scene and clear held objects first.`)) return;
     replaySubmitting = true;
     renderControls();
     try {
@@ -319,13 +328,85 @@
     finally { replaySubmitting = false; renderControls(); }
   }
 
+  let summarySession = null, savingSummary = false, savedSummarySession = null;
+  function preparingNextExperiment() {
+    return !!savedSummarySession && savedSummarySession === experiment.session_id &&
+      !experiment.busy && ['completed', 'exhausted', 'stopped'].includes(experiment.status);
+  }
+  function renderExperimentExtras() {
+    const terminal = ['completed', 'exhausted', 'stopped'].includes(experiment.status);
+    const preparing = preparingNextExperiment();
+    $('exp-summary-status').hidden = !preparing;
+    $('exp-summary-card').hidden = !terminal || preparing;
+    $('exp-summary-save').disabled = !!experiment.busy || savingSummary;
+    $('exp-summary').readOnly = savingSummary;
+    if (summarySession !== experiment.session_id) {
+      summarySession = experiment.session_id;
+      $('exp-summary').value = experiment.operator_summary || '';
+    }
+    const failure = !terminal && experiment.status === 'error' && experiment.model_failure?.status === 'failed' && ['model_request','model_configuration'].includes(experiment.error_category) ? experiment.model_failure : null;
+    $('exp-model-failure').hidden = !failure;
+    if (failure) $('exp-model-failure').textContent = [failure.phase === 'review' ? '复盘 / Review' : '生成 / Generation',
+      failure.harness, failure.version, failure.program_id, failure.status, failure.code, failure.http_status ? 'HTTP '+failure.http_status : '', Number(failure.elapsed_s).toFixed(1)+' s', failure.request_id].filter(Boolean).join(' · ');
+    $('exp-retry-model').hidden = !experiment.model_retry_supported;
+    $('exp-retry-model').textContent = failure?.phase === 'review' ? '重试原复盘（原图，不执行） / Retry original review (no motion)' : '重试原生成并继续本版（可能执行） / Retry generation and continue (may move)';
+    $('exp-retry-init').hidden = !experiment.initialization_retry_available;
+    $('exp-retry-review').hidden = !experiment.review_retry_supported;
+    $('exp-retry-review').disabled = !experimentLoaded || experimentStatusError || !!experiment.busy;
+    $('exp-reset-speed').disabled = !['idle','completed','exhausted','stopped'].includes(experiment.status);
+    if (experiment.same_scene_retry && experiment.status === 'generating') {
+      $('exp-now-detail').textContent = '同一版修改程序，复用原观测；未计次，也未执行复位。 / Repairing this version using the original observation; no budget charge or reset.';
+    }
+  }
+  function appendProgramVideos(host, program, sessionId) {
+    for (const [camera, video] of Object.entries(program.videos || {})) {
+      host.append(el('small', '', `${program.program_id || ''} · ${camera}`));
+      if (video.written) {
+        const player = document.createElement('video'); player.controls = true; player.preload = 'none';
+        player.src = `/api/hardware/experiment/video?session=${encodeURIComponent(sessionId)}&file=${encodeURIComponent(video.file)}`;
+        host.append(player);
+      } else host.append(el('small', 'chat-error', '录像未写入 / Recording unavailable: ' + (video.error || '')));
+    }
+  }
+  bind('exp-summary-save', async () => {
+    if (savingSummary) return;
+    const sessionId = experiment.session_id;
+    savingSummary = true;
+    renderExperimentExtras();
+    try {
+      await request('experiment/summary', {session_id:sessionId, summary:$('exp-summary').value});
+      if (experiment.session_id === sessionId) {
+        savedSummarySession = sessionId;
+        renderExperimentExtras();
+        renderStageFocus();
+        if (preparingNextExperiment()) {
+          $('exp-goal').focus({preventScroll:true});
+          $('exp-start-card').scrollIntoView({block:'start'});
+        }
+      }
+      await loadRecords();
+    } finally {
+      savingSummary = false;
+      renderExperimentExtras();
+    }
+  });
+  bind('exp-retry-model', async () => {
+    await request('experiment/retry-model', {session_id:experiment.session_id, expected_attempt:experiment.attempts, request_id:experiment.model_failure.request_id});
+  });
+  bind('exp-retry-init', async () => {
+    await request('experiment/retry-initialization', {session_id:experiment.session_id, confirmed:true, expected_retries:experiment.initialization_retry_count || 0});
+  });
+  bind('exp-retry-review', async () => {
+    await request('experiment/retry-review', {session_id:experiment.session_id, expected_attempt:experiment.attempts});
+  });
+
   function renderVersions() {
     const host = $('exp-versions'), versions = experiment.versions || [];
     $('exp-versions-empty').hidden = versions.length > 0;
-    $('exp-version-count').textContent = String(versions.length);
+    $('exp-version-count').textContent = `${experiment.attempts || 0}/8 · ${versions.reduce((n,v) => n + (v.programs || [v]).length, 0)} 份程序 / programs`;
     for (const entry of versions) {
       const outcome = verdict(entry);
-      const signature = JSON.stringify([outcome, (entry.replays || []).map(r => [r.id,r.status,r.reason]), entry.pre_a, entry.pre_b, entry.post, entry.rejected, entry.failure, entry.motion_evidence,
+      const signature = JSON.stringify([entry.programs, outcome, (entry.replays || []).map(r => [r.id,r.status,r.reason]), entry.pre_a, entry.pre_b, entry.post, entry.rejected, entry.failure, entry.motion_evidence,
         (entry.feedback || {}).calls ? entry.feedback.calls.length : 0]);
       let box = host.querySelector(`[data-version="${entry.version}"]`);
       if (box && box.dataset.signature === signature) continue;
@@ -334,12 +415,16 @@
       box.dataset.outcome = outcome;
       box.dataset.signature = signature;
       const summary = el('summary');
-      const replayButton = el('button', 'exp-replay', '复位重跑 / Rerun');
+      const replayButton = el('button', 'exp-replay', `复位重跑 ${entry.program_id || ''} / Rerun`);
+      const replayVideo = document.createElement('input'); replayVideo.type = 'checkbox';
+      const replayVideoLabel = el('label', 'exp-check', '重跑录制 global / Record replay');
+      replayVideoLabel.append(replayVideo);
+      replayVideoLabel.onclick = event => event.stopPropagation();
       replayButton.type = 'button';
       replayButton.setAttribute('aria-label', `复位并重跑 ${entry.version} / Reset and rerun ${entry.version}`);
       replayButton.dataset.finished = String(entry.status === 'finished');
       const sessionId = experiment.session_id;
-      replayButton.onclick = event => replayVersion(event, entry, sessionId);
+      replayButton.onclick = event => replayVersion(event, entry, sessionId, experiment, replayVideo.checked);
       summary.append(el('span', 'exp-version-id', entry.version),
         el('span', `chat-tag ${['failed', 'crashed'].includes(outcome) ? 'error' : ''}`, VERDICTS[outcome][0]), replayButton,
         el('span', 'exp-version-sum', entry.reason || ''));
@@ -347,12 +432,21 @@
       if (latestReplay) summary.append(el('span', 'exp-version-sum', '最近重跑 / Last replay · ' +
         (REPLAY_STATUS[latestReplay.status] || latestReplay.status)));
       const body = el('div', 'exp-version-body');
-      if (entry.motion_evidence) body.append(el('p', '', (entry.motion_evidence.synthetic ? 'Mock 软件证据 / Synthetic evidence: ' : '') + (entry.motion_evidence.verified_no_motion
-        ? '运动核验：未下发动作，实测关节/夹爪未变化（记录容差内）；可跳过本轮复位。 / No action dispatched; joint/gripper measurements unchanged within recorded tolerances. Reset may be skipped.'
-        : '运动核验：有动作下发、实测变化或证据不足；仍需人工复位授权。 / Action dispatched, measured change or insufficient evidence; reset authorization required.')));
+      body.append(replayVideoLabel);
+      if (entry.motion) body.append(el('p', '', `${entry.counted ? '已计次 / Counted' : '未计次 / Uncounted'} · ${entry.motion.classification} · joint ${entry.motion.max_joint_travel_rad.toFixed(5)} rad · TCP ${entry.motion.max_initial_tcp_delta_m.toFixed(5)} m`));
+      if (entry.programs) for (const program of entry.programs) {
+        const detail = el('details', 'exp-program'); detail.dataset.program = program.program_id;
+        detail.append(el('summary', '', `${program.program_id} · ${program.counted === null ? '待核对 / Pending' : program.counted ? '计次 / Counted' : '未计次 / Uncounted'} · ${program.reason || ''}`));
+        for (const [key, label] of RECORDS) if (program[key]) detail.append(el('strong', '', label), el('p', '', program[key]));
+        detail.append(el('pre', '', program.source || ''));
+        if (program.feedback) detail.append(feedbackBody(el('div', 'chat-body'), program.feedback));
+        appendProgramVideos(detail, program, sessionId);
+        body.append(detail);
+      }
       if (entry.failure) body.append(el('p', 'exp-rejected', faultText(entry.failure)));
       if (entry.rejected) body.append(el('p', 'exp-rejected',
         `机器检查退回 ${entry.rejected} 次后通过，未占用尝试次数 / Bounced by the machine check ${entry.rejected} time(s) before passing; no attempt spent`));
+      if (!entry.programs) {
       for (const [key, label] of RECORDS) {
         const record = el('div', 'exp-record');
         record.dataset.kind = key;
@@ -369,11 +463,13 @@
         body.append(el('strong', '', '执行轨迹 / Execution trace'));
         body.append(feedbackBody(el('div', 'chat-body'), entry.feedback));
       }
+      }
       for (const replay of entry.replays || []) {
         const row = el('div', 'exp-record');
         const detail = replay.reason || replay.failure?.kind;
         row.append(el('span', '', '重跑 / Replay · ' + new Date(replay.requested_s * 1000).toLocaleTimeString()),
           el('p', '', (REPLAY_STATUS[replay.status] || replay.status) + (detail ? ' · ' + errorText_({message:detail}) : '')));
+        appendProgramVideos(row, replay, sessionId);
         body.append(row);
       }
       box.replaceChildren(summary, body);
@@ -522,13 +618,13 @@
     const mode = error?.details?.robot_state?.mode_name;
     let detail = job.message_zh || job.error || errorText_(error || {message: job.status});
     if (mode) detail += ` · 设备状态 / Device mode: ${mode}`;
-    if (/FCI refused|开启 FCI/.test(detail)) detail += ' · 请在设备恢复面板启用 Execution / FCI 后再点击松爪。 / Enable Execution / FCI in device recovery, then request release again.';
+    if (/FCI refused|拒绝 FCI|开启 FCI/.test(detail)) detail += ' · 请刷新 Desk 的 Execution / FCI 状态，并单独读取机器人状态。 / Refresh Desk mode and FCI status, then verify a fresh robot state read.';
     return (job.dispatch === 'not_sent' ? '松爪未发出 / Release not sent: ' : '松爪未确认成功，未自动重试 / Release not confirmed; no automatic retry: ') + detail;
   }
   function renderControls() {
     const status = experiment.status || 'idle';
     const terminal = ['idle', 'completed', 'exhausted', 'stopped'].includes(status);
-    const waiting = ['waiting_reset', 'paused', 'interrupted', 'waiting_operator', 'error'].includes(status) && !experiment.busy && !unlockingJoints && !releasingGripper;
+    const waiting = experimentLoaded && !experimentStatusError && ['waiting_reset', 'paused', 'interrupted', 'waiting_operator', 'error'].includes(status) && !experiment.busy && !unlockingJoints && !releasingGripper;
     for (const button of $('exp-versions').querySelectorAll('.exp-replay')) {
       button.disabled = button.dataset.finished !== 'true' || !(terminal || waiting) || experiment.busy ||
         replaySubmitting || releasingGripper || unlockingJoints || calling || experimentStatusError ||
@@ -538,15 +634,42 @@
     }
     const exhausted = (experiment.attempts || 0) >= 8;
     const fixed = experiment.initial_position_config;
-    $('exp-start').disabled = !terminal || experiment.busy || unlockingJoints || referenceFormBusy || releasingGripper ||
-      !!(fixed?.required && !fixed.configured);
+    const missingGripper = experiment.start_returns_before_capture && fixed?.configured && !Number.isFinite(fixed.reference?.gripper_positions?.primary);
+    const resetTarget = experiment.initial || (experiment.record_schema === 2 && experiment.initial_position);
+    $('exp-start').disabled = !experimentLoaded || experimentStatusError || !terminal || experiment.busy || unlockingJoints || referenceFormBusy || releasingGripper ||
+      !!(fixed?.required && !fixed.configured) || !!missingGripper;
+    const oldModelBackend = typeof settings !== 'undefined' && settings && settings.mode !== 'fixture' && !settings.coding_agents;
+    if (oldModelBackend) $('exp-start').disabled = true;
+    const startBlocker = oldModelBackend ? '请重载后台后启动 coding agent 实验 / Reload the backend before starting a coding-agent experiment' : missingGripper
+      ? '无法开始：旧固定起点未记录夹爪开度，需要先补齐固定起点设置。 / Cannot start: the saved fixed pose has no gripper opening. Complete the fixed start settings first.'
+      : fixed?.required && !fixed.configured
+        ? '无法开始：尚无有效的固定起点，请先保存。 / Cannot start: save a valid fixed start pose first.' : '';
+    const queue = experiment.next_experiment_initial_position;
+    const saveNext = $('exp-next-position-save');
+    if (saveNext) {
+      saveNext.hidden = !queue || !terminal;
+      saveNext.disabled = saveNext.hidden || !experimentLoaded || experimentStatusError || experiment.busy ||
+        referenceFormBusy || unlockingJoints || releasingGripper || !fixed?.configured || missingGripper ||
+        runtimePollStale || calling || state?.capabilities?.motion_enabled !== false ||
+        !!(state.capabilities.faulted || state.capabilities.busy || state.cap_running);
+      const label = $('exp-next-position');
+      label.hidden = saveNext.hidden || experimentStatusError;
+      label.textContent = label.hidden ? '' : queue.error
+        ? '一次性起点记录无效，请重新记录。 / Invalid one-time start. Record it again.'
+        : queue.reference ? '下一场使用已记录的一次性起点 / One-time start for the next run · ' + queue.reference.sha256.slice(0, 12)
+        : fixed?.configured ? '下一场使用默认固定起点 / Next run uses the fixed start'
+        : '请先保存默认固定起点 / Save the fixed start first';
+    }
+    $('exp-start-blocker').textContent = startBlocker;
+    $('exp-start-blocker').hidden = !startBlocker;
+    $('exp-start-config').hidden = !startBlocker;
     if ($('exp-fixed-initial')) {
       $('exp-fixed-initial').hidden = !fixed?.required;
-      $('exp-fixed-initial-status').textContent = fixed?.configured
+      $('exp-fixed-initial-status').textContent = missingGripper ? '固定起点缺少夹爪开度，请重新保存 / Save the fixed pose again to include gripper opening' : fixed?.configured
         ? '已保存 / Saved · ' + new Date(fixed.reference.timestamp_s * 1000).toLocaleString() +
           ' · ' + fixed.reference.sha256.slice(0, 12)
         : fixed?.error ? errorText_({message: fixed.error}) : '尚未保存，等待你摆好位置 / Not saved; waiting for you to position the arm';
-      $('exp-fixed-initial-save').disabled = !terminal || experiment.busy || unlockingJoints || releasingGripper;
+      $('exp-fixed-initial-save').disabled = !experimentLoaded || experimentStatusError || !terminal || experiment.busy || unlockingJoints || releasingGripper || referenceFormBusy;
     }
     $('exp-goal').disabled = !terminal;
     $('exp-criteria').disabled = !terminal;
@@ -556,7 +679,7 @@
     renderSkillChoice();
     renderPresets();
     const resetSupported = experiment.authorized_reset_supported && experiment.gripper_reset_supported;
-    $('exp-confirm').disabled = !waiting || !experiment.initial || !resetSupported;
+    $('exp-confirm').disabled = !waiting || !resetTarget || !resetSupported || !!experiment.initialization_retry_available || !!experiment.model_failure_blocks_reset;
     $('exp-save-note').disabled = !experiment.session_id || experiment.busy || !experiment.operator_note_supported;
     $('exp-confirm').textContent = !experimentLoaded ? '正在读取服务状态 / Loading service status' : !resetSupported ? '后台需重载后启用机械臂和夹爪复位 / Reload backend to enable arm & gripper reset' : exhausted ? '继续最终评估（不再执行） / Final assessment only'
       : assistanceRequest() && experiment.attempts > 0 ? '提交说明并授权臂爪复位后重新评估（将运动） / Submit note, reset arm & gripper, reassess (moves)'
@@ -569,7 +692,7 @@
       'Agent 等待补充信息：' + assistance.reason + '\nAgent is waiting for information: ' + assistance.reason +
       '\n请求依据（Agent 判断） / Evidence cited by the agent: ' + (assistance.evidence || '—') +
       '\n请在下方说明中回答具体问题。仅回位不会补充这些信息；继续后会重新评估，可能仍需人工处理。 / Answer the question in the note below. Return alone adds no scene information; reassessment may still request assistance.' : '';
-    $('exp-return').disabled = !waiting || !experiment.initial || !resetSupported;
+    $('exp-return').disabled = !waiting || !resetTarget || !resetSupported;
     const deskDisabled = !experimentLoaded || experimentStatusError || deskBusy() || unlockingJoints || releasingGripper || !experiment.desk_panel_supported;
     const releaseHint = releaseUnavailable();
     $('exp-release-gripper').disabled = !!releaseHint;
@@ -581,9 +704,13 @@
     $('exp-desk-update').hidden = !experimentLoaded || !!experiment.execution_fci_supported;
     $('exp-desk-recovery').disabled = deskDisabled || !deskState || !deskState.confirmable || Date.now() - deskReadAt >= 55000;
     renderDeskPanel();
+    for (const id of ['exp-retry-model','exp-retry-review','exp-retry-init'])
+      $(id).disabled=!experimentLoaded || experimentStatusError || !!experiment.busy;
+    $('exp-sample-status').textContent=experimentStatusError ?
+      '进度为上次读数 / Last known progress · '+sampleTime(lastExperimentPoll) : '';
     $('exp-pause').disabled = terminal;
     $('exp-end').disabled = terminal || experiment.busy || releasingGripper;
-    $('exp-reset-card').hidden = !experiment.session_id;
+    $('exp-reset-card').hidden = !experiment.session_id || terminal;
     renderStageFocus();
     const locked = !terminal || experiment.busy;
     for (const id of ['exp-save-settings', 'exp-new-profile', 'exp-mode', 'exp-cancel-edit']) $(id).disabled = locked;
@@ -602,12 +729,13 @@
       generating: 'exp-versions-card', executing: 'exp-versions-card',
       feedback: 'exp-versions-card', reviewing: 'exp-versions-card',
       handling_fault: 'exp-desk-card',
-      completed: 'exp-records-card', exhausted: 'exp-records-card', stopped: 'exp-records-card'
+      completed: 'exp-summary-card', exhausted: 'exp-summary-card', stopped: 'exp-summary-card'
     };
     let target = targets[experiment.status || 'idle'] || 'exp-current-card';
     if (experiment.error_category === 'model_configuration') target = 'exp-settings';
     else if (experiment.error_category === 'model_protocol') target = 'exp-current-card';
     else if (experiment.status === 'waiting_operator' && experiment.fault_handling) target = 'exp-desk-card';
+    if (preparingNextExperiment()) target = 'exp-start-card';
     if (!experimentLoaded || experimentStatusError) target = null;
     document.querySelectorAll('#experiment-panel .exp-workspace .card, #exp-versions-card').forEach(card => {
       const active = card.id === target && !card.hidden;
@@ -665,21 +793,23 @@
     renderInitial();
     renderTrail();
     renderControls();
+    renderExperimentExtras();
   }
 
   function bind(id, fn) {
     $(id).onclick = async () => {
       const button = $(id);
-      const usesReferences = id === 'exp-start' || id === 'exp-preset-save';
-      if (usesReferences) {
+      const locksSetup = ['exp-start', 'exp-preset-save', 'exp-next-position-save', 'exp-fixed-initial-save'].includes(id);
+      if (locksSetup) {
         if (referenceFormBusy) return;
         referenceFormBusy = true;
         renderControls();
       }
       button.disabled = true;
       notice('');
-      try { await fn(); await refresh(); } catch (error) { notice(error.message); } finally {
-        if (usesReferences) referenceFormBusy = false;
+      const owner = experiment.session_id;
+      try { await fn(); await refresh(true); } catch (error) { if (experiment.session_id === owner) notice(error.message); } finally {
+        if (locksSetup) referenceFormBusy = false;
         renderControls();
       }
     };
@@ -692,6 +822,7 @@
     renderControls();
     const output = $('exp-release-result');
     output.textContent = '正在松爪，请等待执行回执… / Opening gripper; waiting for receipt…';
+    const owner = experiment.session_id;
     let submitted = false;
     try {
       const id = crypto.randomUUID();
@@ -703,8 +834,10 @@
       while (true) {
         const snapshot = await request('state');
         state = snapshot;
+        if (owner !== experiment.session_id) return;
         const job = snapshot.jobs[id];
-        if (job && !['accepted', 'running'].includes(job.status)) {
+        if (!job) throw Error('作业已离开当前会话 / Job is no longer current');
+        if (!['accepted', 'running'].includes(job.status)) {
           seen.add(id);
           output.textContent = releaseJobText(job);
           return;
@@ -713,6 +846,7 @@
         await new Promise(resolve => setTimeout(resolve, 250));
       }
     } catch (error) {
+      if (owner !== experiment.session_id) return;
       output.textContent = (submitted ? '松爪结果未确认，未自动重试；请核对设备状态。 / Release unconfirmed; no automatic retry. Check the device. ' : '') + error.message;
     } finally {
       releasingGripper = false;
@@ -723,6 +857,7 @@
   });
   bind('exp-start', async () => {
     // The button itself is the authorization: no separate box to tick first.
+    const owner = experiment.session_id || '';
     if (pendingReference) await uploadPendingReference();
     const wanted = $('exp-skills-pick').value;
     if (wanted !== (skillSet.active || '')) {
@@ -730,7 +865,8 @@
     }
     await request('experiment/start', {goal: $('exp-goal').value, criteria: $('exp-criteria').value,
       confirmed: true, speed_factor: Number($('exp-speed').value),
-      record_cameras: [...recordWanted]});
+      reset_speed_factor: Number($('exp-reset-speed').value),
+      record_cameras: [...recordWanted]}, {'X-Experiment-Id': owner});
     if (selectedPreset) request('experiment/presets-use', {id: selectedPreset}).catch(() => {});
   });
   bind('exp-confirm', async () => {
@@ -810,7 +946,7 @@
         (value.mode_result.ok ? 'Execution 切换成功 / Execution verified' : 'Execution 切换未确认 / Execution not confirmed') + '\n' +
         (!value.fci_result ? '未尝试启用 FCI / FCI activation not attempted'
           : value.fci_result.ok ? 'FCI 已启用（Active） / FCI verified Active'
-          : 'FCI 启用失败或未确认，请处理原因后重试 / FCI failed or unconfirmed; resolve the cause before retrying');
+          : 'FCI 启用未确认，请先刷新 Desk 状态 / FCI activation unconfirmed. Refresh Desk status first.');
     }
     if (value.operating_mode) text += ' · ' + value.operating_mode;
     if (value.fci) text += ' · FCI ' + value.fci;
@@ -839,8 +975,9 @@
     let title, detail, badge, tone = 'ready';
     const monitorBusy = experimentLoaded && !experimentStatusError && experiment.desk_panel_supported && deskBusy();
     if (experimentStatusError) {
-      title = '暂时无法连接服务'; badge = '连接异常 / Offline'; tone = 'error';
-      detail = '正在重试连接。连接恢复前，设备操作不可用。 / Reconnecting. Device controls remain unavailable until the service responds.';
+      title = '实验状态未更新'; badge = '等待更新 / Awaiting update'; tone = 'busy';
+      detail = experimentReadIssue+' · 上次更新 / Last update '+sampleTime(lastExperimentPoll)+
+        '。页面保留上次进度，设备可能仍在运动。将自动重读状态。 / Showing last known progress. Motion may continue. Retrying the status read.';
     } else if (!experimentLoaded) {
       title = '正在连接服务'; badge = '连接中 / Connecting'; tone = 'loading';
       detail = '正在获取实验状态，请稍候。 / Loading experiment status. Please wait.';
@@ -864,14 +1001,20 @@
     } else if (deskReadPhase === 'error') {
       title = '设备状态查询失败'; badge = '需要检查 / Check connection'; tone = 'error';
       detail = deskReadError + '\n可点击“刷新设备状态”重试；查询失败不等于机械臂故障。 / Use Refresh device status to retry. A failed query does not by itself mean a robot fault.';
+    } else if (deskReadPhase === 'expired') {
+      title = '设备读数已过期'; badge = '需刷新 / Stale'; tone = 'busy';
+      detail = '请刷新设备状态，以核对当前 FCI、模式和控制权。 / Refresh to check current FCI, mode and ownership.';
     } else if (deskState && deskState.recovery) {
       title = '设备有待处理的故障提示'; badge = '等待人工处理 / Your turn'; tone = 'busy';
       detail = deskState.confirmable
         ? '先检查下方具体故障、处理现场原因，再点击“确认当前故障”。 / Inspect the recovery below and resolve its physical cause before confirming it.'
         : '这类故障需要专门的现场恢复流程，不能用普通确认按钮处理。 / This fault requires a dedicated recovery procedure, not a generic confirmation.';
+    } else if (deskState?.control_status === 'other_session') {
+      title = '控制权在其他会话'; badge = '需交接 / Transfer needed'; tone = 'busy';
+      detail = 'Desk 无法从持有者名称判断对方是否已关闭。需要控制权时，请申请交接，并在持有方 Desk 确认 Grant。 / The holder name does not show whether that session is still open. Request control and confirm Grant in the holding Desk session.';
     } else if (deskState) {
-      title = '设备状态已更新'; badge = deskSynthetic ? 'Mock / 模拟状态' : '可以操作 / Available';
-      detail = '按需恢复设备，不会自动继续实验。 / Recover as needed; no automatic resume.';
+      title = '设备状态已更新'; badge = deskSynthetic ? 'Mock / 模拟状态' : 'Desk 已读取 / Desk sampled';
+      detail = '此处显示 Desk 读数。动作前还须读取机器人并核验空闲、无错误。 / Desk reading only. Motion requires a fresh, idle, error-free robot state.';
     } else {
       title = '准备查询设备状态'; badge = '准备查询 / Pending'; tone = 'loading';
       detail = '服务空闲后会自动查询一次，你也可以点击“刷新设备状态”。 / Status is read once when the service is idle; you can also refresh it manually.';
@@ -902,12 +1045,13 @@
         : 'Runtime 尚无采样 / No runtime measurement yet';
     }
     const stateHost = $('exp-desk-state');
-    const reading = experimentStatusError ? null : monitorBusy ? lastDeskState : deskState;
+    const historical = monitorBusy || deskReadPhase === 'expired';
+    const reading = experimentStatusError ? null : historical ? lastDeskState : deskState;
     stateHost.hidden = !reading;
     $('exp-desk-stamp').hidden = !reading && !monitorBusy;
     $('exp-desk-stamp').textContent = reading
       ? (deskSynthetic ? 'Mock · ' : '') +
-        (monitorBusy ? '上次 Desk 查询（历史值） / Previous Desk reading · ' : 'Desk 查询于 / Desk read at · ') +
+        (historical ? '上次 Desk 查询（历史值） / Previous Desk reading · ' : 'Desk 查询于 / Desk read at · ') +
         new Date(deskReadAt).toLocaleString()
       : '本页尚无 Desk 读数，空闲后自动查询 / No Desk reading on this page yet. It will load when available.';
     if (reading) {
@@ -940,21 +1084,25 @@
       : '仅确认上方显示的故障，不会自动解锁或继续实验。 / Only acknowledge the recovery shown above; no automatic unlock or resume.';
   }
   async function readDeskStatus() {
+    const sequence = ++deskSequence;
     deskState = null; deskReadPhase = 'loading'; deskReadError = ''; deskAutoReadAttempted = true;
     renderControls();
     try {
       const value = await request('desk-operation', {action: 'status'});
+      if (sequence !== deskSequence) return false;
       if (!value.ok) throw new Error(errorText_({message: value.error || 'desk_connection_or_status_failed'}));
       deskState = value.state; deskReadAt = Date.now(); deskSynthetic = !!value.synthetic;
       lastDeskState = deskState;
       deskReadPhase = 'ready';
       return true;
     } catch (error) {
+      if (sequence !== deskSequence) return false;
       deskReadPhase = 'error'; deskReadError = error.message;
       return false;
     } finally { renderControls(); }
   }
   async function deskAction(action) {
+    const owner = experiment.session_id;
     if (unlockingJoints) return;
     const view = deskState;
     if (action !== 'status' && action !== 'acquire' && !window.confirm(DESK_ACTIONS[action][1] +
@@ -971,6 +1119,7 @@
         const body = {action, confirmed: true};
         if (action === 'confirm_recovery') body.recovery_view_id = view && view.recovery_view_id;
         const value = await request('desk-operation', body);
+        if (owner !== experiment.session_id) return;
         output.textContent = deskResult(value);
         // The acquire receipt is produced only after Desk verifies has_control.
         // Never close optimistically just because the request was submitted.
@@ -978,6 +1127,7 @@
         try { await readDeskStatus(); } catch (_) { deskState = null; deskReadPhase = 'error'; deskReadError = '状态查询失败，请刷新重试 / Status query failed; refresh to retry'; }
       }
     } catch (error) {
+      if (owner !== experiment.session_id) return;
       deskState = null; deskReadPhase = 'error'; deskReadError = error.message; output.textContent = error.message;
       if (action === 'acquire') finishDeskGrantPrompt(false, error.message);
     }
@@ -991,18 +1141,23 @@
     unlockingJoints = true; deskState = null; renderControls();
     const output = $('exp-unlock-result');
     output.textContent = '正在请求解锁；首次控制权交接请在 Desk 点 Grant，最多等待 30 秒… / Requesting unlock; grant the first handover in Desk within 30 seconds…';
-    try { output.textContent = unlockResult(await request('unlock', {confirmed: true}));
+    const owner = experiment.session_id;
+    try { const value = await request('unlock', {confirmed: true});
+      if (owner !== experiment.session_id) return;
+      output.textContent = unlockResult(value);
       if (experiment.desk_panel_supported) {
         try { await readDeskStatus(); } catch (_) { deskState = null; deskReadPhase = 'error'; deskReadError = '状态刷新失败，操作结果保留在下方 / Status refresh failed; the operation result is retained below'; }
       } }
-    catch (error) { output.textContent = '解锁未完成 / Unlock not completed: ' + error.message; }
+    catch (error) { if (owner === experiment.session_id) output.textContent = '解锁未完成 / Unlock not completed: ' + error.message; }
     finally { unlockingJoints = false; renderControls(); }
   });
   async function releaseDeskControl() {
     if (unlockingJoints) return;
     unlockingJoints = true; deskState = null; renderControls();
     try {
+      const owner = experiment.session_id;
       const value = await request('desk-control/release', {});
+      if (owner !== experiment.session_id) return;
       $('exp-unlock-result').textContent = value.ok ? (value.synthetic ? 'Mock：模拟释放控制权 / Mock control release only' : 'Desk 控制权已释放 / Desk control released') : errorText_({message: value.error});
       if (experiment.desk_panel_supported) {
         try { await readDeskStatus(); } catch (_) { deskState = null; deskReadPhase = 'error'; deskReadError = '状态刷新失败，操作结果保留在下方 / Status refresh failed; the operation result is retained below'; }
@@ -1013,8 +1168,15 @@
     if (deskState?.has_control === true) await releaseDeskControl();
     else if (deskState?.has_control === false) await deskAction('acquire');
   });
+  $('exp-start-config').onclick = () => {
+    const settings = $('exp-fixed-initial');
+    settings.open = true;
+    settings.scrollIntoView({block:'center', behavior:'smooth'});
+  };
+  if ($('exp-next-position-save')) bind('exp-next-position-save', () =>
+    request('experiment/capture-next-position', {confirmed: true}));
   bind('exp-fixed-initial-save', async () => {
-    if (!confirm('确认机械臂已摆到所有任务共用的起点？保存只记录关节位置，不会移动机械臂，也不保存夹爪状态。\nConfirm this arm position as the shared start? Records joints only; no motion or gripper change.')) return;
+    if (!confirm('确认机械臂和夹爪已摆到所有任务共用的起点？保存记录关节位置与夹爪开度，不发送动作。\nSave this arm and gripper pose as the shared start? Records joints and gripper opening; no motion.')) return;
     await request('initial-position/capture', {confirmed: true});
     await refresh();
   });
@@ -1050,6 +1212,14 @@
       model_configuration_error_http_403: '访问被拒绝（HTTP 403） / Access denied (HTTP 403)',
       invalid_model_json: '服务已响应，但响应格式不符合要求 / Service responded with an invalid format',
       unexpected_model_response: '服务已响应，但模型未返回预期测试结果 / Model response did not match the test',
+      agent_codex_not_installed: '未安装官方 Codex / Official Codex is missing',
+      agent_claude_not_installed: '未安装官方 Claude Code / Official Claude Code is missing',
+      agent_auth_failed: '官方代理认证失败 / Agent authentication failed',
+      agent_rate_limited: '供应商限流或额度不足 / Provider quota or rate limit',
+      agent_endpoint_incompatible: '所选端点不兼容官方代理协议 / Endpoint incompatible with the selected CLI',
+      agent_request_timeout: '官方代理超过时间上限 / Agent deadline exceeded',
+      agent_request_failed: '官方代理请求失败 / Agent request failed',
+      agent_incomplete: '官方代理未报告正常结束 / Agent did not complete',
       model_test_failed: '测试失败 / Test failed'
     };
     try {
@@ -1067,7 +1237,11 @@
 
   function renderSettings() {
     if (!settings) return;
-    $('exp-test-api').disabled = apiTestBusy || !settings.api_test_supported;
+    $('exp-agent-capability').textContent = settings.coding_agents
+      ? '生成与复盘均使用官方 coding agent。复盘最多 5 分钟。 / Both stages use an official coding agent. Review limit 5 minutes.'
+      : '当前后台尚未加载 coding agent。请勿用旧后台启动新实验。 / Coding agent not loaded; reload the backend before starting.';
+    $('exp-test-api').title = '官方 CLI 连通快测，限时 30 秒，不含编码或复盘 / 30-second official CLI connectivity check; no coding or review';
+    $('exp-test-api').disabled = apiTestBusy || !settings.api_test_supported || !settings.coding_agents;
     if (!settings.api_test_supported) $('exp-api-test-result').textContent =
       '新功能等待后台重启后启用 / Backend restart required to enable this feature';
     const mode = $('exp-mode').value;
@@ -1111,11 +1285,8 @@
     $('exp-base-url').value = profile.base_url || '';
     $('exp-api-model').value = profile.model || '';
     $('exp-api-reasoning').value = profile.reasoning || settings.reasoning || 'medium';
-    $('exp-api-key').value = '';
-    $('exp-clear-key').checked = false;
-    $('exp-key-status').textContent = profile.key_saved ? '已保存 key；留空即保留 / Key saved; blank keeps it'
-      : profile.environment_key_loaded ? '可用服务端环境 key / Server environment key available'
-      : '尚无 key / No key stored';
+    $('exp-api-key').value = profile.api_key_env || (profile.provider === 'claude' ? 'ANTHROPIC_API_KEY' : 'ROBOT_MODEL_API_KEY');
+    $('exp-key-status').textContent = profile.environment_key_loaded ? '服务端环境密钥可用 / Server key available' : '服务端未设置密钥 / Server key missing';
     renderSettings();
   }
 
@@ -1150,7 +1321,7 @@
     else renderSettings();
   };
   $('exp-provider').onchange = () => {
-    if (draft && draft.id === null) $('exp-base-url').value = defaultBase($('exp-provider').value);
+    if (draft && draft.id === null) { $('exp-base-url').value = defaultBase($('exp-provider').value); $('exp-api-key').value = $('exp-provider').value === 'claude' ? 'ANTHROPIC_API_KEY' : 'ROBOT_MODEL_API_KEY'; }
   };
   $('exp-new-profile').onclick = () => {
     draft = {id: null};
@@ -1159,8 +1330,7 @@
     $('exp-base-url').value = defaultBase('openai');
     $('exp-api-model').value = '';
     $('exp-api-reasoning').value = 'medium';
-    $('exp-api-key').value = '';
-    $('exp-clear-key').checked = false;
+    $('exp-api-key').value = 'ROBOT_MODEL_API_KEY';
     $('exp-key-status').textContent = '新配置不会复制其他配置的 key / A new profile never copies a saved key';
     renderSettings();
     $('exp-profile-name').focus();
@@ -1173,8 +1343,7 @@
       if (!draft) loadDraft(settings.profile_id);
       Object.assign(body, {provider: $('exp-provider').value, profile_name: $('exp-profile-name').value,
         profile_reasoning: $('exp-api-reasoning').value,
-        profile: {base_url: $('exp-base-url').value, model: $('exp-api-model').value, api_key: $('exp-api-key').value},
-        clear_key: $('exp-clear-key').checked},
+        profile: {base_url: $('exp-base-url').value, model: $('exp-api-model').value, api_key_env: $('exp-api-key').value.trim()}},
         draft.id === null ? {create_profile: true} : {profile_id: draft.id});
     }
     settings = await request('experiment/settings', body);
@@ -1197,9 +1366,11 @@
     summary.textContent = '正在读取 / Loading…';
     try {
       // Before a run exists, preview the first message from what is in the form.
-      const payload = experiment.session_id && experiment.initial ? {}
+      const owner = experiment.session_id;
+      const payload = owner && !['completed','exhausted','stopped'].includes(experiment.status) && experiment.initial ? {}
         : {goal: $('exp-goal').value, criteria: $('exp-criteria').value};
       const data = await request('experiment/preview', payload);
+      if (owner !== experiment.session_id) return;
       const context = data.context || {};
       const images = (data.blocks || []).filter(b => b.type === 'image');
       summary.replaceChildren();
@@ -1239,6 +1410,7 @@
       && preset.criteria === $('exp-criteria').value.trim()
       && (preset.skills || '') === chosenLibrary()
       && Number(preset.speed || 0.05) === Number($('exp-speed').value)
+      && Number(preset.reset_speed_factor ?? 0.3) === Number($('exp-reset-speed').value)
       && (preset.record || '') === [...recordWanted].join(',');
   }
 
@@ -1291,6 +1463,7 @@
     $('exp-criteria').value = preset.criteria;
     $('exp-preset-name').value = preset.name;
     $('exp-speed').value = preset.speed || 0.05;
+    $('exp-reset-speed').value = preset.reset_speed_factor ?? 0.3;
     recordWanted = new Set((preset.record || '').split(',').map(x => x.trim()).filter(Boolean));
     renderRecordCameras();
     pendingReference = null;
@@ -1320,7 +1493,7 @@
 
   $('exp-preset-search').oninput = renderPresets;
   $('exp-preset-name').oninput = renderPresets;
-  for (const id of ['exp-goal', 'exp-criteria', 'exp-speed']) $(id).oninput = renderPresets;
+  for (const id of ['exp-goal', 'exp-criteria', 'exp-speed', 'exp-reset-speed']) $(id).oninput = renderPresets;
 
   bind('exp-preset-save', async () => {
     const name = $('exp-preset-name').value.trim();
@@ -1329,6 +1502,7 @@
     presets = (await request('experiment/presets', {
       name, goal: $('exp-goal').value, criteria: $('exp-criteria').value,
       skills: chosenLibrary(), speed: Number($('exp-speed').value),
+      reset_speed_factor: Number($('exp-reset-speed').value),
       record: [...recordWanted].join(',')})).presets || [];
     const saved = presets.find(p => p.name === name);
     selectedPreset = saved ? saved.id : null;
@@ -1406,14 +1580,17 @@
 
   $('exp-skills-choose').onclick = () => $('exp-skills-file').click();
   $('exp-skills-pick').onchange = () => { pendingReference = null; renderSkillChoice(); renderPresets(); };
-  $('exp-skills-file').onchange = async () => {
+  async function addReferenceFiles(incoming) {
     const input = $('exp-skills-file');
-    const files = Array.from(input.files);
+    let files = Array.from(incoming);
     if (!files.length || locked()) return;
     referenceFormBusy = true;
     renderControls();
     notice('');
     try {
+      const isZip = files.length === 1 && /\.zip$/i.test(files[0].name);
+      if (pendingReference && (isZip || pendingReference.bytes)) throw Error('先清除已有选择再添加 ZIP / Clear the selection before adding a ZIP');
+      if (!isZip && pendingReference?.files) files = [...pendingReference.files, ...files];
       const first = files[0];
       const size = files.reduce((total, file) => total + file.size, 0);
       if (files.length === 1 && /\.zip$/i.test(first.name)) {
@@ -1449,6 +1626,14 @@
       renderControls();
     }
   };
+
+  $('exp-skills-file').onchange = () => addReferenceFiles($('exp-skills-file').files);
+  for (const type of ['dragenter', 'dragover']) $('exp-meta-drop').addEventListener(type, event => {
+    event.preventDefault(); event.dataTransfer.dropEffect = locked() ? 'none' : 'copy';
+  });
+  $('exp-meta-drop').addEventListener('drop', event => {
+    event.preventDefault(); if (!locked()) addReferenceFiles(event.dataTransfer.files);
+  });
 
   async function uploadPendingReference() {
     const selection = pendingReference;
@@ -1560,7 +1745,7 @@
   }
 
   /* ----------------------------------------------------------- record archive */
-  const RECORD_STATUS = {completed: 'Agent 已结束 / Agent ended', exhausted: '八版用尽 / Budget exhausted',
+  const RECORD_STATUS = {completed: 'Agent 已结束 / Agent ended', exhausted: '八次额度用尽 / Budget exhausted',
     stopped: '人工结束 / Ended by operator', error: '出错 / Error', waiting_operator: '等待人工 / Waiting',
     waiting_reset: '等待复位 / Waiting for reset', interrupted: '重启中断 / Interrupted'};
 
@@ -1579,13 +1764,14 @@
     const host = $('exp-records');
     host.replaceChildren();
     $('exp-records-path').textContent = recordRows.length
-      ? '目录 / Directory: ' + recordRows[0].directory.replace(/\/[^/]+$/, '') : '';
+      ? '目录 / Directory: ' + (recordRows[0].directory || '').replace(/\/[^/]+$/, '') : '';
     if (!recordRows.length) {
       host.append(el('p', 'exp-trail-hint', '尚无实验记录 / No records yet'));
       renderRecordBulk();
       return;
     }
-    for (const row of recordRows) {
+    const query = $('exp-records-search').value.trim().toLowerCase();
+    for (const row of recordRows.filter(row => !query || [row.goal, row.criteria, row.operator_summary, ...(row.tags || [])].join(' ').toLowerCase().includes(query))) {
       const box = el('details', 'exp-record-row');
       box.dataset.success = row.succeeded ? 'yes' : 'no';
       const summary = el('summary');
@@ -1610,6 +1796,21 @@
         `${row.versions} 版 · ${RECORD_STATUS[row.status] || row.status}${row.synthetic ? ' · Mock' : ''}${row.active ? ' · 当前 / current' : ''}`));
       const body = el('div', 'exp-version-body');
       body.append(el('p', 'exp-records-path', '路径 / Path: ' + row.directory));
+      const meta = row.record_summary || {};
+      const refs = meta.references || {status:'unknown', names:[]};
+      body.append(el('p', '', `计次 / Attempts ${row.attempts}/8 · 程序 / Programs ${meta.programs ?? row.versions} · 成功版 / Successful ${(meta.success_versions || []).join(', ') || '—'} · Meta ${refs.status}: ${(refs.names || []).join(', ')}`));
+      body.append(el('p', '', `${meta.reason_code || row.status} · ${meta.reason || ''}`));
+      if (row.operator_summary) summary.append(el('span', 'exp-summary-preview', row.operator_summary));
+      const summaryInput = document.createElement('textarea'); summaryInput.value = row.operator_summary || '';
+      summaryInput.setAttribute('aria-label', '实验者总结 / Operator summary');
+      const summarySave = el('button', '', '保存总结 / Save summary');
+      summarySave.disabled = !['completed','exhausted','stopped'].includes(row.status);
+      summarySave.onclick = async () => {
+        summarySave.disabled = true;
+        try { await request('experiment/summary', {session_id:row.session_id, summary:summaryInput.value}); await loadRecords(); }
+        catch(error) { notice(error.message); summarySave.disabled = false; }
+      };
+      body.append(summaryInput, summarySave);
       const actions = el('div', 'actions');
       const open = el('button', '', '查看记录 / View record');
       open.type = 'button';
@@ -1618,7 +1819,16 @@
         try {
           const full = await request('experiment/record?id=' + encodeURIComponent(row.session_id));
           for (const version of full.versions || []) {
-            for (const [camera, video] of Object.entries(version.videos || {})) {
+            const replay = el('button', '', `复位重跑 / Rerun ${version.version} ${version.program_id || ''}`);
+            const video = document.createElement('input'); video.type = 'checkbox';
+            const label = el('label', 'exp-check', '重跑录制 global / Record replay'); label.append(video);
+            replay.disabled = version.status !== 'finished' || experiment.busy ||
+              (experiment.session_id !== row.session_id && !['idle','completed','exhausted','stopped'].includes(experiment.status));
+            replay.onclick = event => replayVersion(event, version, row.session_id, full, video.checked);
+            body.append(replay, label);
+            for (const program of version.programs || []) appendProgramVideos(body, program, row.session_id);
+            for (const replay of version.replays || []) appendProgramVideos(body, replay, row.session_id);
+            for (const [camera, video] of Object.entries(version.programs ? {} : (version.videos || {}))) {
               const clip = el('div', 'exp-video');
               clip.append(el('strong', '', `${version.version} · ${camera}`));
               if (video.written) {
@@ -1657,13 +1867,17 @@
     renderRecordBulk();
   }
 
+  let recordsSequence = 0;
   async function loadRecords() {
+    const sequence = ++recordsSequence;
     try {
-      recordRows = (await request('experiment/records')).records || [];
+      const rows = (await request('experiment/records')).records || [];
+      if (sequence !== recordsSequence) return;
+      recordRows = rows;
       const live = new Set(recordRows.map(r => r.session_id));
       recordPicked = new Set([...recordPicked].filter(id => live.has(id)));
       renderRecords();
-    } catch (error) { $('exp-records').replaceChildren(el('p', 'chat-error', errorText_({message: error.message}))); }
+    } catch (error) { if (sequence === recordsSequence) $('exp-records').replaceChildren(el('p', 'chat-error', errorText_({message: error.message}))); }
   }
 
   $('exp-records-all').onchange = () => {
@@ -1688,38 +1902,52 @@
     notice(`已删除 ${ids.length} 条记录 / Deleted ${ids.length} records`);
   });
   $('exp-records-refresh').onclick = loadRecords;
+  $('exp-records-search').oninput = renderRecords;
 
   /* ---------------------------------------------------------------------- poll */
-  async function refresh() {
-    if (refreshing) return;
+  async function refresh(force = false) {
+    if (refreshing && !force) return;
+    const sequence = ++refreshSequence;
     refreshing = true;
     try {
-      const next = await request('experiment/state');
+      let next;
+      try {next=await request('experiment/state',undefined,pollHeaders);}
+      catch (error) {
+        if (sequence !== refreshSequence) return;
+        experimentReadIssue=readDelay(error);
+        experimentStatusError=true; ++deskSequence; deskState=null; deskAutoReadAttempted=false; deskReadPhase='waiting';
+        renderControls();return;
+      }
+      if (sequence !== refreshSequence) return;
+      lastExperimentPoll=Date.now();experimentReadIssue='';
       experimentLoaded = true;
       experimentStatusError = false;
       const changed = next.session_id !== experiment.session_id;
       if (changed) {
         $('exp-versions').replaceChildren();
-        shown = 0;
+        clearTimeout(replayTimer); replayTimer = null; shown = 0;
+        lastDeskState = null; deskReadAt = 0; deskReadError = '';
+        if (deskGrantPending) finishDeskGrantPrompt(false, '实验已切换，请刷新设备状态 / Experiment changed; refresh device status');
+        $('exp-note').value = '';
+        for (const id of ['exp-note-status','exp-unlock-result','exp-release-result','exp-prompt-body','exp-prompt-summary']) $(id).textContent = '';
         if (next.goal) $('exp-goal').value = next.goal;
         if (next.criteria) $('exp-criteria').value = next.criteria;
       }
       const settled = experiment.busy && !next.busy;
       const deskSettled = deskBusy() && !deskBusy(next);
-      if (changed || deskSettled || deskBusy(next)) { deskAutoReadAttempted = false; deskState = null; deskReadPhase = 'waiting'; }
+      if (changed || deskSettled || deskBusy(next)) { ++deskSequence; deskAutoReadAttempted = false; deskState = null; deskReadPhase = 'waiting'; }
+      if (deskState && Date.now() - deskReadAt >= 55000) {
+        deskState = null; deskReadPhase = 'expired';
+      }
       experiment = next;
       render();
       // A finished run is a new archive entry; refresh the list once, not per poll.
-      if (changed || settled) loadRecords();
+      if ((changed || settled) && $('exp-records-card').open) loadRecords();
       if (!deskBusy(next) && next.desk_panel_supported && !unlockingJoints && !deskAutoReadAttempted && !$('experiment-panel').hidden) {
         deskAutoReadAttempted = true;
         deskAction('status').catch(() => {});
       }
-    } catch (error) {
-      experimentStatusError = true;
-      renderControls();
-      throw error;
-    } finally { refreshing = false; }
+    } finally { if (sequence === refreshSequence) refreshing = false; }
   }
 
   for (const link of document.querySelectorAll('.exp-layout a[href^="#"]')) {
@@ -1738,9 +1966,9 @@
   loadPresets();
   loadSkills();
   loadCameras();
-  loadRecords();
+  $('exp-records-card').addEventListener('toggle',()=>{if ($('exp-records-card').open) loadRecords();});
   refresh().catch(error => notice(error.message));
   setInterval(() => {
-    if (!$('experiment-panel').hidden) refresh().catch(error => { $('exp-now-detail').textContent = error.message; });
+    if (!document.hidden && !$('experiment-panel').hidden) refresh().catch(error => { $('exp-now-detail').textContent = error.message; });
   }, 1200);
 })();

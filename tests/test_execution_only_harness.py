@@ -69,7 +69,9 @@ class ExecutionOnlyHarnessTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.driver=FakeDriver()
         self.sdk=SimpleNamespace(cfg=config(),run_dir=Path(self.temp.name),close=lambda:None)
         self.adapter=SoftwareFR3(self.sdk,cameras={'unavailable_camera':Mock()},driver=self.driver)
-        self.runtime=StationRuntime(self.adapter,Path(self.temp.name)/'runtime',allow_motion=True)
+        self.runtime=StationRuntime(self.adapter,Path(self.temp.name)/'runtime',allow_motion=True,
+            initial_position_path=Path(self.temp.name)/'initial-position.json')
+        self.runtime.initial_position_store.save(self.adapter.get_robot_state())
         self.provider=Mock()
         self.api=PublicAPI(self.runtime,MockReachTask.context,providers={'segmentation':self.provider})
         self.no_camera=patch.object(self.adapter,'get_observation',side_effect=AssertionError('implicit camera call'))

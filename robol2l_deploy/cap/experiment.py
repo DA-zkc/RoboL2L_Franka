@@ -1,10 +1,11 @@
-"""Single-task physical experiments: reset confirmation before each of eight versions.
+"""Single-task physical experiments with eight measured-motion attempts.
 
 This is orchestration only. Every motion, including human-requested return, uses
 the installed Runtime and public API. Loading records never launches anything.
 """
 import ast
 import copy
+import re
 import hashlib
 import json
 import math
@@ -13,40 +14,51 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from .request_evidence import ModelCallFailure, MODEL_RETRY_TIMEOUT_S
 from ..contracts import TaskContext
 from .program import ProgramExecutor, compact
 from .model import messages
 from .session import decision
 from .storage import write_json
+from .attempt_motion import POLICY_NAME
+from .request_evidence import record_model_call
+from .model_wait import ModelWaitCancelled
 
 TERMINAL = {'completed', 'exhausted', 'stopped'}
 WAITING = {'waiting_reset', 'paused', 'interrupted', 'waiting_operator', 'error'}
 POLICY = '''\nEXPERIMENT PROTOCOL (overrides the general continuation/revision policy):
-One fixed physical task, at most eight executed programs v00..v07. No seed sweeps,
+One fixed physical task, at most eight counted attempts v00..v07. No seed sweeps,
 training, ablations or unseen evaluation. Each program is a complete attempt from
 the recorded initial scene. Never reset/Home/restore the scene yourself.
 
-ORDER OF EVENTS: when a station fixed initial position is configured, the first
-attempt also requires human-authorized return to that position before observation
-and generation. Otherwise the first attempt starts after human scene confirmation. Before
+ORDER OF EVENTS: when a station fixed initial position is configured, Start
+authorizes return of the arm and gripper to that frozen target, then capture of
+the actual initial scene and generation of the first program. No second first-round
+confirmation is required. Otherwise a mock first attempt starts after scene confirmation. Before
 each subsequent attempt with motion or uncertain motion evidence, the human
 restores props, clears held objects/contact and authorizes arm and gripper reset;
-the host uses Runtime to return to the immutable station initial position
+the host uses Runtime to return to the initial position frozen for this experiment
 (or the recorded initial joints for legacy experiments), then restore the
-experiment's recorded initial gripper opening, and verifies both. Only after
+frozen fixed gripper opening (legacy: the experiment's initial opening), and verifies both. Only after
 successful reset does the host read a fresh observation and
 ask you to write that attempt's program
 against that fresh observation. So the scene you are shown is the confirmed
 starting scene, not the scene a previous attempt left behind.
 
-NO-MOTION EXCEPTION: the host may skip the human reset gate only when Runtime
-sent no arm or gripper commands and measured joint positions, velocities and
-gripper openings stayed unchanged within the recorded measurement tolerances.
-Then it reads a fresh observation and asks for a new program automatically.
-A dispatched motion, gripper action, fault, unknown evidence, pause, assist or
-restart never qualifies. The failed attempt still counts toward the eight-version
-budget. Do not claim no motion yourself to bypass the gate; only host evidence
-can grant this exception. Review drafts still are not dispatched.
+MOTION ACCOUNTING: for measured_motion_v1 experiments, one version may contain
+many complete programs c001, c002, ... . The host counts a physical attempt when
+measured cumulative joint travel or deviation from the fixed initial joint target
+reaches 0.02 rad, or measured TCP deviation reaches 0.005 m. A gripper dispatch
+also counts, without proving arrival. Planned motion alone does not count.
+When experiment.same_scene_retry is present, inspect feedback, explain the
+correction in post/pre_a and return a complete revised program for THE SAME
+VERSION. The host reuses the original observation, with no reset and no new host
+images. It is not a fresh image. Travel accumulates across code revisions.
+Missing evidence, failed/unknown actions, fault, pause and external assistance
+stop automatic repair. After a counted version, another version always requires
+fresh human reset authorization. There is no reset-authorization skip branch.
+Legacy experiments retain their recorded executor-based counts, without automatic
+reset skipping. Restart never resumes either protocol automatically.
 
 AUTHORIZATION ORDER: generate program -> host AST validation and compilation ->
 host enables this execution segment through the installed Runtime -> execute ->
@@ -81,20 +93,19 @@ assist_evidence must identify the actual observation, failed call or missing inp
 Never use assist to request motion authorization, code approval or code repair.
 Normal inactive authorization flags are not external-intervention evidence.
 AttributeError/TypeError and other program errors belong to agent code repair:
-in review, record POST and return kind=program to request the next version after
-human-authorized host return. Do not ask a human to fix code. For non-assist decisions, omit the
+in same_scene_retry, record POST and return a corrected complete program; after
+a counted execution request the next version after human-authorized host return. Do not ask a human to fix code. For non-assist decisions, omit the
 assist fields (or use empty strings if the transport schema requires them).
 During review, authorization has been revoked again. Analyse the result without
-requesting re-enablement; another version needs human reset authorization unless
-the host verifies the no-motion exception above.
+requesting re-enablement; another version needs fresh human reset authorization.
 
 The human confirms scene safety and authorizes the host arm-and-gripper reset. The human does NOT review,
 approve or correct your program, and there is no human code gate: once you return a
 program it is checked by machine and dispatched. Whether the code is correct is
 your responsibility. Invalid or unparseable programs are rejected by a static
 check and returned to you WITHOUT consuming an attempt; after three rejections in
-a row the host stops and waits for a human. A program that reaches the executor
-counts as an attempt even if planning fails or nothing moves.
+a row the host stops and waits for a human. Only legacy experiments count every executor entry. New experiments use the
+measured-motion accounting above; an uncounted execution stays in the same version.
 
 SPEED: the operator sets a recommended starting speed factor for this run and
 it is given to you as experiment.operator_speed_recommendation. Use it as your
@@ -110,8 +121,8 @@ the operator as the experiment record:
   post  - at review time, what the feedback and fresh images actually show.
 Keep `reason` as a short summary; put the detail in these fields.
 
-Programs may have multiple public calls. After an execution, inspect the fresh
-feedback and images: return finish only if they support completion, assist if
+Programs may have multiple public calls. After a counted execution, inspect its fresh
+feedback and images (same-scene repairs use the original image): return finish only if they support completion, assist if
 blocked, otherwise return a program to request one more attempt. At review time
 `source` is still required by the response schema but is NOT dispatched: the host
 discards it and asks you again after the next human reset confirmation, so every
@@ -175,6 +186,8 @@ class ExperimentController:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.skills = skills
         self.lock = threading.RLock()
+        self._failed_call = None
+        self._generation_resume = None
         self.thread = None
         self.replay = None
         self.stop = threading.Event()
@@ -183,26 +196,42 @@ class ExperimentController:
         self.desk_recovery_ready = threading.Event()
         self.state = None
         self.folder = None
-        paths = list(self.directory.glob('*/experiment.json'))
-        if paths:
-            path = max(paths, key=lambda p: p.stat().st_mtime_ns)
-            self.folder = path.parent
-            self.state = json.loads(path.read_text())
-            interrupted_replay = False
-            for entry in self.state.get('versions', []):
-                for replay in entry.get('replays', []):
-                    if replay['status'] in ('returning', 'observing', 'executing'):
-                        replay.update(status='interrupted', reason='process_restarted_no_replay')
-                        interrupted_replay = True
-            if interrupted_replay:
-                self.save()
-            if self.state['status'] not in TERMINAL:
+        # A shared archive is evidence, never a selector for live state. Only
+        # this Runtime history directory may nominate its interrupted work.
+        store = hashlib.sha256(str(self.directory.resolve()).encode()).hexdigest()
+        self.owner_file = runtime.directory / ('experiment-owner-' + store + '.json')
+        if self.owner_file.exists():
+            owner = json.loads(self.owner_file.read_text())
+            for key in ('replay', 'current'):
+                session = owner.get(key)
+                if session is None: continue
+                if not isinstance(session, str) or not re.fullmatch(r'[0-9a-f]{32}', session):
+                    raise ValueError('invalid_experiment_owner')
+                folder = self.directory / session
+                path = folder / 'experiment.json'
+                if not path.exists(): continue  # Archive explicitly deleted.
+                record = json.loads(path.read_text())
+                if record['session_id'] != session: raise ValueError('invalid_experiment_owner')
+                if key == 'replay':
+                    for entry in record.get('versions', []):
+                        for replay in entry.get('replays', []):
+                            if replay.get('id') == owner.get('replay_id') and replay['status'] in ('returning', 'observing', 'executing'):
+                                replay.update(status='interrupted', reason='process_restarted_no_replay')
+                                write_json(path, record)
+                    continue
+                if record['status'] in TERMINAL: continue
+                self.folder, self.state = folder, record
                 self.state['history'].append({'restart_interruption': {
-                    'previous_status': self.state['status'], 'attempts_reserved': self.state['attempts'],
-                    'unfinished_versions': [v for v in self.state['versions'] if v['status'] != 'finished'],
+                    'previous_status': record['status'], 'attempts_reserved': record['attempts'],
+                    'unfinished_versions': [v for v in record['versions'] if v['status'] != 'finished'],
                     'instruction': 'Do not replay. Human must inspect device and restore scene before continuing.'}})
-                self.state.update(status='interrupted', reason='process_restarted_no_replay', pending=None)
-                self.save()
+                self.save('interrupted', reason='process_restarted_no_replay', pending=None)
+            self._own(self.state)
+
+    def _own(self, current, replay=None):
+        write_json(self.owner_file, dict(current=current['session_id'] if current else None,
+                                         replay=self.state['session_id'] if replay else None,
+                                         replay_id=replay['id'] if replay else None))
 
     def busy(self):
         return bool(self.thread and self.thread.is_alive())
@@ -238,9 +267,18 @@ class ExperimentController:
     def snapshot(self):
         with self.lock:
             result = outcome_view(self.state) if self.state else {'status': 'idle', 'attempts': 0}
+            if result['status'] in TERMINAL | {'interrupted'}:
+                # Preserve evidence in record(), while keeping active controls clean.
+                for key in ('error_category', 'camera_failure', 'same_scene_retry'):
+                    result.pop(key, None)
+                if result['status'] == 'stopped': result.pop('reason', None)
+                if (result.get('model_failure') or {}).get('status') == 'failed':
+                    result.pop('model_failure')
             result['busy'] = self.busy()
             result['desk_busy'] = self.desk_busy()
             result['initial_position_config'] = self.runtime.initial_position_status()
+            queued = self._next_position_store()
+            result['next_experiment_initial_position'] = queued.snapshot() if queued else None
             result['version_replay_supported'] = True
             if self.replay is not None:
                 result['active_replay_version'] = self.replay['version']
@@ -248,7 +286,18 @@ class ExperimentController:
             result['maximum_attempts'] = 8
             result['authorized_reset_supported'] = True
             result['gripper_reset_supported'] = True
-            result['no_motion_retry_supported'] = True
+            result['no_motion_retry_supported'] = False
+            result['motion_attempts_supported'] = True
+            result['start_returns_before_capture'] = True
+            result['historical_replay_supported'] = True
+            result['operator_summary_supported'] = True
+            result['independent_reset_speed_supported'] = True
+            result['model_wait_cancellation_supported'] = True
+            result['model_retry_supported'] = self._can_retry_model()
+            result['model_failure_blocks_reset'] = self._model_blocks_reset()
+            result['initialization_retry_available'] = self._can_retry_init()
+            result['review_timeout_s'] = 300
+            result['review_retry_supported'] = self._can_retry_review()
             result['desk_panel_supported'] = True
             result['execution_fci_supported'] = True
             result['operator_note_supported'] = True
@@ -269,10 +318,14 @@ class ExperimentController:
     def _launch(self, fn):
         if self.busy(): raise ValueError('experiment_busy')
         self.desk_recovery_ready.clear()
-        self.stop.clear()
+        self.stop = threading.Event()
         def work():
             try:
                 fn()
+            except ModelCallFailure as error:
+                self.save('error', reason=error.code, error_category=('model_configuration' if error.code.startswith('model_configuration_error_') else 'model_request'), pending=None)
+            except ModelWaitCancelled:
+                self.save('paused', reason='model_wait_cancelled', pending=None, error_category=None)
             except Exception as error:
                 from ..cameras import CameraUnavailable
                 if isinstance(error,CameraUnavailable):
@@ -284,7 +337,7 @@ class ExperimentController:
                 # them a timeout reaches the operator as a bare "RuntimeError".
                 reason = str(error) if str(error).startswith(
                     ('model_configuration_error_', 'model_request_failed_http_', 'model_request_timeout', 'model_transport_failed',
-                     'api_key_missing', 'model_name_missing', 'codex_', 'model_assistance_protocol_error', 'model_response_validation_failed')
+                     'model_requests_still_finishing', 'api_key_missing', 'model_name_missing', 'codex_', 'model_assistance_protocol_error', 'model_response_validation_failed')
                 ) else type(error).__name__
                 self.save('waiting_operator' if self.runtime.faulted else 'error', reason=reason,
                           error_category='model_configuration' if reason.startswith('model_configuration_error_') else 'model_protocol' if reason in ('model_assistance_protocol_error','model_response_validation_failed') else 'execution_or_service')
@@ -310,6 +363,13 @@ class ExperimentController:
             from ..physical import authorize
             authorize(self.runtime, self.context().task_name, self.state['authorization'])
 
+    def _executor(self):
+        executor = ProgramExecutor(self.runtime, self.context())
+        reference = self.state.get('initial_position') or {}
+        if reference and self.state.get('record_schema') == 2:
+            executor.api.environment.experiment_home = reference
+        return executor
+
     def context(self):
         return TaskContext('physical-experiment', 0, 'experiment-' + self.state['session_id'],
             self.state['goal'] + '\nCompletion criteria: ' + self.state['criteria'],
@@ -329,8 +389,41 @@ class ExperimentController:
         write_json(self.folder / (name + '.json'), value)
         return observation, value
 
+    def _next_position_store(self):
+        from ..initial_position import InitialPositionStore
+        station = self.runtime.initial_position_store
+        if station is None:
+            return None
+        return InitialPositionStore(station.path.with_name(station.path.stem + '-next-experiment.json'),
+                                    station.identity, station.synthetic)
+
+    def capture_next_position(self, confirmed, *, use_current_gripper=False):
+        from ..initial_position import digest, valid_gripper
+        with self.lock, self.runtime.lease():
+            if confirmed is not True:
+                raise ValueError('initial_position_confirmation_required')
+            if type(use_current_gripper) is not bool:
+                raise ValueError('invalid_gripper_reference_selection')
+            if self.active() or self.busy() or self.runtime.allow_motion or self.runtime.faulted:
+                raise ValueError('initial_position_requires_idle_read_only_station')
+            fixed = self.runtime.fixed_initial_position()
+            if not fixed or not valid_gripper(fixed.get('gripper_positions')):
+                raise ValueError('fixed_initial_gripper_missing_save_position_again')
+            store = self._next_position_store()
+            state = self.runtime.get_robot_state()
+            reference = store.measurement(state)
+            reference.pop('sha256')
+            reference.update(scope='next_experiment', station_reference_sha256=fixed['sha256'],
+                             measured_gripper_positions=reference['gripper_positions'],
+                             gripper_positions=reference['gripper_positions'] if use_current_gripper else fixed['gripper_positions'],
+                             gripper_target_source='current_measurement' if use_current_gripper else 'station_reference')
+            reference['sha256'] = digest(reference)
+            write_json(store.path, reference)
+            self.runtime.event('human_next_experiment_position_saved', reference=reference, motion_sent=False)
+            return dict(reference=reference, motion_sent=False)
+
     def start(self, goal, criteria, confirmed, authorization='', task_metadata=None, speed_factor=None,
-              record_cameras=None):
+              record_cameras=None, reset_speed_factor=0.3):
         with self.lock:
             if self.busy() or self.active(): raise ValueError('experiment_already_active')
             if confirmed is not True: raise ValueError('experiment_confirmation_required')
@@ -342,43 +435,94 @@ class ExperimentController:
             speed = DEFAULT_SPEED if speed_factor is None else speed_factor
             if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
                 raise ValueError('speed_factor_must_be_above_0_and_at_most_1')
+            if (isinstance(reset_speed_factor, bool) or not isinstance(reset_speed_factor, (int, float))
+                    or not math.isfinite(reset_speed_factor) or not 0 < reset_speed_factor <= 1):
+                raise ValueError('reset_speed_factor_must_be_above_0_and_at_most_1')
             initial_position = self.runtime.fixed_initial_position()
+            queued = self._next_position_store()
+            override = queued.load() if queued else None
+            if override:
+                if (override.get('scope') != 'next_experiment'
+                        or override.get('station_reference_sha256') != initial_position['sha256']):
+                    raise ValueError('next_experiment_position_station_reference_changed')
+                initial_position = override
+            if initial_position:
+                opening = initial_position.get('gripper_positions', {}).get('primary')
+                if type(opening) not in (int, float) or not math.isfinite(opening) or not 0 <= opening <= 1:
+                    raise ValueError('fixed_initial_gripper_missing_save_position_again')
             model = self.model_factory()  # Validate settings before capturing an experiment.
             if getattr(model, 'label', '') == 'feedback_fixture_not_llm' and self.runtime.adapter.synthetic:
                 task_metadata = {'target_position_m': [0, 0, .31], 'gripper_position': .5}
             # Last, so a rejected model or form leaves the station exactly as it was.
+            if initial_position:
+                self._validate_frozen_reference(initial_position, start_read=True)
             acknowledged = self._acknowledge('human_started_experiment')
             session = uuid4().hex
             self.folder = self.directory / session
             self.folder.mkdir()
+            if override:
+                # Claim before any worker can run. A crash cannot apply this to a second run.
+                queued.path.rename(self.folder / 'one-time-initial-position.json')
+            self._failed_call = self._generation_resume = None
             self.state = dict(session_id=session, status='capturing', goal=goal, criteria=criteria,
                 authorization=authorization or 'Human started and confirmed this experiment: ' + goal,
                 synthetic=self.runtime.adapter.synthetic, physical_task_success=False,
                 attempts=0, versions=[], history=[], events=[], pending=None, steps=[],
-                initial_position=initial_position,
+                initial=None, initial_position=initial_position, record_schema=2, attempt_policy=POLICY_NAME,
+                start_policy='return_then_capture' if initial_position else 'legacy_capture_only',
+                reset_speed_factor=float(reset_speed_factor),
+                reference_material=self._configured_references(),
                 interventions=[dict(time=time.time(), kind='human_started_experiment', fault_acknowledged=True,
                                     acknowledged_robot_state=acknowledged)] if acknowledged else [],
                 speed_factor=float(speed), record_cameras=cameras, tags=[],
                 model=getattr(model, 'settings', {'model': model.label}), task_metadata=task_metadata or {})
+            if getattr(model,'label','') in ('official_api_coding_agent','codex_chatgpt_coding_agent'):
+                self.state['player_protocol'] = 'franka_player_prompt_v2'
             self.save('capturing')
+            self._own(self.state)
+            self.runtime.begin_experiment_scope(session)
             for node in ('START', 'SETUP', 'CLICK'): self.step(node)
             def capture():
+                if initial_position:
+                    self.step('RESET')
+                    self.save('returning')
+                    if not self._return_robot():
+                        return
+                if self.stop.is_set() or self.runtime.paused:
+                    self.save('paused'); return
                 self.step('SNAP')
                 _, initial = self.observe('initial')
-                self.save('paused' if self.stop.is_set() else 'waiting_reset', initial=initial, reason='confirm_initial_scene_before_first_attempt')
+                if initial_position:
+                    self.save('observing', initial=initial, fixed_initial_observed=True)
+                    self._cycle()
+                else:
+                    self.save('waiting_reset', initial=initial, reason='confirm_initial_scene_before_first_attempt')
             return self._launch(capture)
 
     def check_session(self, session_id):
         if not self.state or session_id != self.state['session_id']: raise ValueError('experiment_session_changed')
         if self.state['synthetic'] != self.runtime.adapter.synthetic: raise ValueError('experiment_device_changed')
         reference = self.state.get('initial_position')
-        if self.runtime.initial_position_store is not None:
+        if self.runtime.initial_position_store is not None and self.state.get('record_schema') != 2:
             current = self.runtime.fixed_initial_position()
             if not reference or reference['sha256'] != current['sha256']:
                 raise ValueError('experiment_initial_position_changed_start_new')
+        if reference and self.state.get('record_schema') == 2:
+            self._validate_frozen_reference(reference)
         initial = self.state.get('initial')
-        if not initial: raise ValueError('initial_capture_missing_start_new_experiment')
+        if not initial:
+            if reference and self.state.get('record_schema') == 2: return
+            raise ValueError('initial_capture_missing_start_new_experiment')
         if initial['device_binding'] != self.runtime.adapter.device_binding(): raise ValueError('experiment_device_changed')
+
+    def _validate_frozen_reference(self, reference, *, start_read=False):
+        from ..initial_position import digest
+        data = {k: v for k, v in reference.items() if k != 'sha256'}
+        store = self.runtime.initial_position_store
+        if reference.get('sha256') != digest(data) or (store and reference.get('identity') != store.identity):
+            raise ValueError('initial_position_invalid_or_station_changed')
+        state = self.runtime.read_experiment_start_state() if start_read else self.runtime.get_robot_state()
+        self.runtime.validate_initial_position(reference, state)
 
     def record_unlock(self, receipt):
         """Keep the actual Desk brake result, including failures, in the live run."""
@@ -428,6 +572,7 @@ class ExperimentController:
             if confirmed is not True or not isinstance(note, str): raise ValueError('human_reset_confirmation_required')
             if type(expected_attempt) is not int or expected_attempt != self.state['attempts']:
                 raise ValueError('stale_reset_confirmation_refresh_panel')
+            if self._model_blocks_reset(): raise ValueError('resolve_failed_model_request_before_reset')
             needs_return = self.state['attempts'] < 8 and (self.state['attempts'] > 0 or bool(self.state.get('initial_position')))
             # Older pages only asserted that reset had already happened. Never
             # turn their old request into a motion authorization implicitly.
@@ -455,12 +600,31 @@ class ExperimentController:
                 self._cycle()
             return self._launch(resume)
 
-    def replay_version(self, session_id, version, confirmed, expected_attempt, expected_replays):
+    def replay_version(self, session_id, version, confirmed, expected_attempt, expected_replays, record_global=False):
         """A human-authorized single execution, independent of the learning budget."""
         with self.lock:
-            self.check_session(session_id)
-            if confirmed is not True:
+            if self.busy(): raise ValueError('experiment_busy')
+            candidate = self.state
+            if not candidate or candidate['session_id'] != session_id:
+                if self.active(): raise ValueError('end_current_experiment_before_replay')
+                self._known([session_id])
+                candidate = json.loads((self.directory / session_id / 'experiment.json').read_text())
+            if type(record_global) is not bool or confirmed is not True:
                 raise ValueError('explicit_replay_confirmation_required')
+            if record_global and 'global' not in self.runtime.adapter.cameras:
+                raise ValueError('global_camera_unavailable')
+            # Validate candidate without selecting a different record on a rejected request.
+            previous_state, previous_folder = self.state, self.folder
+            self.state, self.folder = candidate, self.directory / session_id
+            try:
+                return self._replay_current(session_id, version, expected_attempt, expected_replays, record_global, previous_state, previous_folder)
+            except Exception:
+                self.state, self.folder = previous_state, previous_folder
+                raise
+
+    def _replay_current(self, session_id, version, expected_attempt, expected_replays, record_global, previous_state, previous_folder):
+        with self.lock:
+            self.check_session(session_id)
             if self.busy() or self.state['status'] not in WAITING | TERMINAL:
                 raise ValueError('experiment_busy')
             entry = next((v for v in self.state['versions'] if v['version'] == version), None)
@@ -469,7 +633,13 @@ class ExperimentController:
             if (type(expected_attempt) is not int or expected_attempt != self.state['attempts']
                     or type(expected_replays) is not int or expected_replays != len(entry.get('replays', []))):
                 raise ValueError('stale_replay_request_refresh_panel')
+            if not isinstance(version, str) or len(version) != 3 or version[0] != 'v' or not version[1:].isdigit():
+                raise ValueError('invalid_version')
             archive = self.folder / version
+            if entry.get('programs'):
+                archive = archive / entry['programs'][-1]['program_id']
+            if not archive.resolve().is_relative_to(self.folder.resolve()):
+                raise ValueError('invalid_archived_source_path')
             try:
                 source = (archive / 'source.py').read_bytes().decode('utf-8')
                 receipt = json.loads((archive / 'result.json').read_text())
@@ -485,13 +655,22 @@ class ExperimentController:
             compile(tree, '<archived-version>', 'exec')
             acknowledged = self._acknowledge('human_confirmed_version_replay')
             replay = dict(id=uuid4().hex, version=version, source_sha256=digest, status='returning',
-                          requested_s=time.time(), synthetic=self.runtime.adapter.synthetic)
+                          requested_s=time.time(), synthetic=self.runtime.adapter.synthetic,
+                          program_id=entry.get('program_id'), record_global=record_global)
             entry.setdefault('replays', []).append(replay)
             self.state['interventions'].append(dict(time=replay['requested_s'], kind='human_authorized_version_replay',
                 version=version, replay_id=replay['id'], acknowledged_robot_state=acknowledged))
+            self._own(previous_state, replay)
             self.save()
             self.replay = replay
-            return self._launch(lambda: self._run_replay(replay, source))
+            def run():
+                try:
+                    self._run_replay(replay, source)
+                finally:
+                    with self.lock:
+                        self.state, self.folder = previous_state, previous_folder
+                        self._own(previous_state)
+            return self._launch(run)
 
     def _run_replay(self, replay, source):
         name = 'replay-' + replay['id']
@@ -518,8 +697,8 @@ class ExperimentController:
             update(status='executing')
             from .recording import AttemptRecording
             directory = self.folder / 'replays' / replay['id']
-            with AttemptRecording(self.runtime, self.folder, self.state.get('record_cameras'), name) as recording:
-                feedback = ProgramExecutor(self.runtime, self.context()).execute(source, directory,
+            with AttemptRecording(self.runtime, self.folder, ['global'] if replay['record_global'] else [], name) as recording:
+                feedback = self._executor().execute(source, directory,
                     should_stop=self.stop.is_set)
             self._revoke()
             update(result_file='replays/' + replay['id'] + '/result.json', program_ok=feedback['ok'])
@@ -543,7 +722,7 @@ class ExperimentController:
 
     def build_request(self, observation, phase, history=None):
         """The exact payload sent to the model, so the console can show it."""
-        executor = ProgramExecutor(self.runtime, self.context())
+        executor = self._executor()
         request = messages(executor.api, observation, self.state['history'] if history is None else history, {})
         request[0]['content'] += POLICY
         context = json.loads(request[1]['content'][0]['text'])
@@ -551,8 +730,10 @@ class ExperimentController:
                                      operator_notes=[dict(time=i.get('time'), note=i['note'], kind=i['kind'])
                                          for i in self.state.get('interventions', []) if i.get('note')],
                                      initial=self.state['initial'], initial_position=self.state.get('initial_position'),
+                                     attempt_policy=self.state.get('attempt_policy', 'legacy_executed_program'),
+                                     same_scene_retry=self.state.get('same_scene_retry'),
                                      reset_confirmed=phase == 'generate',
-                                     reset_policy='human_authorized_return_unless_host_verified_no_motion',
+                                     reset_policy='fresh_human_authorization_between_counted_versions',
                                      execution_authorization=dict(
                                          task_authorization_recorded=bool(self.state.get('authorization')),
                                          motion_enabled_now=bool(self.runtime.allow_motion),
@@ -592,10 +773,37 @@ class ExperimentController:
         request.insert(1, {'role': 'user', 'content': [{'type': 'text', 'text': assignment}]})
         return request, context
 
-    def _decide(self, model, observation, phase):
-        request, _ = self.build_request(observation, phase)
+    def _request_program_id(self, phase):
+        versions = self.state['versions']
+        if phase == 'review':
+            programs = versions[-1].get('programs', []) if versions else []
+            return programs[-1]['program_id'] if programs else None
+        version = 'v%02d' % self.state['attempts']
+        entry = next((v for v in versions if v['version'] == version), {})
+        return 'c%03d' % (1 + len(entry.get('programs', [])))
+
+    def _decide(self, model, observation, phase, *, request=None, retry_model=False):
+        from .official_agent import OfficialCodingAgent
+        from .review_input import review_request
+        deadline = time.monotonic() + MODEL_RETRY_TIMEOUT_S if phase == 'review' or retry_model else None
+        if isinstance(model, OfficialCodingAgent):
+            model.decision_phase = phase
+            model.phase_deadline = deadline if deadline is not None else float('inf')
+        if request is None:
+            request, context = self.build_request(observation, phase)
+            if phase == 'review' and isinstance(model, OfficialCodingAgent):
+                request, _ = review_request(request, context)
+        else:
+            request = copy.deepcopy(request)
+        owner, stop = self.state, self.stop
+        def cancelled():
+            return self.state is not owner or stop.is_set() or self.runtime.closed or self.runtime.paused
+        call_guard = self._scene_guard()
         # The machine owns program correctness: a static check rejects invalid
         # programs and returns them to the model without consuming an attempt.
+        if not retry_model and (self.state.get('model_failure') or {}).get('status') == 'failed':
+            self.state.pop('model_failure')
+            self._failed_call = None
         self.save('reviewing' if phase == 'review' else 'generating',
                   gate=dict(phase=phase, rejected=0, last_error=None),
                   assistance_validation=dict(rejected=0, last_error=None))
@@ -603,7 +811,14 @@ class ExperimentController:
             self.step('PLAN'); self.step('CODE')
         for retry in range(3):
             try:
-                value = decision(model.decide(request), extra=DECISION_FIELDS)
+                value = decision(record_model_call(self.folder, model, request,
+                    phase=phase, attempts=self.state['attempts'], retry=retry,
+                    version=('v%02d' % self.state['attempts']) if phase == 'generate' else
+                        (self.state['versions'][-1]['version'] if self.state['versions'] else None),
+                    program_id=self._request_program_id(phase),
+                    timeout_s=MODEL_RETRY_TIMEOUT_S if deadline is not None else None,
+                    cancel=cancelled), extra=DECISION_FIELDS)
+                if cancelled(): raise ModelWaitCancelled()
                 if value['kind'] == 'finish': completion_report(value)
                 if value['kind'] == 'assist':
                     if value.get('assist_type') not in EXTERNAL_ASSISTANCE or not value.get('assist_evidence', '').strip():
@@ -617,9 +832,23 @@ class ExperimentController:
                     _ProgramValidator().visit(tree)
                     compile(tree, '<experiment-program>', 'exec')
                 if phase == 'generate' and value['kind'] == 'program': self.step('GATE')
+                if retry_model and call_guard != self._scene_guard():
+                    raise RuntimeError('retry_scene_changed')
+                if retry_model and self.state.get('model_failure'):
+                    self.state['model_failure'].update(status='resolved', resolved_s=time.time())
+                self._failed_call = None
                 self.state['history'].append({'phase': phase, 'decision': value})
                 self.save()
                 return value
+            except ModelCallFailure as error:
+                if cancelled(): raise ModelWaitCancelled() from None
+                failure = dict(error.details, status='failed', time=time.time(), version='v%02d' %
+                               (self.state['attempts'] if phase == 'generate' else max(0,self.state['attempts']-1)))
+                self.state['model_failure'] = failure
+                self.state.setdefault('model_failures', []).append(failure)
+                self._failed_call = dict(request=copy.deepcopy(request), observation=observation, model=model,
+                                         guard=call_guard, phase=phase, request_id=error.details['request_id'])
+                raise
             except AssistanceProtocolError as error:
                 feedback = {'assistance_validation_error': str(error), 'phase': phase, 'rejected_decision': value}
                 self.state['history'].append(feedback)
@@ -657,6 +886,9 @@ class ExperimentController:
             self.state['versions'][-1].update(self._records(value, ('post',)),
                 outcome=review_outcome(value))
             if value['kind'] == 'finish': self.state['versions'][-1]['completion_report'] = completion_report(value)
+            entry = self.state['versions'][-1]
+            if entry.get('programs'):
+                entry['programs'][-1].update({k: entry[k] for k in ('post', 'outcome', 'completion_report') if k in entry})
             self.step('SUCCESS')
         if value['kind'] == 'finish':
             self.step('DONE'); self.step('END')
@@ -676,26 +908,16 @@ class ExperimentController:
             # The next program is written after that confirmation, against a fresh
             # observation, so a program proposed at review time is never dispatched.
             if phase == 'review': self.step('BUDGET'); self.step('NEXT')
-            if phase == 'review' and self.state['versions'][-1].get('motion_evidence', {}).get('verified_no_motion') is True:
-                entry = self.state['versions'][-1]
-                skipped = dict(time=time.time(), kind='reset_skipped_no_motion', version=entry['version'],
-                               evidence=entry['motion_evidence'])
-                self.state['history'].append(skipped)
-                self.state['interventions'].append(skipped)
-                self.step('SKIP_RESET')
-                self.save('retrying', reason='no_motion_reset_skipped', pending=None)
-                return entry['after']['observation']['robot_state']
             self.save('waiting_reset', reason=value['reason'], pending=None)
 
     def _cycle(self):
-        baseline = None
-        while True:
-            if self.stop.is_set() or self.runtime.paused:
-                self.save('paused'); return
-            with self.runtime.monitor_attempt_motion() as evidence:
-                baseline = self._attempt(evidence, baseline)
-            if baseline is None:
-                return
+        if self.state.get('attempt_policy') == POLICY_NAME:
+            from .motion_attempts import run_cycle
+            return run_cycle(self)
+        # Historical counts stay unchanged. Each next version requires a new
+        # explicit reset; the old zero-dispatch skip branch has been removed.
+        with self.runtime.monitor_attempt_motion() as evidence:
+            self._attempt(evidence)
 
     def _stationary_evidence(self, evidence):
         return dict(evidence.report(self.runtime.motion_dispatch_count),
@@ -735,29 +957,14 @@ class ExperimentController:
         from .recording import AttemptRecording
         with AttemptRecording(self.runtime, self.folder,
                               self.state.get('record_cameras'), version) as recording:
-            feedback = ProgramExecutor(self.runtime, self.context()).execute(value['source'], self.folder/version,
+            feedback = self._executor().execute(value['source'], self.folder/version,
                                                                               should_stop=self.stop.is_set)
         self._revoke()
         entry.update(status='finished', feedback=feedback)
         self.state['history'].append(dict(version=version, source=value['source'], reason=value['reason'], feedback=feedback))
         self.step('RESULT')
         if self.runtime.faulted or (feedback.get('error') or {}).get('code') == 'outcome_unknown':
-            # Reserve the failed attempt before any Desk request. A mode switch
-            # or its timeout cannot turn this into a pending/successful version.
-            entry.update(outcome='execution_failed')
-            self.save('handling_fault', reason='execution_failed_inspecting_stop')
-            failure = self.runtime.handle_execution_fault() if self.runtime.faulted else dict(kind='unknown')
-            entry['failure'] = failure
-            self.state['history'].append(dict(version=version, execution_failure=failure))
-            self.state['interventions'].append(dict(time=time.time(), kind='execution_fault_handled', result=failure))
-            reason = {'controller_fault': 'controller_fault_manual_reset_required',
-                      'user_safety_stop': 'user_safety_stop_manual_confirmation_required'}.get(
-                          failure.get('kind'), 'runtime_fault_or_unknown_outcome')
-            self.save('waiting_operator', reason=reason, error_category='hardware', fault_handling=failure)
-            self.desk_recovery_ready.set()
-            # Only evidence cleanup remains. Desk may now be used, but starting
-            # or resuming an experiment still waits for the worker to finish.
-            self._finish_recording(recording, entry)
+            self._execution_fault(entry, recording)
             return
         self.save('feedback')
         self._finish_recording(recording, entry)
@@ -781,6 +988,26 @@ class ExperimentController:
             self.runtime.get_robot_state()
             entry['motion_evidence'] = self._stationary_evidence(evidence)
         return self._handle(value, 'review')
+
+    def _execution_fault(self, entry, recording):
+        version = entry['version']
+        # Reserve the failed attempt before any Desk request. A mode switch
+        # or its timeout cannot turn this into a pending/successful version.
+        entry.update(outcome='execution_failed')
+        self.save('handling_fault', reason='execution_failed_inspecting_stop')
+        failure = self.runtime.handle_execution_fault() if self.runtime.faulted else dict(kind='unknown')
+        entry['failure'] = failure
+        self.state['history'].append(dict(version=version, execution_failure=failure))
+        self.state['interventions'].append(dict(time=time.time(), kind='execution_fault_handled', result=failure))
+        reason = {'controller_fault': 'controller_fault_manual_reset_required',
+                  'user_safety_stop': 'user_safety_stop_manual_confirmation_required'}.get(
+                      failure.get('kind'), 'runtime_fault_or_unknown_outcome')
+        self.save('waiting_operator', reason=reason, error_category='hardware', fault_handling=failure)
+        self.desk_recovery_ready.set()
+        # Only evidence cleanup remains. Desk may now be used, but starting
+        # or resuming an experiment still waits for the worker to finish.
+        self._finish_recording(recording, entry)
+        return
 
     def _finish_recording(self, recording, entry):
         try:
@@ -807,6 +1034,8 @@ class ExperimentController:
                 attempts=value.get('attempts', 0), versions=len(versions),
                 synthetic=value.get('synthetic'), outcome=value.get('outcome'),
                 completion_report=value.get('completion_report'),
+                operator_summary=value.get('operator_summary', ''),
+                record_summary=self._archive_summary(value, path.parent),
                 physical_task_success=value.get('physical_task_success', False),
                 succeeded=any(v.get('outcome') == 'task_complete' for v in versions),
                 model=(value.get('model') or {}).get('model'), tags=value.get('tags', []),
@@ -818,6 +1047,132 @@ class ExperimentController:
                 locked=bool(self.state and value.get('session_id') == self.state.get('session_id')
                             and self.active())))
         return sorted(rows, key=lambda r: r['updated_s'], reverse=True)
+
+    def _configured_references(self):
+        value = self.skills.describe() if self.skills else {}
+        names = [value['active']] if value.get('installed') and value.get('active') else []
+        return dict(status='present' if names else 'absent', names=names, source='start_configuration')
+
+    def _archive_summary(self, value, folder):
+        from .record_summary import summarize_record
+        return summarize_record(value, folder)
+
+    def set_operator_summary(self, session_id, summary):
+        """Human archive metadata; editing never changes execution or chronology."""
+        import os
+        if not isinstance(summary, str):
+            raise ValueError('invalid_operator_summary')
+        with self.lock:
+            self._known([session_id])
+            current = bool(self.state and self.state['session_id'] == session_id)
+            if self.replay is not None or (current and self.busy()):
+                raise ValueError('experiment_busy')
+            path = self.directory / session_id / 'experiment.json'
+            value = json.loads(path.read_text())
+            if value['status'] not in TERMINAL:
+                raise ValueError('end_experiment_before_summary')
+            changes = dict(operator_summary=summary.strip(), operator_summary_updated_s=time.time())
+            value.update(changes)
+            stamp = path.stat()
+            write_json(path, value)
+            os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            if current:
+                self.state.update(changes)
+            return dict(session_id=session_id, **changes)
+
+    def _scene_guard(self):
+        return (self.state['session_id'], self.state['attempts'], len(self.state['interventions']),
+                self.runtime.motion_dispatch_count, self.runtime.pause_epoch, id(self.runtime.last_execution))
+
+    def _model_blocks_reset(self):
+        return bool(self.state and self.state['status'] == 'error'
+                    and self.state.get('error_category') in ('model_request', 'model_configuration')
+                    and self.state.get('model_failure', {}).get('status') == 'failed'
+                    and (self.state['model_failure']['phase'] == 'review' or self.state.get('attempt_policy') == POLICY_NAME))
+
+    def _can_retry_model(self):
+        return bool(self._model_blocks_reset() and self._failed_call and self._failed_call['guard'] == self._scene_guard()
+                    and self.replay is None and not self.busy()
+                    and (self._failed_call['phase'] == 'review' or self._generation_resume is not None)
+                    and not self.stop.is_set() and not (self.runtime.paused or self.runtime.closed or self.runtime.faulted))
+
+    def retry_model(self, session_id, expected_attempt, request_id):
+        with self.lock:
+            self.check_session(session_id)
+            failed = self._failed_call
+            if (type(expected_attempt) is not int or self.state['attempts'] != expected_attempt
+                    or not failed or failed['request_id'] != request_id):
+                raise ValueError('stale_model_retry_refresh_panel')
+            if not self._can_retry_model() or self.runtime.describe()['busy']:
+                raise ValueError('model_retry_unavailable_scene_or_state_changed')
+            self.state['interventions'].append(dict(time=time.time(), kind='human_retried_model',
+                    request_id=request_id, phase=failed['phase'], before_attempt=expected_attempt))
+            self.state['model_failure'].update(status='retrying', retried_s=time.time())
+            def retry():
+                self._revoke()
+                if failed['phase'] == 'review':
+                    self._handle(self._decide(failed['model'],failed['observation'],'review',
+                                              request=failed['request'], retry_model=True), 'review')
+                else:
+                    from .motion_attempts import run_cycle
+                    run_cycle(self, resume=self._generation_resume, request=failed['request'], model=failed['model'])
+            return self._launch(retry)
+
+    def _can_retry_init(self):
+        s = self.state or {}
+        return bool(s.get('status') in ('error','waiting_operator','waiting_reset')
+                    and s.get('initial_position') and s.get('attempts') == 0 and not s.get('versions')
+                    and not s.get('initial') and not self.busy() and self.replay is None
+                    and not (self.runtime.paused or self.runtime.closed or self.runtime.faulted))
+
+    def retry_initialization(self, session_id, confirmed, expected_retries):
+        with self.lock:
+            self.check_session(session_id)
+            count = self.state.get('initialization_retry_count',0)
+            if type(expected_retries) is not int or expected_retries != count:
+                raise ValueError('stale_initialization_retry_refresh_panel')
+            if confirmed is not True or not self._can_retry_init() or self.runtime.describe()['busy']:
+                raise ValueError('initialization_retry_unavailable')
+            self.model_factory()
+            self.state['interventions'].append(dict(time=time.time(),kind='human_retried_initialization',
+                    previous_status=self.state['status'], previous_reason=self.state.get('reason'),
+                    previous_camera_failure=copy.deepcopy(self.state.get('camera_failure'))))
+            self.save('returning', initialization_retry_count=count+1)
+            def initialize():
+                # Verify all cameras can deliver an observation before moving.
+                self.runtime.get_observation()
+                if self.stop.is_set() or self.runtime.paused: self.save('paused'); return
+                if not self._return_robot(): return
+                if self.stop.is_set() or self.runtime.paused: self.save('paused'); return
+                _, initial = self.observe('initial')
+                self.save('observing', initial=initial, fixed_initial_observed=True)
+                self._cycle()
+            return self._launch(initialize)
+
+    def _can_retry_review(self):
+        return bool(self.state and self.state['status'] in ('error', 'interrupted')
+                    and self.state.get('gate', {}).get('phase') == 'review'
+                    and self.state.get('versions') and self.state['versions'][-1]['status'] == 'finished'
+                    and not self.busy() and not self.runtime.closed and not self.runtime.faulted
+                    and not self.runtime.paused)
+
+    def retry_review(self, session_id, expected_attempt):
+        with self.lock:
+            self.check_session(session_id)
+            if type(expected_attempt) is not int or expected_attempt != self.state['attempts']:
+                raise ValueError('stale_review_retry_refresh_panel')
+            if not self._can_retry_review():
+                raise ValueError('review_retry_unavailable')
+            self.state['interventions'].append(dict(time=time.time(), kind='human_retried_review',
+                                                    before_attempt=self.state['attempts']))
+            def review():
+                self._revoke()
+                self._failed_call = None
+                observation, after = self.observe('review-retry-' + str(time.time_ns()))
+                self.state['versions'][-1]['review_observation'] = after
+                self.step('POST')
+                self._handle(self._decide(self.model_factory(), observation, 'review', retry_model=True), 'review')
+            return self._launch(review)
 
     def record(self, session_id):
         """One stored experiment in full. Reading never resumes anything."""
@@ -925,19 +1280,25 @@ class ExperimentController:
         form and this shows the very first message that clicking start would
         produce. Images are replaced by their size so the console can show text.
         """
-        if self.busy(): raise ValueError('experiment_busy')
         with self.lock:
+            if self.busy(): raise ValueError('experiment_busy')
             restore = self.state
             try:
                 if self.state is None or goal is not None:
                     if not (isinstance(goal, str) and goal.strip()):
                         raise ValueError('fill_in_the_task_goal_to_preview_the_first_message')
+                    # Resolve the preview target without claiming the one-time position.
+                    store = self._next_position_store()
+                    override = store.load() if store else None
+                    fixed = self.runtime.initial_position_status().get('reference')
+                    if override and (not fixed or override.get('station_reference_sha256') != fixed['sha256']):
+                        raise ValueError('next_experiment_position_station_reference_changed')
                     # A throwaway state, so previewing never touches a stored run.
                     self.state = dict(session_id='preview', status='idle', goal=goal,
                                       criteria=criteria if isinstance(criteria, str) else '',
                                       authorization='', attempts=0, versions=[], history=[],
                                       interventions=[], events=[], steps=[], pending=None,
-                                      initial=None, task_metadata={})
+                                      initial=None, record_schema=2, initial_position=override or fixed, task_metadata={})
                 observation = self.runtime.get_observation()
                 request, context = self.build_request(observation, phase)
             finally:
@@ -959,13 +1320,17 @@ class ExperimentController:
         receipt = dict(ok=False, error={'message': 'arm_return_not_completed'})
         stage = 'arm'
         try:
-            initial = self.state.get('registration_initial', self.state['initial'])['observation']['robot_state']
             reference = self.state.get('initial_position')
+            if reference and self.state.get('record_schema') == 2:
+                initial = reference
+            else:
+                initial = self.state.get('registration_initial', self.state.get('initial'))['observation']['robot_state']
             if reference is not None:
-                current = self.runtime.fixed_initial_position()
-                if not current or current['sha256'] != reference['sha256']:
-                    raise ValueError('experiment_initial_position_changed_start_new')
-                self.runtime.validate_initial_position(reference, self.runtime.get_robot_state())
+                if self.state.get('record_schema') != 2:
+                    current = self.runtime.fixed_initial_position()
+                    if not current or current['sha256'] != reference['sha256']:
+                        raise ValueError('experiment_initial_position_changed_start_new')
+                self._validate_frozen_reference(reference)
             target = list((reference or initial)['joint_positions']['primary'])
             openings = initial.get('gripper_positions')
             opening = openings.get('primary') if isinstance(openings, dict) else None
@@ -977,10 +1342,16 @@ class ExperimentController:
             receipt.update(target_joints=target, gripper_return=dict(
                 target_position=opening, position_tolerance=RESET_GRIPPER_TOLERANCE))
             self._authorize()
-            executor = ProgramExecutor(self.runtime, self.context())
+            executor = self._executor()
             tools = executor.api.tools()
             with self.runtime.program_lease():
-                plan = tools['plan_motion'](target)
+                options = {}
+                if 'reset_speed_factor' in self.state:
+                    from cap_harness.contracts import MotionStrategy
+                    options['strategy'] = MotionStrategy(ik_solver='station', pose_planner='station',
+                                                        time_dilation_factor=self.state['reset_speed_factor'])
+                plan = tools['plan_motion'](target, **options)
+                receipt['reset_speed_factor'] = self.state.get('reset_speed_factor')
                 if self.stop.is_set() or self.runtime.paused:
                     receipt.update(ok=False, error={'message': 'arm_return_paused'})
                 else:
@@ -1074,5 +1445,7 @@ class ExperimentController:
             if self.busy(): raise ValueError('pause_and_wait_before_ending')
             self.state['interventions'].append(dict(time=time.time(), kind='human_ended_experiment'))
             self.step('END')
+            self.stop.set()
+            self._failed_call = self._generation_resume = None
             self.save('stopped', pending=None)
             self._revoke()

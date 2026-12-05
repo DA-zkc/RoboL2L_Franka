@@ -9,6 +9,7 @@ from .program import ProgramExecutor,compact
 from .model import messages
 from .storage import write_json
 from .continuation import RESUMABLE, load_history
+from .model_wait import cancellable_decision, ModelWaitCancelled
 
 
 def decision(value,extra=()):
@@ -88,7 +89,8 @@ class CapSession:
                 # Persist textual context only; images already have runtime artifact IDs.
                 write_json(self.directory/f'turn-{turn:02d}-context.json',{'system':request[0]['content'],'context':request[1]['content'][0]['text']})
                 try:
-                    value=decision(self.model.decide(request))
+                    value=decision(cancellable_decision(self.model, request,
+                        lambda: self.stop.is_set() or self.runtime.closed or self.runtime.paused))
                 except ValueError as error:
                     feedback={'error':{'type':'InvalidModelResponse','message':str(error)}}
                     self.history.append({'turn':turn,'feedback':feedback});write_json(self.directory/f'turn-{turn:02d}-feedback.json',feedback)
@@ -117,10 +119,12 @@ class CapSession:
                 if feedback.get('error',{} ) and feedback['error'].get('code') in ('host_stopped','outcome_unknown'):
                     self.state.update(status='paused' if self.stop.is_set() or self.runtime.paused else 'waiting_operator',reason=feedback['error']['message']);break
                 self.save()
+        except ModelWaitCancelled:
+            self.state.update(status='paused', reason='model_wait_cancelled')
         except Exception as error:
             # Provider error bodies/headers can contain secrets; do not store them.
             from ..localization import chinese_error
-            reason=str(error) if str(error).startswith(('model_request_failed','api_key_missing','invalid_model_json')) else 'observation_verification_or_model_transport_failed'
+            reason=str(error) if str(error).startswith(('model_request_failed','api_key_missing','invalid_model_json','model_requests_still_finishing')) else 'observation_verification_or_model_transport_failed'
             from .codex_model import CODEX_ERRORS
             if str(error) in CODEX_ERRORS:reason=str(error)
             self.state.update(status='error',reason=reason,message_zh=chinese_error(reason),error_type=type(error).__name__)

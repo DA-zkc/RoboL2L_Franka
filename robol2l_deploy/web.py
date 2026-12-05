@@ -43,8 +43,9 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             if not os.environ.get(model.config['api_key_env']):raise ValueError('api_key_missing')
             return model
         if mode=='codex':
-            from .cap.codex_model import CodexModel,configuration
-            return CodexModel(**configuration())
+            from .cap.official_agent import CodexPlanAgent
+            from .cap.codex_model import configuration
+            return profiles.with_station_proxy(CodexPlanAgent(**configuration()))
         raise ValueError('model_not_configured')
 
     def run_cap(model,task,*,authorization=None,probe_distance_m=.004,continuation=None,message=''):
@@ -83,7 +84,15 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             for path in (runtime.directory/group).glob('*/*')
             if path.is_file() and path.suffix in ('.png','.npz','.json')],
             key=lambda p:p.stat().st_mtime,reverse=True)[:120]
+    from uuid import uuid4
+    instance_id = os.environ.get('ROBOL2L_MANAGED_SESSION') or uuid4().hex
     class Handler(base):
+        def end_headers(self):
+            if hasattr(self, '_status_started'):
+                self.send_header('Server-Timing', f'snapshot;dur={(time.monotonic()-self._status_started)*1000:.1f}')
+            self.send_header('X-Runtime-Id', instance_id)
+            super().end_headers()
+
         def do_GET(self):
             parsed=urlparse(self.path);route=parsed.path
             if route not in ('/hardware','/hardware.js','/hardware.css','/cap-chat.js','/experiment.js') and not route.startswith('/api/hardware/'):
@@ -93,7 +102,21 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 if route in ('/hardware','/hardware.js','/hardware.css','/cap-chat.js','/experiment.js'):
                     name,kind={'/hardware':('index.html','text/html'),'/hardware.js':('app.js','text/javascript'),'/hardware.css':('style.css','text/css'),'/cap-chat.js':('cap-chat.js','text/javascript'),'/experiment.js':('experiment.js','text/javascript')}[route]
                     return self.send(200,(ASSETS/name).read_bytes(),kind)
-                if route=='/api/hardware/experiment/state':return self.send(200,experiment.snapshot())
+                if route in ('/api/hardware/state', '/api/hardware/experiment/state'):
+                    self._status_started = time.monotonic()
+                    is_experiment = route.endswith('/experiment/state')
+                    lock = experiment.lock if is_experiment else runtime._mutex
+                    # Periodic browser reads may skip one sample while a writer owns
+                    # the lock. Job receipt readers retain their blocking semantics.
+                    if not lock.acquire(timeout=.15 if self.headers.get('X-Status-Poll') == '1' else -1):
+                        return self.send(503, {'error':'status_sample_busy'})
+                    try:
+                        value = experiment.snapshot() if is_experiment else dict(runtime.snapshot(),
+                            experiment_busy=experiment.busy(), cap_running=bool(cap.thread and cap.thread.is_alive()),
+                            session_id=os.environ.get('ROBOL2L_MANAGED_SESSION'))
+                    finally:
+                        lock.release()
+                    return self.send(200,value)
                 if route=='/api/hardware/experiment/settings':return self.send(200,profiles.public())
                 if route=='/api/hardware/experiment/skills':return self.send(200,skills.describe())
                 if route=='/api/hardware/experiment/presets':return self.send(200,presets.public())
@@ -120,7 +143,6 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         raise ValueError('invalid_experiment_image')
                     return self.send(200,(experiment.directory/session/name).read_bytes(),'image/jpeg')
                 if route=='/api/hardware/initial-position':return self.send(200,runtime.initial_position_status())
-                if route=='/api/hardware/state':return self.send(200,dict(runtime.snapshot(),session_id=os.environ.get('ROBOL2L_MANAGED_SESSION')))
                 if route=='/api/hardware/cap/state':return self.send(200,public(cap.snapshot()))
                 if route=='/api/hardware/cap/turn':
                     query=parse_qs(parsed.query)
@@ -141,7 +163,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     return self.send(200,dict(perception=services,selected_model=model_choice(),codex=availability(),model=dict(model=cfg.get('model'),base_url=cfg.get('base_url'),reasoning=cfg.get('reasoning'),key_loaded=bool(os.environ.get(cfg.get('api_key_env','ROBOT_MODEL_API_KEY'))))))
                 if route=='/api/hardware/session':return self.send(200,dict(
                     session_id=os.environ.get('ROBOL2L_MANAGED_SESSION'),
-                    launcher_url=os.environ.get('ROBOL2L_LAUNCHER_URL','http://127.0.0.1:8770'),
+                    preview_single_frame=True, launcher_url=os.environ.get('ROBOL2L_LAUNCHER_URL','http://127.0.0.1:8770'),
                     backend=runtime.adapter.describe().get('robot_backend','mock'),
                     busy=runtime.describe()['busy'],closed=runtime.closed,
                     cap_running=bool((cap.thread and cap.thread.is_alive()) or experiment.active())))
@@ -167,7 +189,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         if not ok:raise ValueError('image_encode_failed')
                         return data.tobytes()
                     first=encode()
-                    if route.endswith('/image'):return self.send(200,first,'image/jpeg')
+                    if route.endswith('/image') or query.get('single') == ['1']:return self.send(200,first,'image/jpeg')
                     self.send_response(200);self.send_header('Content-Type','multipart/x-mixed-replace; boundary=frame');self.send_header('Cache-Control','no-store');self.end_headers()
                     try:
                         data=first
@@ -187,18 +209,35 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             if not route.startswith('/api/hardware/'):return super().do_POST()
             if not self.trusted() or self.headers.get('X-Console-Request')!='1':return self.send(403,{'error':'origin_rejected'})
             session_id=os.environ.get('ROBOL2L_MANAGED_SESSION')
-            if session_id and self.headers.get('X-Session-Id')!=session_id:
+            if (self.headers.get('X-Runtime-Id', instance_id) != instance_id or
+                    session_id and self.headers.get('X-Session-Id') != session_id):
                 return self.send(409,{'error':'session_changed; reopen the control panel'})
             # A model probe never holds the robot control lock or changes the
             # experiment. In particular, it must not delay Pause or Stop.
-            if route == '/api/hardware/experiment/test-api':
+            if route in ('/api/hardware/experiment/test-api', '/api/hardware/experiment/test-codex'):
                 if not model_test_lock.acquire(blocking=False):
                     return self.send(409, {'error': 'model_test_busy'})
                 try:
                     length = int(self.headers.get('Content-Length', '0'))
                     if not 0 < length <= 4096:
                         raise ValueError('invalid_body_size')
-                    result = profiles.test_api(json.loads(self.rfile.read(length)))
+                    body = json.loads(self.rfile.read(length))
+                    if route.endswith('/test-codex'):
+                        if body != {} or profiles.read()['mode'] != 'codex':
+                            raise ValueError('invalid_model_test')
+                        from .cap.official_agent import CodexPlanAgent, AGENT_ERRORS
+                        try:
+                            agent = profiles.model(False)
+                            if not isinstance(agent, CodexPlanAgent): raise ValueError('invalid_model_test')
+                            result = dict(ok=agent.probe(), model=agent.model,
+                                          station_proxy=bool(getattr(agent, 'station_proxy', None)))
+                        except (RuntimeError, ValueError) as error:
+                            code = str(error)
+                            result = dict(ok=False, code=code if code in AGENT_ERRORS | {
+                                'model_proxy_failed','model_request_timeout','model_connection_failed',
+                                'codex_chatgpt_login_required'} else 'model_test_failed')
+                    else:
+                        result = profiles.test_api(body)
                     return self.send(200, result)
                 except (ValueError, TypeError):
                     return self.send(400, {'error': 'invalid_model_test'})
@@ -218,6 +257,8 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     action=route.rsplit('/',1)[-1]
                     with control_lock:
                         operator.idle()
+                        if action=='capture-next-position' and {'confirmed'} <= set(body) <= {'confirmed','use_current_gripper'}:
+                            return self.send(200,experiment.capture_next_position(**body))
                         if action=='settings':
                             if experiment.active():raise ValueError('end_experiment_before_changing_model')
                             settings=profiles.save(body)
@@ -270,10 +311,17 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             return self.send(200,presets.delete(body))
                         if action=='preview' and set(body)<={'phase','goal','criteria'}:
                             return self.send(200,experiment.preview(**body))
-                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras'} and {'goal','criteria','confirmed'}<=set(body):
+                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras','reset_speed_factor'} and {'goal','criteria','confirmed'}<=set(body):
                             if runtime.describe()['busy']:raise ValueError('station_busy')
-                            return self.send(202,experiment.start(**body))
-                        if action=='replay' and set(body)=={'session_id','version','confirmed','expected_attempt','expected_replays'}:
+                            expected = self.headers.get('X-Experiment-Id', '')
+                            if expected != (experiment.state or {}).get('session_id',''):
+                                raise ValueError('experiment_session_changed')
+                            accepted = experiment.start(**body)
+                            with operator.lock:
+                                operator.references.clear()
+                                operator.api.environment.invalidate()
+                            return self.send(202,accepted)
+                        if action=='replay' and {'session_id','version','confirmed','expected_attempt','expected_replays'}<=set(body)<={'session_id','version','confirmed','expected_attempt','expected_replays','record_global'}:
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.replay_version(**body))
                         if action=='confirm-reset' and {'session_id','confirmed','note','expected_attempt'}<=set(body)<={'session_id','confirmed','note','expected_attempt','return_authorized'}:
@@ -282,6 +330,14 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         if action=='return' and set(body)=={'session_id','confirmed'}:
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.return_to_initial(**body))
+                        if action=='summary' and set(body)=={'session_id','summary'}:
+                            return self.send(200,experiment.set_operator_summary(**body))
+                        if action=='retry-model' and set(body)=={'session_id','expected_attempt','request_id'}:
+                            return self.send(202,experiment.retry_model(**body))
+                        if action=='retry-initialization' and set(body)=={'session_id','confirmed','expected_retries'}:
+                            return self.send(202,experiment.retry_initialization(**body))
+                        if action=='retry-review' and set(body)=={'session_id','expected_attempt'}:
+                            return self.send(202,experiment.retry_review(**body))
                         if action=='note' and set(body)=={'session_id','note'}:
                             return self.send(200,experiment.operator_note(**body))
                         if action=='pause' and set(body)=={'session_id'}:
@@ -375,6 +431,10 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         from .adapters.desk import validate_credentials
                         credentials=validate_credentials(body)
                         with runtime.lease():
+                            changed = (os.environ.get('FRANKA_DESK_USERNAME') != credentials['username'] or
+                                       os.environ.get('FRANKA_DESK_PASSWORD') != credentials['password'])
+                            if not changed:
+                                return self.send(200, {'configured':True})
                             if hasattr(runtime.adapter, 'release_desk_control'):
                                 released=runtime.adapter.release_desk_control()
                                 if not released['ok']: raise ValueError('desk_control_release_failed')

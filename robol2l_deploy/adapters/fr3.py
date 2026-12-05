@@ -261,8 +261,10 @@ class FR3Adapter:
         if not ok:return ExecutionResult(False,1,error=ApiError(ErrorCode.CONTROLLER_FAILED,'gripper_target_not_reached'),diagnostics=diagnostics)
         return ExecutionResult(True,1,diagnostics=dict(diagnostics,steps_unit='completed_gripper_commands'))
     def close(self):
-        if not self.release_desk_control()['ok']:
+        receipt = self.release_desk_control()
+        if not receipt['ok']:
             raise RuntimeError('desk_control_release_failed')
         for owner in self.cameras.values():owner.close()
         self.driver.close()
         self.sdk.close()
+        return receipt

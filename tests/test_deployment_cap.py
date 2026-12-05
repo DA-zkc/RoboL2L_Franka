@@ -150,45 +150,31 @@ result = {"arms": state.arms, "embodiment": state.embodiment, "norm": distance(p
         with self.assertRaisesRegex(ValueError,'official'):
             ConfiguredModel(dict(base_url='https://example.com/v1',model='gpt-6-astra',reasoning='medium',api_key_env='OPENAI_API_KEY'))
     def test_real_model_transport_shape_uses_only_environment_secret(self):
-        import io
-        from franka_player.runtime import request_decision
-        captured=[]
-        def urlopen(req,timeout):
-            captured.append(req)
-            return io.BytesIO(json.dumps({'choices':[{'message':{'content':json.dumps({'kind':'assist','reason':'test'})}}]}).encode())
-        with patch.dict('os.environ',{'OPENAI_API_KEY':'test-secret'}),patch('urllib.request.urlopen',urlopen):
-            config=dict(base_url='https://api.openai.com/v1',model='gpt-6-astra',reasoning='medium',api_key_env='OPENAI_API_KEY')
-            self.assertEqual(ConfiguredModel(config).decide([])['kind'],'assist')
-        self.assertEqual(captured[0].full_url,'https://api.openai.com/v1/chat/completions')
-        self.assertNotIn(b'test-secret',captured[0].data)
+        from robol2l_deploy.cap.official_agent import OfficialCodingAgent
+        config=dict(base_url='https://api.openai.com/v1',model='fixture',reasoning='medium',api_key_env='OPENAI_API_KEY')
+        with patch.dict('os.environ',{'OPENAI_API_KEY':'test-secret'}), patch.object(OfficialCodingAgent,'decide',return_value={'kind':'assist','reason':'test'}):
+            model=ConfiguredModel(config)
+            self.assertEqual(model.decide([])['kind'],'assist')
+            self.assertEqual(model.settings['transport'],'codex_exec_api')
+            self.assertNotIn('test-secret',json.dumps(model.settings))
     def test_preparation_has_no_coordinates_or_motion(self):
         draft=prepare_pick_place();self.assertFalse(draft['motion_enabled'])
         self.assertIn('not_ready',draft['status']);self.assertEqual(self.adapter.executions,0)
 
 class CapIntegrationTests(unittest.TestCase):
     def test_configured_transport_runs_feedback_loop_against_local_fixture(self):
-        from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-        from robol2l_deploy.cap.model import FeedbackFixture
-        fixture=FeedbackFixture();calls=[]
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self,*args):pass
-            def do_POST(self):
-                payload=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-                calls.append({'model':payload['model'],'authenticated':self.headers.get('Authorization')=='Bearer fixture-secret'})
-                response={'choices':[{'message':{'content':json.dumps(fixture.decide(payload['messages']))}}]}
-                body=json.dumps(response).encode();self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
-        server=ThreadingHTTPServer(('127.0.0.1',0),Handler);worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
-        try:
-            with tempfile.TemporaryDirectory() as tmp,patch.dict('os.environ',{'TEST_CAP_KEY':'fixture-secret'}):
-                root=Path(tmp);runtime=StationRuntime(MockAdapter(),root/'runtime',allow_motion=True)
-                model=ConfiguredModel(dict(base_url=f'http://127.0.0.1:{server.server_port}/v1',model='test-fixture',reasoning='none',api_key_env='TEST_CAP_KEY'))
-                try:
+        from robol2l_deploy.cap.official_agent import OfficialCodingAgent
+        fixture=FeedbackFixture()
+        with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ',{'TEST_CAP_KEY':'fixture-secret'}):
+            root=Path(tmp); runtime=StationRuntime(MockAdapter(),root/'runtime',allow_motion=True)
+            model=ConfiguredModel(dict(base_url='http://localhost/v1',model='test-fixture',reasoning='none',api_key_env='TEST_CAP_KEY'))
+            try:
+                with patch.object(OfficialCodingAgent,'decide_cancellable',side_effect=lambda messages,cancel: fixture.decide(messages)) as call:
                     state=CapSession(runtime,MockReachTask(),model,root/'session').run()
-                    self.assertEqual(state['status'],'completed');self.assertEqual(len(calls),3);self.assertTrue(all(c['authenticated'] for c in calls))
-                    for path in (root/'session').rglob('*'):
-                        if path.is_file():self.assertNotIn('fixture-secret',path.read_text())
-                finally:runtime.close()
-        finally:server.shutdown();server.server_close();worker.join(2)
+                self.assertEqual(state['status'],'completed');self.assertEqual(call.call_count,3)
+                for path in (root/'session').rglob('*.json'):
+                    self.assertNotIn('fixture-secret',path.read_text())
+            finally:runtime.close()
 
     def test_web_start_feedback_and_physical_rejection(self):
         from urllib.request import Request,urlopen

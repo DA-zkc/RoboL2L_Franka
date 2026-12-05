@@ -1,4 +1,4 @@
-"""A human-recorded arm reference shared by all tasks at one station."""
+"""A human-recorded arm and gripper reference shared by tasks at one station."""
 import hashlib
 import json
 import math
@@ -10,6 +10,11 @@ from uuid import uuid4
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def valid_gripper(positions):
+    opening = positions.get('primary') if isinstance(positions, dict) else None
+    return type(opening) in (int, float) and math.isfinite(opening) and 0 <= opening <= 1
 
 
 class InitialPositionStore:
@@ -41,6 +46,8 @@ class InitialPositionStore:
                     or any(type(q) not in (int, float) or not math.isfinite(q) for q in positions['primary'])
                     or value['sha256'] != digest(data)):
                 raise ValueError('invalid')
+            if 'gripper_positions' in data and not valid_gripper(data['gripper_positions']):
+                raise ValueError('invalid')
             return value
         except (ValueError, KeyError, TypeError, OverflowError):
             raise ValueError('initial_position_invalid_or_station_changed') from None
@@ -53,21 +60,25 @@ class InitialPositionStore:
             return dict(required=True, configured=False, reference=None,
                         error='initial_position_invalid_or_station_changed')
 
-    def save(self, state):
+    def measurement(self, state):
         from .runtime import public
         data = dict(schema=1, source='human_confirmed_measurement', timestamp_s=time.time(),
                     identity=self.identity, synthetic=self.synthetic, embodiment=state.embodiment,
                     joint_names=public(state.joint_names), joint_positions=public(state.joint_positions),
+                    gripper_positions=public(state.gripper_positions),
                     end_effector_poses=public(state.end_effector_poses))
         # Validate before touching the destination or its history.
-        if (state.embodiment != 'franka_fr3' or set(data['joint_positions']) != {'primary'}
+        if (not valid_gripper(data['gripper_positions']) or state.embodiment != 'franka_fr3' or set(data['joint_positions']) != {'primary'}
                 or len(data['joint_positions']['primary']) != 7
                 or len(data['joint_names'].get('primary', [])) != 7
                 or len(set(data['joint_names']['primary'])) != 7
                 or any(type(q) not in (int, float) or not math.isfinite(q)
                        for q in data['joint_positions']['primary'])):
             raise ValueError('initial_position_invalid_measurement')
-        value = dict(data, sha256=digest(data))
+        return dict(data, sha256=digest(data))
+
+    def save(self, state):
+        value = self.measurement(state)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             old = self.path.read_bytes()
