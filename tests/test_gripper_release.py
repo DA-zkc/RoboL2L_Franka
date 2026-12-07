@@ -29,6 +29,7 @@ def wait_job(runtime, key):
     job = runtime.jobs[key]
     if job['status'] in ('accepted', 'running'):
         raise AssertionError('Job did not finish')
+    with runtime._gate: pass  # Wait for terminal receipt persistence and lease release.
     return job
 
 
@@ -50,41 +51,35 @@ class ReleaseTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def release(self, key='release', **kwargs):
-        self.operator.release_gripper(key, True, **kwargs)
+        self.operator.manual_action(key, 'gripper', {'position':1.}, **kwargs)
         return wait_job(self.runtime, key)
 
-    def test_recovered_device_releases_once_preserves_pause_and_revokes_authority(self):
-        self.runtime.paused = True
-        record = Mock()
-        job = self.release(record_result=record)
-        self.assertTrue(job['result']['ok'], job)
-        self.assertTrue(job['result']['fault_acknowledged'])
-        self.assertEqual(self.driver.commands, [('gripper', .08)])
-        self.assertFalse(self.runtime.faulted)
-        self.assertTrue(self.runtime.paused)
-        self.assertFalse(self.runtime.allow_motion)
-        self.assertFalse(self.driver.allow_motion)
-        self.assertFalse(self.runtime.physical_session.active)
-        record.assert_called_once()
-        self.release()  # Same request ID is idempotent, including after completion.
-        self.assertEqual(self.driver.commands, [('gripper', .08)])
-        record.assert_called_once()
-        replay = StationRuntime(MockAdapter(), self.runtime.directory)
-        self.assertFalse(replay.faulted)
-        replay.close()
+    def test_arm_fault_stays_latched_and_each_width_dispatches_once(self):
+        self.driver.raw.update(mode_name='reflex',has_errors=True)
+        for i,width in enumerate((1.,0.,.375)):
+            key=str(i); record=Mock()
+            for _ in range(2):
+                self.operator.manual_action(key,'gripper',{'position':width},record_result=record)
+                self.assertTrue(wait_job(self.runtime,key)['result']['ok'])
+            record.assert_called_once()
+            self.assertTrue(self.runtime.faulted)
+            self.assertFalse(self.runtime.allow_motion)
+            self.assertFalse(self.driver.allow_motion)
+        self.assertEqual(self.driver.commands,[('gripper',.08),('gripper',0.),('gripper',.03)])
 
-    def test_non_idle_or_error_devices_never_clear_latch_or_dispatch(self):
-        for index, (mode, errors) in enumerate([('reflex', True), ('user_stopped', False), ('move', False), ('idle', True), ('unknown', False)]):
-            with self.subTest(mode=mode, errors=errors):
-                self.driver.raw.update(mode_name=mode, has_errors=errors)
-                record = Mock()
-                job = self.release(str(index), record_result=record)
-                self.assertEqual(job['status'], 'failed')
-                self.assertEqual(job['dispatch'], 'not_sent')
-                self.assertTrue(self.runtime.faulted)
-                self.assertFalse(self.runtime.allow_motion)
-                self.assertFalse(record.call_args.args[0]['ok'])
-        self.assertEqual(self.driver.commands, [])
+    def test_unsafe_modes_and_moving_or_unmeasured_arm_do_not_dispatch(self):
+        for i,mode in enumerate(('user_stopped','move','guiding','automatic_error_recovery','unknown','idle','reflex')):
+            self.driver.raw.update(mode_name=mode,dq=([.1]*7 if mode=='idle' else [] if mode=='reflex' else [0.]*7))
+            job=self.release(str(i))
+            self.assertEqual(job['dispatch'],'not_sent')
+            self.assertTrue(self.runtime.faulted)
+        self.assertEqual(self.driver.commands,[])
+
+    def test_stale_socket_reconnects_before_one_dispatch(self):
+        with patch.object(self.driver,'read',side_effect=[RuntimeError('Net Exception'),self.driver.raw]), patch.object(self.driver,'close') as close:
+            self.assertTrue(self.release()['result']['ok'])
+            close.assert_called_once()
+        self.assertEqual(self.driver.commands,[('gripper',.08)])
 
     def test_connection_failure_is_recorded_without_dispatch_or_acknowledgement(self):
         record = Mock()
@@ -98,7 +93,7 @@ class ReleaseTests(unittest.TestCase):
     def test_unknown_execution_result_latches_again_and_is_never_retried(self):
         self.driver.next_error = OutcomeUnknown('lost receipt', diagnostics={'cause_type':'NetworkException'})
         job = self.release()
-        self.assertFalse(job['result']['ok'], job)
+        self.assertEqual(job['status'],'outcome_unknown',job)
         self.assertTrue(self.runtime.faulted)
         self.assertFalse(self.runtime.allow_motion)
         self.assertEqual(self.driver.commands, [('gripper', .08)])
@@ -109,12 +104,14 @@ class ReleaseTests(unittest.TestCase):
         replay.close()
 
     def test_busy_and_unconfirmed_calls_never_dispatch(self):
-        for confirmation in (False, None, 1, 'true'):
-            with self.assertRaises(ValueError):self.operator.release_gripper('bad', confirmation)
+        for position in (None, True, -1, 1.1):
+            with self.assertRaises(ValueError): self.operator.manual_action('bad','gripper',{'position':position})
+        self.runtime.paused=True
+        self.assertEqual(self.release('pause')['dispatch'],'not_sent')
         with self.runtime.program_lease():
-            with self.assertRaises(Exception):self.operator.release_gripper('busy', True)
-        self.operator.cap.thread = SimpleNamespace(is_alive=lambda: True)
-        with self.assertRaises(ValueError):self.operator.release_gripper('cap-busy', True)
+            with self.assertRaises(Exception): self.release('busy')
+        self.operator.cap.thread=SimpleNamespace(is_alive=lambda:True)
+        with self.assertRaises(ValueError): self.release('cap-busy')
         self.assertEqual(self.driver.commands, [])
 
 
@@ -136,8 +133,8 @@ class ReleaseHttpTests(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             client = requests.Session();client.trust_env = False
-            url = f'http://127.0.0.1:{server.server_port}/api/hardware/manual/release-gripper'
-            body = {'request_id':'release', 'confirmed':True}
+            url = f'http://127.0.0.1:{server.server_port}/api/hardware/manual/action'
+            body = {'request_id':'release', 'action':'gripper','arguments':{'position':1.}}
             headers = {'X-Console-Request':'1'}
             try:
                 self.assertEqual(client.post(url,json=body,timeout=5).status_code,403)
@@ -155,7 +152,7 @@ class ReleaseHttpTests(unittest.TestCase):
                 self.assertEqual(saved['history'][-1]['human_intervention']['request_id'],'release')
                 self.assertEqual(client.post(url,json=body,headers=headers,timeout=5).status_code,202)
                 self.assertEqual(runtime.adapter.executions,1)
-                self.assertEqual(sum(i['kind']=='human_gripper_release' for i in exp.state['interventions']),1)
+                self.assertEqual(sum(i['kind']=='human_gripper_width' for i in exp.state['interventions']),1)
             finally:
                 client.close();server.shutdown();server.server_close();thread.join(5)
                 runtime.close();console.shutdown()

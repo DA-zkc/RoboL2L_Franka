@@ -19,10 +19,60 @@ let sessionReady=false, catalogueLoading=false;
 async function initSession() {
   const session=await request('session');
   finitePreview=session.preview_single_frame===true;
+  monitorControlPage=session.monitor_control_page===true;
   launcherURL=session.launcher_url;sessionId=session.session_id;
-  for (const id of ['real-link','launcher-link','launcher-top']) $(id).href=launcherURL;
+  $('launcher-top').href=launcherURL;
   sessionReady=true;
+  await pulsePage();
 }
+let pageLease=null, pagePulseBusy=false, pageClosed=false;
+let monitorControlPage=false, pageStream=null;
+async function watchPageConnection(lease) {
+  pageStream?.abort();
+  const controller=new AbortController();
+  pageStream=controller;
+  try {
+    const response=await fetch('/api/hardware/page/live',{cache:'no-store',signal:controller.signal,
+      headers:{'X-Control-Page':lease,'X-Runtime-Id':runtimeInstance}});
+    if (!response.ok) return;
+    const reader=response.body.getReader();
+    while (!(await reader.read()).done) { /* Server monitors disconnect. */ }
+  } catch (_) { /* A closed stream never reacquires Desk control. */ }
+  finally {if(pageLease===lease && pageStream===controller)pageLease=null;}
+}
+function pageRequest(action, body, keepalive=false) {
+  return fetch('/api/hardware/page/'+action,{method:'POST', cache:'no-store',keepalive,
+    headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'','X-Runtime-Id':runtimeInstance},
+    body:JSON.stringify(body)});
+}
+async function pulsePage() {
+  if (!sessionReady || pageClosed || pagePulseBusy) return;
+  pagePulseBusy=true;
+  try {
+    const response=await pageRequest(pageLease?'pulse':'open',pageLease?{page:pageLease}:{});
+    if(response.headers.get('X-Runtime-Id')!==runtimeInstance){window.location.reload();return;}
+    if(!response.ok){
+      pageLease=null;
+      const reason=(await response.json()).error;
+      $('page-ownership').textContent=reason==='panel_release_pending'
+        ? '正在核对前一页面的控制权释放，完成前不能接管。 / Verifying the previous release before accepting control.'
+        : '正在重新建立页面连接 / Reconnecting control page';
+      return;
+    }
+    $('page-ownership').textContent='';
+    const lease=(await response.json()).page;
+    if(pageClosed){await pageRequest('close',{page:lease},true);return;}
+    if (monitorControlPage && pageLease!==lease) void watchPageConnection(lease);
+    pageLease=lease;
+  } finally {pagePulseBusy=false;}
+}
+window.addEventListener('pagehide',()=>{
+  pageClosed=true;pageStream?.abort();
+  if(pageLease)pageRequest('close',{page:pageLease},true).catch(()=>{});
+  pageLease=null;
+});
+window.addEventListener('pageshow',()=>{pageClosed=false;pulsePage().catch(()=>{});});
+setInterval(()=>pulsePage().catch(()=>{}),4000);
 let modelServices = null, modelChoiceRestored = false;
 let capState = null;
 let runtimeInstance = null, runtimeChanged = false, displayedScope, jobGeneration = 0;
@@ -43,7 +93,7 @@ async function request(path, body, headers = {}) {
   let response,value;
   try {
     response = await fetch('/api/hardware/'+path, body === undefined ? {signal, cache:'no-store', headers, priority:headers['X-Status-Poll']?'high':'auto'} : {
-      method:'POST', signal, headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'', ...(runtimeInstance ? {'X-Runtime-Id':runtimeInstance} : {}), ...headers}, body:JSON.stringify(body)});
+      method:'POST', signal, headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'', ...(pageLease?{'X-Control-Page':pageLease}:{}), ...(state?{'X-Job-Generation':String(jobGeneration)}:{}), ...(runtimeInstance ? {'X-Runtime-Id':runtimeInstance} : {}), ...headers}, body:JSON.stringify(body)});
     const instance = response.headers.get('X-Runtime-Id');
     if (instance && runtimeInstance && instance !== runtimeInstance) {
       runtimeChanged = true;
@@ -66,20 +116,29 @@ async function request(path, body, headers = {}) {
     if (value.job_generation < jobGeneration) throw Error('job_no_longer_current');
     jobGeneration = value.job_generation;
   }
-  if (!response.ok) throw Error(value.message_zh || value.error || response.status);
+  if (!response.ok) throw Object.assign(Error(value.message_zh || value.error || response.status), {serverCode: value.error});
   return value;
 }
 function errorText(text) {
   const rules=[
-    ['Connection to FCI refused','机器人拒绝 FCI 连接。先刷新 Desk 状态，再单独读取机器人状态核验连接。 / FCI connection refused. Refresh Desk status and verify with a fresh robot state read.'],
-    ['Net Exception','设备连接中断。点击「重读开度」检查连接。 / Device connection lost. Use Read opening to check the connection.'],
-    ['NetworkException','设备连接中断。点击「重读开度」检查连接。 / Device connection lost. Use Read opening to check the connection.'],
+    ['manual_hand_programming', 'Programming 模式下不能用网页开合夹爪。请用腕部 Pilot-Mode 选择末端执行器，按住左键慢开、右键慢合。请勿用手硬掰夹指。 / In Programming, use the wrist Pilot-Mode button to select the hand. Hold left to open slowly or right to close slowly. Do not force the fingers apart.'],
+    ['manual_hand_blocked_robot_mode_user_stopped', '机械臂报告用户停止，网页夹爪控制不可用。请在 Desk 核对停止原因。若处于 Programming，可在现场条件允许时使用腕部 Pilot 控制夹爪。 / The arm reports a user stop. Check Desk for the cause. In Programming, use the wrist Pilot when conditions permit.'],
+    ['robot_not_idle', '机械臂未处于空闲状态 / Arm is not idle'],
+    ['Connection to FCI refused','机器人拒绝 FCI 连接。请核对 Execution 和 FCI。控制台会自动重读。 / FCI refused. Check Execution and FCI. Readings refresh automatically.'],
+    ['manual_hand_blocked_robot_mode_', '当前设备模式禁止夹爪操作 / Device mode blocks the hand command · '+String(text).split('robot_mode_').pop()],
+    ['manual_hand_requires_stationary_arm','机械臂尚未确认静止 / Arm not verified stationary'],
+    ['station_paused','控制台已暂停，未派发动作 / Console paused. No command sent.'],
+    ['Net Exception','设备连接中断。未自动重发动作。 / Device connection lost. No motion was retried.'],
+    ['NetworkException','设备连接中断。未自动重发动作。 / Device connection lost. No motion was retried.'],
     ['session_changed','连接已切换，请重新打开面板。 / Connection changed; reopen the panel.'],
     ['job_receipt_timeout','等待回执超时，执行结果尚未确认。请核对作业记录，不会重发动作。 / Receipt timed out. Check the job record; no command was resent.'],
     ['job_no_longer_current','作业回执已不在当前会话，请核对记录。不会重发动作。 / Job is no longer current. Check the record; no command was resent.'],
-    ['Failed to fetch','连接已断开。点击上方连接入口重新进入。 / Disconnected; use the Connection link above.'],
+    ['Failed to fetch','未收到服务响应。请检查连接，涉及动作时先核对记录。 / No response from the service. Check the connection and any action receipt.'],
     ['experiment_busy','实验正在运行，结束当前操作后可调整开度。 / Experiment busy. Wait for the current operation to finish.'],
     ['station_busy','正在处理上一项操作，请稍候。 / An operation is still running.'],
+    ['live_control_page_required','网页控制会话尚未就绪，正在重新连接。 / Reconnecting this control page.'],
+    ['experiment_session_changed','实验已经切换。请核对当前任务后再操作。 / The experiment changed. Check the current task before acting.'],
+    ['desk_recovery_changed_refresh','Desk 的恢复项已变化，本次未发送确认。 / The Desk recovery changed. No acknowledgement was sent.'],
     ['station_faulted_or_paused','当前已暂停或出现控制故障，请查看状态。 / Paused or controller fault; check status.'],
     ['gripper_sweep_collision','夹爪开合规划预测模型相交；本次未发送动作。 / Predicted geometry intersection; no command sent.'],
     ['planning_collision_predicted','路径规划预测模型相交；本次未发送动作，具体部件与模型距离见反馈。 / Predicted geometry intersection; see planning evidence.'],
@@ -93,6 +152,24 @@ function errorText(text) {
   ];
   for(const [key,label] of rules) if(String(text).includes(key))return label;
   return /[\u4e00-\u9fff]/.test(String(text))?text:'操作未完成 / Operation failed: '+text;
+}
+function deviceReadLabel(connection, deskMode, now=Date.now()/1000) {
+  const issue=String(connection.error || '');
+  if(issue.includes('robot_not_idle')){
+    const raw=connection.error_details?.details?.robot_state, age=now-raw?.timestamp_s;
+    if(age>=0 && age<10) {
+      if(raw.mode_name==='reflex' || raw.mode_name==='idle' && raw.has_errors===true)
+        return '控制器报告错误，请查看设备与恢复 / Controller reports an error. Open Status & recovery.';
+      if(raw.mode_name==='move')return '机械臂正在运动 / Arm in motion';
+      if(raw.mode_name==='guiding')return '机械臂正在手动引导 / Arm in hand-guiding mode';
+    }
+    if(deskMode==='Programming')return 'Programming · 示教模式 / Teaching mode';
+    if(age>=0 && age<10 && raw.mode_name==='user_stopped')return '设备报告用户停止，请在 Desk 核对原因 / User stop reported. Check the cause in Desk.';
+    return '未取得当前空闲读数 / No current idle reading';
+  }
+  if(issue.includes('station_busy'))return '设备被占用，稍后自动重读 / Device busy. Retrying the read.';
+  if(issue.includes('Connection to FCI refused'))return errorText(issue);
+  return '设备读数暂不可用，正在重读 / Device reading unavailable. Retrying.';
 }
 function notice(text) { text=text?errorText(text):''; $('notice').textContent=text; $('notice').hidden=!text; }
 function show(value, label='结果 / Result') {
@@ -117,8 +194,8 @@ function acceptJob(job) {
     const isGripper = ['manual:gripper','manual:release_gripper'].includes(job.operation);
     const actual = diagnostics?.actual_width_mm, target = diagnostics?.target_width_mm;
     let message;
-    if (isGripper && job.dispatch==='not_sent' && job.status==='failed')
-      message = '夹爪指令未发送 / Gripper command was not sent · '+errorText(job.error||job.message_zh||job.status);
+    if (isGripper && job.dispatch==='not_sent' && !result?.ok)
+      message = '夹爪指令未发送 / Gripper command was not sent · '+errorText(job.error||result?.error?.message||job.message_zh||job.status);
     else if (isGripper && (job.status==='outcome_unknown' || diagnostics?.outcome==='unknown' || result?.error?.code==='outcome_unknown'))
       message = '夹爪指令结果未知。请先核对现场和作业记录。 / Gripper outcome unknown. Check the device and job record before another command.';
     else if (isGripper && result?.ok) message = result.synthetic ? '模拟夹爪动作完成 / Simulated gripper command completed' : '夹爪动作完成 / Gripper command completed';
@@ -131,7 +208,7 @@ function acceptJob(job) {
       message += ' · 读数 / Reading '+$('gripper-value').textContent;
     }
     $('action-result').textContent = message;
-    if(!job.result?.ok&&!job.result?.warning_only)notice($('action-result').textContent);
+
     planHandle=null;return;
   }
   const reply = job.result;
@@ -145,6 +222,7 @@ function acceptJob(job) {
     displayRobot(value.robot_state); observationId = reply.observation_id;
     planHandle=null; delete handles.segment_text; delete handles.mask_to_point_cloud; delete handles.generate_grasps;
     $('observation-value').textContent = observationId.slice(0,10);
+    $('live-all').hidden=false;
     for (const img of $('cameras').querySelectorAll('img')) {
       img.src = '/api/hardware/image?observation='+encodeURIComponent(observationId)+'&camera='+encodeURIComponent(img.dataset.camera)+'&depth='+img.dataset.depth;
       img.dataset.frozen = observationId;
@@ -195,20 +273,28 @@ function fillPose(value,offset=[0,0,0]) {
   ['qw','qx','qy','qz'].forEach((id,i)=>$(id).value=value.quaternion_wxyz[i].toFixed(7));
 }
 function syncCameraPreviews() {
-  for (const img of $('cameras').querySelectorAll('img')) img.syncPreview();
+  const desk=!$('experiment-panel').hidden && $('studio-preview').open;
+  const host=desk?$('studio-camera-slot'):$('station-camera-slot'), cameras=$('cameras');
+  if(cameras.parentElement!==host)host.append(cameras);
+  for(const card of cameras.children)card.hidden=desk && card.dataset.camera!==$('studio-camera-choice').value;
+  for(const img of cameras.querySelectorAll('img'))img.syncPreview();
 }
 document.addEventListener('visibilitychange',syncCameraPreviews);
+$('studio-preview').ontoggle=syncCameraPreviews;
+$('studio-camera-choice').onchange=syncCameraPreviews;
 function cameraPanels(names) {
   for (const old of $('cameras').querySelectorAll('img')) old.removeAttribute('src');
+  $('live-all').hidden=true;$('observation-value').textContent='实时 / Live';
   $('cameras').replaceChildren();$('perception-camera').replaceChildren();
+  const choice=$('studio-camera-choice'), previous=choice.value;choice.replaceChildren();
   for (const name of names) {
+    choice.add(new Option(({global:'全局 / Global',wrist:'腕部 / Wrist'})[name] || name,name));
     const option=new Option(name,name);$('perception-camera').add(option);
-    const card=document.createElement('article');card.className='camera-card';
+    const card=document.createElement('article');card.className='camera-card';card.dataset.camera=name;
     const heading=document.createElement('div');heading.className='camera-heading';
     const info=state?.capabilities?.camera_configuration?.[name];
     const title=document.createElement('h3');title.textContent=name+' · '+(info?.model ? info.model+' · ' : '')+'RGB-D';
-    const live=document.createElement('button');live.className='quiet';live.textContent='实时 / Live';
-    heading.append(title,live);card.append(heading);
+    heading.append(title);card.append(heading);
     if(info){
       const details=document.createElement('p');details.className='muted';
       details.textContent='S/N '+info.serial+' · '+info.resolution.join('×');
@@ -223,7 +309,7 @@ function cameraPanels(names) {
       const figure=document.createElement('figure'),img=document.createElement('img'),caption=document.createElement('figcaption');
       img.fetchPriority='low';img.dataset.camera=name;img.dataset.depth=String(depth);img.alt=name+(depth?' depth':' RGB');
       let timer;
-      const visible=()=>img.isConnected && !document.hidden && !$('observe-panel').hidden &&
+      const visible=()=>img.isConnected && !document.hidden && !card.hidden && (!$('observe-panel').hidden || (img.closest('#studio-camera-slot') && $('studio-preview').open && !$('experiment-panel').hidden)) &&
         !img.dataset.frozen && (!depth || img.closest('details')?.open);
       const frame=()=>{
         if (!visible()) return;
@@ -237,11 +323,12 @@ function cameraPanels(names) {
         else if (!img.hasAttribute('src')) frame();
         else if (finitePreview && img.complete) timer=setTimeout(frame,150);
       };
-      img.onload=()=>{clearTimeout(timer);if(finitePreview && visible())timer=setTimeout(frame,150);};
+      img.onload=()=>{if(visible())label.textContent='实时 / Live';clearTimeout(timer);if(finitePreview && visible())timer=setTimeout(frame,150);};
       caption.textContent=depth?'DEPTH · 0–2 m':'';figure.append(img,caption);
       if(depth){const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看深度 / Depth';detail.append(summary,figure);grid.append(detail);detail.ontoggle=img.syncPreview;}else grid.append(figure);
-      img.onerror=()=>{if(visible())label.textContent='相机暂不可用，请点实时画面重试。 / Camera unavailable; retry Live video.';};
+      img.onerror=()=>{if(visible()){label.textContent='未收到相机画面，正在重读 / No camera frame yet. Retrying.';clearTimeout(timer);timer=setTimeout(frame,1800);}};
       if (!depth) img.addEventListener('click',async event=>{
+        if ($('observe-panel').hidden) return;
         try {
           if (!img.dataset.frozen) throw Error('请先冻结 RGB-D / Freeze RGB-D first');
           const rect=img.getBoundingClientRect();
@@ -254,11 +341,11 @@ function cameraPanels(names) {
           $('measurement').textContent=JSON.stringify({pixel:[x,y],...value},null,2);show(value,'人工测量 / Manual measurement');
         } catch(error) {notice(error.message);}
       });
-      live.addEventListener('click',()=>{delete img.dataset.frozen;img.removeAttribute('src');img.syncPreview();label.textContent='实时 / Live';});
     }
     const label=document.createElement('p');label.className='camera-state';label.textContent='实时 / Live';
     card.append(grid,label);$('cameras').append(card);
   }
+  choice.value=names.includes(previous)?previous:names.includes('global')?'global':names[0]||'';
   syncCameraPreviews();
   if (names.includes('global')) $('perception-camera').value='global';
 }
@@ -329,23 +416,26 @@ async function loadCatalogue(initial) {
 }
 function updateControls() {
   if (!state) return;
+  window.consoleDesk?.updateButtons();
   const c=state.capabilities,busy=runtimePollStale||calling||c.busy||!!catalogue?.cap_running;
   const canMove=!c.paused&&!c.faulted&&!busy;
   const blocked=busy||c.paused||c.faulted;
   $('execute').disabled=!planHandle||blocked;
   $('move-offset').disabled=blocked;
-  const gripperBlocked=blocked || !!state.experiment_busy;
+  const programming=window.consoleDesk?.current()?.operating_mode==='Programming';
+  const gripperBlocked=busy || c.paused || !!(state.hand_busy ?? state.experiment_busy) || programming;
+  $('gripper-mode-hint').hidden=!programming;
+  $('gripper-mode-hint').textContent=programming?errorText('manual_hand_programming'):'';
   $('manual-gripper').disabled=gripperBlocked;
-  $('gripper-read').disabled=busy || !!state.experiment_busy;
   document.querySelectorAll('[data-manual-width]').forEach(button=>button.disabled=gripperBlocked);
   $('preview-offset').disabled=busy;$('disconnect-top').disabled=busy;
   $('resume').disabled=runtimePollStale;
+  $('disarm').hidden=!c.motion_enabled;$('disarm').disabled=busy;
   $('pause').hidden=c.paused;$('resume').hidden=!c.paused;
   document.querySelectorAll('[data-motion]').forEach(button=>button.disabled=!canMove);
-  for (const id of ['connect','state','observe','use-current','offset','ik','plan','segment','localize','project','geometry','grasps','select-grasp','perception-freeze','perceive-all','arm']) $(id).disabled=busy;
+  for (const id of ['state','observe','use-current','offset','ik','plan','segment','localize','project','geometry','grasps','select-grasp','perception-freeze','perceive-all','arm']) $(id).disabled=busy;
   const tool=catalogue?.tools.find(item=>item.name===$('api-tool').value);
   $('api-call').disabled=!tool?.supported||busy||(tool.motion&&!canMove);
-  $('end-session').disabled=busy;
   const task=$('cap-task').value,model=$('cap-model').value,physical=['probe','pick-place'].includes(task);
   $('cap-start').disabled=busy||c.paused||c.faulted||
     (task==='mock'&&(!c.synthetic||!c.motion_enabled))||
@@ -365,6 +455,14 @@ async function refreshCapPanel(needLegacyBusy) {
   } catch (error) { $('cap-read-status').textContent=readDelay(error); return; }
   finally {capPolling=false;}
   $('cap-read-status').textContent='';
+}
+let deviceReading=false, lastDeviceAttempt=0;
+async function sampleIdleDevice() {
+  if(deviceReading || document.hidden || calling || !state || (state.hand_busy ?? state.experiment_busy) || state.cap_running ||
+     state.capabilities.busy || Date.now()-lastDeviceAttempt<3000)return;
+  deviceReading=true;lastDeviceAttempt=Date.now();
+  try {await request('device-reading');} catch (_) { /* Runtime publishes failed reads in state. */ }
+  finally {deviceReading=false;}
 }
 async function refresh() {
   if (polling||ending) return;
@@ -389,14 +487,14 @@ async function refresh() {
       $('motion-speed').textContent=`速度默认 ${speed.default_speed_factor} · 控制库最大系数 ${speed.max_speed_factor} / Default speed · Native maximum`;
       $('motion-speed').title='CaP 可逐次规划调整速度系数，实际值记录在规划反馈中。 / CaP may select speed per plan; accepted speed is recorded in planning feedback.';
     }
-    $('simulation-banner').hidden=!c.synthetic;
     const connection=state.connection;
-    let status=c.synthetic?'模拟模式 · 没有连接硬件 / Simulation · No hardware':'FR3 · '+(connection?.robot_state?'已读取状态 / State received':'正在连接 / Connecting…');
+    let status=c.synthetic?'模拟工作站 · 不会移动真实设备 / Simulation · No physical motion':'FR3 · '+(connection?.robot_state?'已读取状态 / State received':'正在连接 / Connecting…');
     if(!c.synthetic && connection?.status==='awaiting_read')status='等待新的机器人读数 / Awaiting a fresh robot reading';
-    if(connection?.error)status=errorText(connection.error);
+    if(connection?.error)status=deviceReadLabel(connection,window.consoleDesk?.current()?.operating_mode);
+    $('status').title=connection?.error || '';
     if(c.busy)status+=' · 正在处理 / Working…';
     if(c.paused)status+=' · 已暂停 / Paused';
-    if(c.faulted)status+=' · 控制故障 / Controller fault';
+    if(c.faulted)status+=' · 运动派发已闭锁 / Motion dispatch latched';
     $('status').textContent=status;
     $('policy').textContent=c.physical_session?JSON.stringify(c.physical_session,null,2):'';
     void refreshCapPanel(typeof snapshot.cap_running!=='boolean');
@@ -421,6 +519,9 @@ async function refresh() {
       seen.clear();
       $('action-result').hidden = true;
       $('perception-output').textContent = '';
+      $('measurement').textContent='—';
+      $('overlays').replaceChildren();
+      $('references').replaceChildren();
       $('observation-value').textContent = '—';
       if (currentBackend !== null) cameraPanels(c.cameras);
     }
@@ -435,9 +536,13 @@ async function refresh() {
     if (connection?.status === 'error' || connection?.status === 'awaiting_read') {
       robotState = null; lastConnectionRead = undefined;
       $('robot-mode').textContent = '无当前读数 / No current reading';
-      $('tcp-value').textContent = $('gripper-value').textContent = '—';
+      $('tcp-value').textContent = '—';
+      const raw=connection?.error_details?.details?.robot_state;
+      $('gripper-value').textContent=Number.isFinite(raw?.gripper?.width_m) &&
+        Date.now()/1000-raw.timestamp_s<10 ? (raw.gripper.width_m*100).toFixed(2)+' cm' : '—';
     }
     renderEndpoint(state.last_execution);renderJobs();updateControls();
+    void sampleIdleDevice();
   } finally {polling=false;}
 }
 function renderEndpoint(feedback) {
@@ -486,6 +591,21 @@ async function manualAction(action, arguments_) {
   $('action-result').textContent='正在处理 / Working…';
   let succeeded=false;
   try {
+    if (action==='gripper' && window.consoleDesk) {
+      // Desk may have changed since the last poll. Only read here. Runtime still enforces the native hand interlocks.
+      const scope=state?.experiment_scope;
+      const checked=await window.consoleDesk.read();
+      if (ending || runtimeChanged || scope!==state?.experiment_scope) throw Error('session_changed');
+      if ((!checked?.state?.operating_mode || !window.consoleDesk.current()) &&
+          !['desk_credentials_missing','desk_operation_not_supported'].includes(checked?.error)) {
+        $('action-result').textContent='夹爪指令未发送。正在等待可用的 Desk 模式读数。 / Gripper command was not sent. Waiting for a current Desk mode reading.';
+        return;
+      }
+      if (checked?.state?.operating_mode==='Programming') {
+        $('action-result').textContent='夹爪指令未发送 / Gripper command was not sent · '+errorText('manual_hand_programming');
+        return;
+      }
+    }
     const id=crypto.randomUUID();
     await request('manual/action',{request_id:id,action,arguments:arguments_});
     const deadline = Date.now() + 300000;
@@ -502,7 +622,6 @@ async function manualAction(action, arguments_) {
     }
   } catch (error) {
     $('action-result').textContent=errorText(error.message);
-    throw error;
   } finally {calling=false;await refresh();}
   if(succeeded && action!=='gripper')await call('get_robot_state'); // The hand receipt already includes its measured opening.
 }
@@ -513,11 +632,6 @@ function submitGripperWidth() {
   if (!Number.isFinite(cm) || cm < 0 || cm > 8) throw Error('请输入 0–8 cm 的开度 / Enter an opening from 0 to 8 cm');
   if (!$('manual-gripper').disabled) return manualAction('gripper',{position:cm/8});
 }
-$('gripper-read').onclick=act(async()=>{
-  await call('get_robot_state');
-  $('action-result').hidden=false;
-  $('action-result').textContent='已重读开度 / Opening read · '+$('gripper-value').textContent+' · 未发送动作 / No motion sent';
-});
 $('gripper-control').onsubmit=event=>{event.preventDefault();return act(submitGripperWidth)();};
 for(const button of document.querySelectorAll('[data-manual-width]'))button.onclick=act(()=>{
   $('manual-width').value=button.dataset.manualWidth;
@@ -528,7 +642,6 @@ $('preview-offset').onclick=act(async()=>{
   await call('plan_motion',{goal:{$pose:pose()}});
 });
 $('live-all').onclick=()=>cameraPanels(state.capabilities.cameras);
-$('connect').onclick=act(()=>call('get_observation'));
 $('state').onclick=act(()=>call('get_robot_state'));
 $('observe').onclick=$('perception-freeze').onclick=act(()=>call('get_observation'));
 $('use-current').onclick=act(async()=>{const reply=await call('get_robot_state');fillPose(reply.value.end_effector_poses.primary);});
@@ -536,9 +649,6 @@ $('offset').onclick=act(async()=>{const reply=await call('get_robot_state');fill
 $('ik').onclick=act(()=>call('solve_ik',{target_pose:{$pose:pose()}}));
 $('plan').onclick=act(async()=>{planHandle=null;await call('plan_motion',{goal:{$pose:pose()}});});
 $('execute').onclick=act(()=>manualAction('move',{target_pose:pose()}));
-$('gripper').onclick=act(()=>call('set_gripper',{position:Number($('width').value)}));
-$('open-gripper').onclick=act(()=>call('open_gripper'));
-$('close-gripper').onclick=act(()=>call('close_gripper'));
 for (const [id,paused] of [['pause',true],['resume',false]]) $(id).onclick=act(async()=>{await request('pause',{paused});await refresh();});
 $('arm').onclick=act(async()=>{show(await request('operator/authorize',{reason:$('authorization').value,probe_distance_m:Number($('probe-distance').value),confirmed:true}),'动作授权 / Motion authorization');await refresh();});
 $('disarm').onclick=act(async()=>{await request('operator/revoke',{});await refresh();});
@@ -585,22 +695,61 @@ $('cap-continue').onclick=act(async()=>{
 });
 $('cap-prepare').onclick=act(async()=>show(await request('cap/prepare',{})));
 $('refresh-evidence').onclick=act(evidence);
-$('end-session').onclick=$('disconnect-top').onclick=act(async()=>{
+$('disconnect-top').onclick=act(async()=>{
   ending=true;notice('正在断开 / Disconnecting…');
   try {await request('session/end',{confirmed:true});window.location.assign(launcherURL);}
   catch(error){ending=false;throw error;}
 });
-for (const button of document.querySelectorAll('[data-panel]')) button.onclick=()=>{
-  history.replaceState(null,'','#'+button.dataset.panel);
-  document.body.classList.toggle('experiment-view', button.dataset.panel === 'experiment-panel');
-  document.querySelectorAll('.page-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);
-  document.querySelectorAll('[data-panel]').forEach(item=>item.classList.toggle('active',item===button));
-  syncCameraPreviews();
-  $('page-title').replaceChildren(button.querySelector('span').cloneNode(true));
-  document.querySelector('.tools-menu').open=false;
-  if (button.dataset.panel==='evidence-panel'||button.dataset.panel==='perception-panel') evidence().catch(error=>notice(error.message));
-  if (['perception-panel','cap-panel'].includes(button.dataset.panel))serviceStatus().catch(error=>notice(error.message));
+const studioRoutes={
+  'experiment-panel':['WORKSPACE  /  实验','填写任务、核对起点，再开始本场实验。 / Prepare a task and verify its starting pose.'],
+  'history-panel':['WORKSPACE  /  实验','按任务查找记录，查看版本、录像或重跑选项。 / Find a run, inspect its versions or review a replay.'],
+  'recovery-panel':['STATION  /  工作站','读取设备当前状态，再选择可用操作。 / Check the current readings before taking action.'],
+  'observe-panel':['STATION  /  工作站','查看腕部与全局相机，核对现场后再手动移动。 / Inspect the cameras and work area before moving.'],
+  'setup-panel':['STATION  /  工作站','管理固定起点、参考资料和模型配置。 / Manage the fixed start, references and model settings.'],
+  'cap-panel':['TOOLS  /  高级工具','运行独立 CaP 任务，查看模型和执行记录。 / Run a CaP task and inspect its receipts.'],
+  'motion-panel':['TOOLS  /  高级工具','检查目标位姿与轨迹，再决定是否执行。 / Inspect the target pose and trajectory.'],
+  'perception-panel':['TOOLS  /  高级工具','在同一帧上分割、定位并查看抓取候选。 / Inspect perception results from one observation.'],
+  'api-panel':['TOOLS  /  高级工具','检查公开 API、参数与返回值。 / Inspect public API calls and results.'],
+  'evidence-panel':['TOOLS  /  高级工具','核对调用结果、事件和证据文件。 / Inspect job receipts, events and artifacts.']
 };
+function studioMenu(open){
+  document.body.classList.toggle('menu-open',open);$('studio-menu').setAttribute('aria-expanded',String(open));
+}
+$('studio-menu').onclick=()=>studioMenu(!document.body.classList.contains('menu-open'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape' && document.body.classList.contains('menu-open')){studioMenu(false);$('studio-menu').focus();}});
+function openStudioPanel(id, push=false){
+  if(id==='gripper-control'){
+    const form=$('gripper-control');const details=form.closest('details');
+    if(details){details.open=true;form.querySelector('input')?.focus();}
+    return;
+  }
+  const target=$(id), panel=target?.closest('.page-panel') || $('experiment-panel');
+  const route=panel.id, button=document.querySelector('[data-panel="'+route+'"]');
+  if (!button) return;
+  if(push && location.hash!=='#'+id) history.pushState(null,'','#'+id);
+  document.body.classList.toggle('experiment-view',route==='experiment-panel');
+  document.querySelectorAll('.page-panel').forEach(p=>p.hidden=p!==panel);
+  for(const item of document.querySelectorAll('[data-panel]')){
+    item.classList.toggle('active',item===button);
+    if(item===button)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
+  }
+  $('page-title').replaceChildren(...Array.from(button.querySelector('span').childNodes,n=>n.cloneNode(true)));
+  $('studio-kicker').textContent=studioRoutes[route][0];$('studio-subtitle').textContent=studioRoutes[route][1];
+  document.title=$('page-title').textContent+' · Franka Studio';
+  document.querySelector('.tools-menu').open=!!button.closest('.tools-menu');
+  studioMenu(false);syncCameraPreviews();
+  if (route==='history-panel') $('exp-records-card').open=true;
+  if (route==='evidence-panel'||route==='perception-panel')evidence().catch(e=>notice(e.message));
+  if (['perception-panel','cap-panel'].includes(route))serviceStatus().catch(e=>notice(e.message));
+  if(target && target!==panel){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}
+  else window.scrollTo(0,0);
+  if(push){$('studio-main').focus({preventScroll:true});}
+  document.dispatchEvent(new CustomEvent('studio-panel',{detail:route}));
+}
+document.querySelectorAll('#navigation [data-panel], a[href="#recovery-panel"], a[href="#setup-panel"], a[href="#observe-panel"]').forEach(link=>{
+  link.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openStudioPanel(link.hash.slice(1),true);};
+});
+window.addEventListener('hashchange',()=>openStudioPanel(location.hash.slice(1)));
 function renderModelStatus(){
   if(!modelServices)return;
   const mode=$('cap-model').value;
@@ -632,8 +781,7 @@ async function serviceStatus(){
   renderModelStatus();updateControls();
 }
 (async()=>{
-  const selectedPanel=Array.from(document.querySelectorAll('[data-panel]')).find(button=>'#'+button.dataset.panel===location.hash);
-  if(selectedPanel)selectedPanel.click();
+  openStudioPanel(location.hash.slice(1) || 'experiment-panel');
   await refresh().catch(error=>notice(error.message));
   setInterval(()=>{if (!document.hidden) refresh().catch(error=>notice(error.message));},1200);
 })();

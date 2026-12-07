@@ -117,6 +117,8 @@ class OfficialCLITests(unittest.TestCase):
                    model='claude-sonnet-4-6' if provider == 'claude' else 'gpt-5.4', api_key_env='FIXTURE_API_KEY',
                    base_url=f'http://127.0.0.1:{server.server_port}/v1')})
         model = OfficialCodingAgent(cfg); model.timeout_s = 45
+        activity = []
+        model.activity_callback = lambda name, stamp: activity.append((name, model.agent_trace['status']))
         # Only bypass the user's proxy for this test's loopback address.
         from unittest.mock import patch
         try:
@@ -158,6 +160,7 @@ class OfficialCLITests(unittest.TestCase):
                     return
                 ok = model.probe_coding_loop()
             self.assertTrue(ok)
+            self.assertTrue(any(name=='write_file' and status=='running' for name,status in activity))
             self.assertEqual(len(server.requests), 7)
             calls = model.agent_trace['tools']
             self.assertEqual([c['tool'] for c in calls], [s[0] for s in STEPS])

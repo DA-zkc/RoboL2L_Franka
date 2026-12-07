@@ -151,6 +151,8 @@ class CodingWorkspace:
         spec = next((t for t in self.tools if t['name'] == name), None)
         if spec is None:
             raise ValueError('unknown_tool')
+        with (self.root / 'activity.jsonl').open('a') as stream:
+            stream.write(json.dumps(dict(tool=name, time=time.time())) + '\n')
         expected = spec['inputSchema']
         if not isinstance(args, dict) or not set(expected['required']) <= args.keys() <= expected['properties'].keys():
             self.audit(name, False, error_type='invalid_tool_arguments')

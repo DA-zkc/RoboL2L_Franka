@@ -11,7 +11,7 @@ const ctx = vm.createContext({
   lastDeskState:{}, deskState:{}, deskReadAt:1, deskReadError:'previous',
   deskReadPhase:'ready', deskAutoReadAttempted:true, experimentLoaded:false, experimentStatusError:false
 });
-vm.runInContext(fragment(source('experiment.js'),'  async function refresh(force','  for (const link'), ctx);
+vm.runInContext(fragment(source('experiment.js'),'  async function refresh(force',"  document.addEventListener('studio-panel'"), ctx);
 (async()=>{
   for (const failOld of [false,true]) {
     const older=ctx.refresh(), newer=ctx.refresh(true);

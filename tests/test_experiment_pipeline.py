@@ -1175,7 +1175,8 @@ class ModelSettingsTests(unittest.TestCase):
             self.profiles.model(True)
         self.assertNotIn('legacy-fixture',json.dumps(self.profiles.public()))
 
-    def test_provider_routes_and_timeouts(self):
+    @patch('robol2l_deploy.cap.official_agent.executable', return_value='/unused/mock-agent')
+    def test_provider_routes_and_timeouts(self, _binary):
         for provider, transport in [('openai','codex_exec_api'),('claude','claude_code_api')]:
             self.configure(provider)
             model=self.profiles.model(True)
@@ -1515,7 +1516,7 @@ class LauncherEntryTests(unittest.TestCase):
         self.state={'running':True,'session':{'url':'http://127.0.0.1:8771','backend':'franky'},'runtime':{}}
         live=self.client.get(self.url+'/panel',allow_redirects=False,timeout=10)
         self.assertEqual(live.status_code,302)
-        self.assertEqual(live.headers['Location'],'http://127.0.0.1:8771/hardware')
+        self.assertEqual(live.headers['Location'],'http://127.0.0.1:8771/studio')
         self.assertEqual(live.headers['Cache-Control'],'no-store')
         # Reading the entry point must never start a session.
         self.assertEqual(self.client.get(self.url+'/',timeout=10).status_code,200)
@@ -1611,7 +1612,7 @@ class ExperimentHTTPTests(unittest.TestCase):
 
     def test_browser_routes_fixture_flow_and_access_checks(self):
         page=self.client.get(self.url+'/hardware').text
-        self.assertLess(page.index('data-panel="cap-panel"'),page.index('data-panel="experiment-panel"'))
+        self.assertLess(page.index('class="tools-menu"'),page.index('data-panel="cap-panel"'))
         self.assertLess(page.index('data-panel="experiment-panel"'),page.index('class="tools-menu"'))
         self.assertEqual(self.client.get(self.url+'/experiment.js').status_code,200)
         response=self.client.post(self.url+'/api/hardware/experiment/start',json={})
@@ -1671,7 +1672,7 @@ class ExperimentHTTPTests(unittest.TestCase):
 
     def test_desk_panel_routes_require_explicit_confirmation_and_record_actions(self):
         page=self.client.get(self.url+'/hardware').text
-        for control in ('exp-desk-recovery','exp-desk-programming','exp-desk-fci','exp-desk-state'):
+        for control in ('exp-desk-recovery','exp-desk-programming','exp-desk-execution','exp-desk-state'):
             self.assertIn(control,page)
         self.post('settings',{'mode':'fixture'})
         self.post('start',{'goal':'Mock','criteria':'Mock','confirmed':True},202)

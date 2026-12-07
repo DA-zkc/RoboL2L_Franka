@@ -177,7 +177,7 @@ def launcher_handler(base, manager):
                 state = manager.snapshot()
                 url = (state.get('session') or {}).get('url') if state.get('running') else None
                 self.send_response(302)
-                self.send_header('Location', (url + '/hardware') if url else '/')
+                self.send_header('Location', (url + '/studio') if url else '/')
                 self.send_header('Cache-Control', 'no-store')
                 self.end_headers()
                 return

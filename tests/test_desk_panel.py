@@ -56,6 +56,14 @@ class DeskPanelTests(unittest.TestCase):
         self.assertTrue(result['ok'])
         return result['state']
 
+    def test_external_fci_change_updates_start_gate_without_any_control_action(self):
+        self.desk.mode='Execution'; self.desk.brakes='Unlocked'; self.desk.recovery=None
+        self.assertEqual(self.snapshot()['start_blocker'],'desk_fci_inactive')
+        self.desk.fci='Active'
+        self.assertIsNone(self.snapshot()['start_blocker'])
+        self.assertFalse(self.desk.posts)
+        self.desk.take_control.assert_not_called()
+
     def test_status_is_read_only_and_exposes_specific_recovery(self):
         state=self.snapshot()
         self.assertTrue(state['confirmable'])
@@ -198,6 +206,15 @@ class DeskPanelTests(unittest.TestCase):
 
 
 class RuntimePanelTests(unittest.TestCase):
+    def test_mock_control_button_tracks_acquisition_and_release(self):
+        adapter=MockAdapter()
+        for action, owned in [('status',False),('acquire',True),('status',True),('release',False)]:
+            if action=='release': adapter.release_desk_control()
+            else: adapter.desk_operation(action)
+            state=adapter.desk_operation('status')['state']
+            self.assertIs(state['has_control'],owned)
+            self.assertEqual(state['control_status'],'this_session' if owned else 'unowned')
+
     def test_confirmation_exclusive_lease_and_disabled_motion_are_required(self):
         with tempfile.TemporaryDirectory() as directory:
             runtime=StationRuntime(MockAdapter(),Path(directory))
@@ -227,6 +244,11 @@ class RuntimePanelTests(unittest.TestCase):
         for mode in ('user_stopped','move','guiding'):
             adapter.driver.read.return_value=dict(mode_name=mode,has_errors=True)
             self.assertFalse(adapter.desk_operation('controller_recover')['ok'])
+        adapter.driver.recover.assert_not_called()
+        adapter.driver.read.return_value=dict(mode_name='idle',has_errors=False)
+        clean=adapter.desk_operation('controller_recover')
+        self.assertTrue(clean['ok'])
+        self.assertFalse(clean['command_sent'])
         adapter.driver.recover.assert_not_called()
         adapter.driver.read.side_effect=[dict(mode_name='reflex',has_errors=True),dict(mode_name='idle',has_errors=False)]
         self.assertTrue(adapter.desk_operation('controller_recover')['ok'])

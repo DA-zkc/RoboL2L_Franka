@@ -1,26 +1,27 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RoboL2L · 连接机械臂</title><link rel="stylesheet" href="/hardware.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Franka Studio · Station connection</title><link rel="stylesheet" href="/hardware.css"></head><body class="studio-launcher">
 <main class="launcher-main simple-launcher">
-<header class="launcher-top"><a class="brand" href="/"><span class="brand-icon">R</span><span>RoboL2L<small>FR3 CONTROL</small></span></a></header>
-<h1>连接机械臂 <small>Connect your robot</small></h1>
-<p>FR3 · 172.16.0.2 · 腕部与全局 RGB-D / Wrist &amp; global RGB-D</p>
-<p class="launcher-bookmark">把这一页加入书签：<code>http://127.0.0.1:8770/panel</code> — 已连接时直接进面板，未连接时回到这里。开机后本页自动可用，连接机械臂仍由你点击。<br>Bookmark <code>http://127.0.0.1:8770/panel</code>: it opens a live panel, or lands here when nothing is connected. This page is up after every boot; connecting the robot stays your click.</p>
+<header class="launcher-top"><a class="brand" href="/"><span class="brand-icon">F</span><span>Franka Studio<small>FR3 WORKSTATION</small></span></a></header>
+<h1>Station connection</h1>
+<p>FR3 · Wrist &amp; global RGB-D</p>
+<p class="launcher-bookmark">Station bookmark <a href="/panel">/panel</a><br>Open the experiment desk at this bookmark. Opening the page never starts a run.</p>
 <div id="notice" role="status" hidden></div>
-<section class="card">
-<label for="backend-choice">控制库 / Control library</label>
-<select id="backend-choice"><option value="franky">franky</option><option value="panda_py">panda_py</option></select>
-<p id="desk-credentials-status" role="status"></p>
-<label for="desk-username">Desk 账号 / Desk username</label>
-<input id="desk-username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
-<label for="desk-password">Desk 密码 / Desk password</label>
-<div class="desk-password-row"><input id="desk-password" type="password" autocomplete="off"><button id="desk-password-toggle" type="button" aria-controls="desk-password" aria-pressed="false">显示密码 / Show password</button></div>
-<p>用于控制面板中的 Desk 关节解锁。仅在本次服务运行期间保留，不写入文件；连接不会自动解锁，密码是否有效会在调用 Desk 时验证。<br>Used for Desk joint unlocking. Kept only while the service runs, never written to files. Connecting does not unlock joints; credentials are verified when Desk is called.</p>
-<button id="connect-real" class="primary connect-large">连接真机 / Connect FR3</button>
-<p>选择任意一个即可。相机和状态自动连接。<br>Choose either library; cameras and robot state connect automatically.</p>
-</section>
 <section class="card" id="active-session" hidden>
 <h2 id="session-title"></h2><p id="session-detail"></p>
-<div class="actions"><a id="open-session" class="primary connect-large" href="#">进入控制面板 / Open the control panel ↗</a></div>
-<div class="actions"><button id="stop-session">断开 / Disconnect</button></div>
+<div class="actions"><a id="open-session" class="primary connect-large" href="#">Open the control panel ↗</a></div>
+<div class="actions"><button id="stop-session">Disconnect</button></div>
 </section>
-<details class="advanced"><summary>开发调试 / Developer tools</summary><p>软件模拟（Mock）只用于测试代码，不连接机械臂或真实相机。<br>Mock is a software simulation. It never connects to physical devices.</p><button data-backend="mock">进入软件模拟 / Open simulation</button></details>
+<details class="card" id="connection-form"><summary>Connection settings</summary>
+<label for="backend-choice">Control library</label>
+<select id="backend-choice"><option value="franky">franky</option><option value="panda_py">panda_py</option></select>
+<p id="desk-credentials-status" role="status"></p>
+<label for="desk-username">Desk username</label>
+<input id="desk-username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+<label for="desk-password">Desk password</label>
+<div class="desk-password-row"><input id="desk-password" type="password" autocomplete="off"><button id="desk-password-toggle" type="button" aria-controls="desk-password" aria-pressed="false">Show password</button></div>
+<p>Used for Desk joint unlocking. Kept only while the service runs, never written to files. Connecting does not unlock joints; credentials are verified when Desk is called.</p>
+<button id="connect-real" class="primary connect-large">Connect FR3</button>
+<p>Camera and robot readings update automatically.</p>
+</details>
+
+<details class="advanced"><summary>Developer tools</summary><p>Mock is a software simulation. It never connects to physical devices.</p><button data-backend="mock">Open simulation</button></details>
 </main><script src="/launcher.js"></script></body></html>

@@ -4,7 +4,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const {spawn} = require('node:child_process'), {once} = require('node:events');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const fixture = spawn(path.join(root,'.venv/bin/python'), ['-u','-c', `
+const fixture = spawn(process.env.STUDIO_PYTHON || path.join(root,'.venv/bin/python'), ['-u','-c', `
 import tempfile,threading,sys
 from pathlib import Path
 from franka_player.core import Console
@@ -36,6 +36,9 @@ with tempfile.TemporaryDirectory() as tmp:
     const page=await browser.newPage();
     page.setDefaultTimeout(8000);
     const errors=[], posts=[], frames=[];
+    let fci='Inactive', mode='Execution', brakes='Unlocked', deskReply, onUnlock;
+    const unlockRequest=new Promise(resolve=>{onUnlock=resolve;});
+    let owned=true, recovery=null, nativeMode=null;
     let phase=null,failExperiment=false,failRuntime=false, heldResponse, timedOut=0, polls=0;
     page.on('pageerror',err=>errors.push(err.message));
     await page.addInitScript(()=>{
@@ -48,9 +51,22 @@ with tempfile.TemporaryDirectory() as tmp:
       if (u.origin!==base) return route.abort();
       if (req.method()!=='GET') {
         posts.push([u.pathname, req.postDataJSON()]);
-        if (u.pathname.endsWith('/experiment/capture-next-position')) return route.continue();
-        return route.fulfill({json:{ok:true,state:{operating_mode:'Execution',brake_state:'Unlocked',fci:'Active',has_control:true}}});
+        if (u.pathname.includes('/page/') || u.pathname.endsWith('/experiment/capture-next-position')) return route.continue();
+        if (deskReply && u.pathname.endsWith('/desk-operation') && req.postDataJSON().action==='status')
+          return route.fulfill(deskReply);
+        if (u.pathname.endsWith('/unlock')) {onUnlock(route);return;}
+        const action=req.postDataJSON().action;
+        if(action==='programming') {mode='Programming';fci='Inactive';}
+        if(action==='execution') {mode='Execution';fci='Active';}
+        if(action==='enable_fci') fci='Active';
+        if(action==='acquire') owned=true;
+        if(u.pathname.endsWith('/desk-control/release')) owned=false;
+        if(action==='confirm_recovery') recovery=null;
+        if(action==='controller_recover') nativeMode=null;
+        return route.fulfill({json:{ok:true,state:{operating_mode:mode,brake_state:brakes,fci,recovery,
+          recovery_view_id:recovery?.id,confirmable:!!recovery,start_blocker:mode!=='Execution'?'desk_execution_required':fci==='Inactive'?'desk_fci_inactive':null,has_control:owned}}});
       }
+      if (u.pathname.endsWith('/agent-activity')) return route.fulfill({json:{session_id:'fixture',tool:'write_file',time:Date.now()/1000}});
       if (u.pathname.endsWith('/services')) return route.fulfill({json:{model:{},perception:{}}});
       if (u.pathname.endsWith('/stream')) frames.push(u.searchParams.toString());
       if (u.pathname.endsWith('/experiment/state')) {
@@ -65,13 +81,80 @@ with tempfile.TemporaryDirectory() as tmp:
       }
       if (u.pathname.endsWith('/hardware/state') && failRuntime)
         return route.fulfill({status:503,json:{error:'status_sample_busy'}});
+      if (u.pathname.endsWith('/hardware/state') && nativeMode) {
+        const response=await route.fetch(), json=await response.json();
+        json.connection={status:'error',error_details:{message:'robot_not_idle',details:{robot_state:{
+          mode_name:nativeMode,has_errors:true,timestamp_s:Date.now()/1000}}}};
+        return route.fulfill({response,json});
+      }
       await route.continue();
     });
     await page.goto(base+'/hardware#experiment-panel');
+    await page.fill('#exp-goal','mock task');await page.fill('#exp-criteria','mock criterion');
     const wait=fn=>page.waitForFunction(fn);
+    await wait(()=>document.querySelector('#exp-start').disabled && document.querySelector('#exp-start-blocker').textContent.includes('FCI') && !document.querySelector('#exp-desk-execution').disabled);
+    assert.equal(await page.locator('#exp-desk-execution').isEnabled(),true);
+    // Change Desk just before a click, without a poll. The click may only read status.
+    await page.locator('#studio-hand>summary').click();
+    mode='Programming';
+    await page.locator('[data-manual-width="0"]').click();
+    await wait(()=>document.querySelector('#gripper-mode-hint').textContent.includes('Pilot') &&
+      document.querySelector('#manual-gripper').disabled && document.querySelector('#exp-desk-programming').disabled &&
+      !document.querySelector('#exp-desk-execution').disabled);
+    assert.match(await page.locator('#action-result').textContent(),/夹爪指令未发送.*Programming.*Pilot/);
+    assert.equal(await page.locator('[data-manual-width="8"]').isDisabled(),true);
+    assert.equal(await page.locator('[data-manual-width="0"]').isDisabled(),true);
+    assert.equal(await page.locator('#exp-desk-execution').isEnabled(),true);
+    assert.equal(await page.locator('#exp-unlock').isDisabled(),true);
+    await page.click('[data-panel="recovery-panel"]');
+    brakes='Locked';
+    await wait(()=>!document.querySelector('#exp-unlock').disabled);
+    page.once('dialog',d=>d.accept());
+    await page.locator('#exp-unlock').click();
+    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('等待 Desk 确认'));
+    assert.doesNotMatch(await page.locator('#exp-unlock-result').textContent(),/Grant|交接|30 秒/);
+    const pendingUnlock=await unlockRequest;
+    brakes='Unlocked';
+    await pendingUnlock.fulfill({json:{ok:true,synthetic:true,brake_state:brakes}});
+    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('模拟解锁成功'));
+    mode='Execution';
+    fci='Active'; // External Desk change, no operator refresh.
     await wait(()=>document.querySelector('#exp-start').disabled===false &&
       document.querySelector('#backend').textContent.includes('Simulation'));
+    assert.equal(await page.locator('#exp-desk-execution').isDisabled(),true);
+    assert.equal(await page.locator('#exp-desk-programming').isEnabled(),true);
+    assert.equal(await page.locator('#manual-gripper').isEnabled(),true);
     assert.equal(frames.length,0);
+    assert.equal(await page.locator('#exp-desk-controller').isDisabled(),true);
+    const clickReady=async id=>{
+      await page.waitForFunction(i=>!document.getElementById(i).disabled,id);
+      page.once('dialog',d=>d.accept());
+      await page.locator('#'+id).click();
+    };
+    const control='#exp-desk-acquire';
+    await clickReady('exp-desk-programming');
+    await clickReady('exp-desk-execution');
+    await wait(()=>!document.querySelector('#exp-desk-programming').disabled);
+    fci='Inactive';
+    await wait(()=>document.querySelector('#exp-desk-execution').textContent.includes('Enable FCI') && !document.querySelector('#exp-desk-execution').disabled);
+    await clickReady('exp-desk-execution');
+    await wait(()=>!document.querySelector('#exp-desk-programming').disabled);
+    await page.locator(control).click();
+    await wait(()=>document.querySelector('#exp-desk-acquire').textContent.includes('Acquire control') && !document.querySelector('#exp-desk-acquire').disabled);
+    await page.locator(control).click();
+    await wait(()=>document.querySelector('#exp-desk-acquire').textContent.includes('Release control') && !document.querySelector('#exp-desk-acquire').disabled);
+    nativeMode='reflex';
+    await clickReady('exp-desk-controller');
+    await wait(()=>document.querySelector('#exp-desk-controller').disabled && !document.querySelector('#exp-desk-acquire').disabled);
+    recovery={type:'SafetyError',id:'original'};
+    await page.waitForFunction(()=>!document.querySelector('#exp-desk-recovery').disabled);
+    // The confirmation covered one recovery. Desk changes it before the status recheck.
+    page.once('dialog',async d=>{recovery={type:'SafeInputUnacknowledged',id:'changed'};await d.accept();});
+    await page.locator('#exp-desk-recovery').click();
+    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('No command sent'));
+    await clickReady('exp-desk-recovery');
+    await wait(()=>document.querySelector('#exp-desk-recovery').disabled && !document.querySelector('#exp-desk-acquire').disabled);
+    await page.click('[data-panel="experiment-panel"]');
     const saveStart = page.locator('#exp-next-position-save');
     assert.match(await page.locator('#exp-next-position').textContent(), /uses the fixed start/);
     await saveStart.click();
@@ -88,13 +171,29 @@ with tempfile.TemporaryDirectory() as tmp:
     failExperiment=false;
     if (heldResponse) await heldResponse.abort().catch(()=>{});
     await wait(()=>!document.querySelector('#exp-sample-status').textContent && !document.querySelector('#exp-start').disabled);
+    // A held station lease and a real read error may both arrive as HTTP 409.
+    deskReply={status:409,json:{error:'safety_interlock: station_busy',message_zh:'上一项操作仍在进行，请等待完成'}};
+    await wait(()=>document.querySelector('#exp-desk-badge').textContent.includes('被占用 / Busy'));
+    assert.equal(await page.locator('#exp-desk-availability').getAttribute('data-tone'),'busy');
+    assert.doesNotMatch(await page.locator('#exp-desk-availability').textContent(),/失败|故障|检查连接|Check connection/i);
+    assert.equal(await page.locator('#exp-desk-acquire').isDisabled(),true);
+    deskReply=null;
+    await wait(()=>!document.querySelector('#exp-desk-acquire').disabled);
+    deskReply={status:409,json:{error:'desk_connection_or_status_failed',message_zh:'Desk 连接中断'}};
+    await wait(()=>document.querySelector('#exp-desk-availability').dataset.tone==='error' &&
+      document.querySelector('#exp-desk-guidance').textContent.includes('Desk 连接中断'));
+    deskReply=null;
+    await wait(()=>!document.querySelector('#exp-desk-acquire').disabled);
     failRuntime=true;
     await wait(()=>document.querySelector('#runtime-read-status').textContent.includes('Snapshot busy'));
     assert.equal(await page.locator('#manual-gripper').isDisabled(),true);
     failRuntime=false;
     await wait(()=>!document.querySelector('#runtime-read-status').textContent && !document.querySelector('#manual-gripper').disabled);
     assert.match(await page.locator('#notice').textContent(),/Existing action receipt/);
+    phase='generating';
+    await wait(()=>!document.querySelector('#exp-agent-activity').hidden && document.querySelector('#exp-agent-activity').textContent.includes('write_file'));
     phase='executing';
+    await wait(()=>document.querySelector('#exp-agent-activity').hidden);
     await wait(()=>document.querySelector('#exp-versions').textContent.includes('v00'));
     assert.equal(await saveStart.isVisible(),false);
     const versionText=await page.locator('#exp-versions').textContent();
@@ -116,8 +215,13 @@ with tempfile.TemporaryDirectory() as tmp:
     const count=frames.length;
     await page.waitForTimeout(350);
     assert.equal(frames.length,count);
-    assert.deepEqual(posts.filter(([p,b])=>!(p.endsWith('/desk-operation') && b.action==='status')),
-      [['/api/hardware/experiment/capture-next-position',{confirmed:true}]]);
+    assert.deepEqual(posts.filter(([p,b])=>!p.includes('/page/') && !(p.endsWith('/desk-operation') && b.action==='status')),
+      [['/api/hardware/unlock',{confirmed:true}],
+       ...['programming','execution','enable_fci'].map(action=>['/api/hardware/desk-operation',{action,confirmed:true}]),
+       ['/api/hardware/desk-control/release',{}],
+       ...['acquire','controller_recover'].map(action=>['/api/hardware/desk-operation',{action,confirmed:true}]),
+       ['/api/hardware/desk-operation',{action:'confirm_recovery',confirmed:true,recovery_view_id:'changed'}],
+       ['/api/hardware/experiment/capture-next-position',{confirmed:true}]]);
     assert.match(await page.locator('#poll-timing').textContent(), /state  503/);
     assert.deepEqual(errors,[]);
     assert.ok(polls>=3);

@@ -86,6 +86,40 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             key=lambda p:p.stat().st_mtime,reverse=True)[:120]
     from uuid import uuid4
     instance_id = os.environ.get('ROBOL2L_MANAGED_SESSION') or uuid4().hex
+    from .panel_presence import PanelPresence
+    presence = PanelPresence()
+    desk = getattr(runtime.adapter, '_desk_control', None)
+    if desk is not None:
+        desk.panel_present = presence.present
+
+    def watch_pages():
+        paused = False
+        while not runtime.closed:
+            time.sleep(.5)
+            if presence.present() or not presence.cleanup_pending:
+                continue
+            with control_lock:
+                if runtime.closed or not presence.cleanup_pending: continue
+                if not paused:
+                    if experiment.busy(): experiment.stop.set()
+                    if cap.thread and cap.thread.is_alive(): cap.pause()
+                    if runtime.allow_motion or runtime.describe()['busy'] or experiment.busy():
+                        runtime.pause(True)
+                        operator.revoke()
+                    runtime.event('last_control_page_closed')
+                    paused = True
+                try:
+                    if desk is not None and desk.desk is not None:
+                        result = runtime.release_desk_control()
+                        if not result.get('control_release_confirmed'): continue
+                    presence.cleaned()
+                    paused = False
+                except Exception:
+                    # The current operation may still own the Runtime lease.
+                    # Keep cleanup pending until a remote release can be verified.
+                    pass
+    if desk is not None:
+        threading.Thread(target=watch_pages, daemon=True, name='desk-panel-ownership').start()
     class Handler(base):
         def end_headers(self):
             if hasattr(self, '_status_started'):
@@ -101,7 +135,10 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             try:
                 if route in ('/hardware','/hardware.js','/hardware.css','/cap-chat.js','/experiment.js'):
                     name,kind={'/hardware':('index.html','text/html'),'/hardware.js':('app.js','text/javascript'),'/hardware.css':('style.css','text/css'),'/cap-chat.js':('cap-chat.js','text/javascript'),'/experiment.js':('experiment.js','text/javascript')}[route]
-                    return self.send(200,(ASSETS/name).read_bytes(),kind)
+                    page=(ASSETS/name).read_bytes()
+                    if route=='/hardware' and parse_qs(parsed.query).get('lang')==['en']:
+                        page=page.replace(b'</body>', b'<script type="module" src="/specialist.mjs"></script></body>')
+                    return self.send(200,page,kind)
                 if route in ('/api/hardware/state', '/api/hardware/experiment/state'):
                     self._status_started = time.monotonic()
                     is_experiment = route.endswith('/experiment/state')
@@ -112,11 +149,51 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         return self.send(503, {'error':'status_sample_busy'})
                     try:
                         value = experiment.snapshot() if is_experiment else dict(runtime.snapshot(),
-                            experiment_busy=experiment.busy(), cap_running=bool(cap.thread and cap.thread.is_alive()),
+                            experiment_busy=experiment.busy(), hand_busy=experiment.desk_busy(), cap_running=bool(cap.thread and cap.thread.is_alive()),
                             session_id=os.environ.get('ROBOL2L_MANAGED_SESSION'))
                     finally:
                         lock.release()
                     return self.send(200,value)
+                if route=='/api/hardware/page/live':
+                    key=self.headers.get('X-Control-Page')
+                    if (self.headers.get('X-Runtime-Id') != instance_id or not presence.contains(key)):
+                        return self.send(409, {'error':'panel_lease_expired'})
+                    # A browser crash closes this TCP connection even if pagehide never ran.
+                    # Client heartbeats separately bound a silent network partition.
+                    import select
+                    self.close_connection=True
+                    self.send_response(200)
+                    self.send_header('Content-Type','text/event-stream')
+                    self.send_header('Cache-Control','no-store')
+                    self.send_header('Connection','close')
+                    self.end_headers()
+                    try:
+                        while not runtime.closed and presence.contains(key):
+                            self.wfile.write(b': live\n\n')
+                            self.wfile.flush()
+                            if select.select([self.connection],[],[],2)[0]: break
+                    except (BrokenPipeError, ConnectionResetError, OSError):
+                        pass
+                    finally: presence.update('close',key)
+                    return
+                if route=='/api/hardware/agent-activity' and parsed.query=='scope=cap':
+                    with cap.lock:
+                        session=cap.session
+                        model=session.model if session is not None else None
+                        if (session and cap.thread and cap.thread.is_alive() and not session.stop.is_set()
+                                and (getattr(model,'agent_trace',{}) or {}).get('status')=='running'):
+                            return self.send(200,dict(session_id=session.directory.name,**getattr(model,'live_tool',{})))
+                    return self.send(200,{})
+                if route=='/api/hardware/agent-activity':
+                    return self.send(200, experiment.current_agent_activity())
+                if route=='/api/hardware/device-reading':
+                    with control_lock:
+                        if experiment.desk_busy() or (cap.thread and cap.thread.is_alive()):
+                            return self.send(409, {'error':'station_busy'})
+                        with runtime.lease():
+                            state = runtime.read_experiment_start_state()
+                            return self.send(200,dict(robot_state=public(state), generation=runtime.job_generation,
+                                                      checked_at_s=runtime.connection['checked_at_s']))
                 if route=='/api/hardware/experiment/settings':return self.send(200,profiles.public())
                 if route=='/api/hardware/experiment/skills':return self.send(200,skills.describe())
                 if route=='/api/hardware/experiment/presets':return self.send(200,presets.public())
@@ -163,7 +240,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     return self.send(200,dict(perception=services,selected_model=model_choice(),codex=availability(),model=dict(model=cfg.get('model'),base_url=cfg.get('base_url'),reasoning=cfg.get('reasoning'),key_loaded=bool(os.environ.get(cfg.get('api_key_env','ROBOT_MODEL_API_KEY'))))))
                 if route=='/api/hardware/session':return self.send(200,dict(
                     session_id=os.environ.get('ROBOL2L_MANAGED_SESSION'),
-                    preview_single_frame=True, launcher_url=os.environ.get('ROBOL2L_LAUNCHER_URL','http://127.0.0.1:8770'),
+                    monitor_control_page=desk is not None, preview_single_frame=True, launcher_url=os.environ.get('ROBOL2L_LAUNCHER_URL','http://127.0.0.1:8770'),
                     backend=runtime.adapter.describe().get('robot_backend','mock'),
                     busy=runtime.describe()['busy'],closed=runtime.closed,
                     cap_running=bool((cap.thread and cap.thread.is_alive()) or experiment.active())))
@@ -212,6 +289,19 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             if (self.headers.get('X-Runtime-Id', instance_id) != instance_id or
                     session_id and self.headers.get('X-Session-Id') != session_id):
                 return self.send(409,{'error':'session_changed; reopen the control panel'})
+            if route.startswith('/api/hardware/page/'):
+                try:
+                    size = int(self.headers.get('Content-Length', '0'))
+                    if not 0 < size <= 256: raise ValueError('invalid_body_size')
+                    data = json.loads(self.rfile.read(size))
+                    if self.headers.get('X-Runtime-Id') != instance_id: raise ValueError('session_changed')
+                    action = route.rsplit('/',1)[1]
+                    if set(data) != (set() if action == 'open' else {'page'}): raise ValueError('invalid_page_request')
+                    value = presence.update(action, data.get('page'))
+                    if desk is None and presence.cleanup_pending: presence.cleaned()
+                    return self.send(200,value)
+                except (TypeError,ValueError) as error:
+                    return self.send(409,{'error':str(error)})
             # A model probe never holds the robot control lock or changes the
             # experiment. In particular, it must not delay Pause or Stop.
             if route in ('/api/hardware/experiment/test-api', '/api/hardware/experiment/test-codex'):
@@ -248,9 +338,17 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 length=int(self.headers.get('Content-Length','0'))
                 if length<=0:raise ValueError('invalid_body_size')
                 body=json.loads(self.rfile.read(length))
+                page_id = self.headers.get('X-Control-Page')
+                if desk is not None and (page_id or route in ('/api/hardware/unlock','/api/hardware/desk-operation') and body.get('action') != 'status'):
+                    if not presence.contains(page_id): raise ValueError('live_control_page_required')
+                generation = self.headers.get('X-Job-Generation')
+                if generation is not None and generation != str(runtime.job_generation):
+                    raise ValueError('experiment_session_changed')
                 # Keep human/manual dispatch and the two agent runners mutually exclusive.
                 recovery_access = route in ('/api/hardware/desk-operation', '/api/hardware/desk-control/release',
                                             '/api/hardware/unlock') and not experiment.desk_busy()
+                if route == '/api/hardware/manual/action' and body.get('action') == 'gripper':
+                    recovery_access = not experiment.desk_busy()
                 if experiment.busy() and not recovery_access and route not in ('/api/hardware/experiment/pause','/api/hardware/pause'):
                     raise ValueError('experiment_busy')
                 if route.startswith('/api/hardware/experiment/'):
@@ -311,11 +409,17 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             return self.send(200,presets.delete(body))
                         if action=='preview' and set(body)<={'phase','goal','criteria'}:
                             return self.send(200,experiment.preview(**body))
-                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras','reset_speed_factor'} and {'goal','criteria','confirmed'}<=set(body):
+                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras','reset_speed_factor','reference_library'} and {'goal','criteria','confirmed'}<=set(body):
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             expected = self.headers.get('X-Experiment-Id', '')
                             if expected != (experiment.state or {}).get('session_id',''):
                                 raise ValueError('experiment_session_changed')
+                            if desk is not None and os.environ.get('FRANKA_DESK_USERNAME') and os.environ.get('FRANKA_DESK_PASSWORD'):
+                                # A click is verified even if an external Desk changed after the last UI sample.
+                                fresh = runtime.desk_operation('status')
+                                if not fresh.get('ok'): raise ValueError(fresh.get('error','desk_status_unavailable'))
+                                blocker = fresh['state'].get('start_blocker')
+                                if blocker: raise ValueError(blocker)
                             accepted = experiment.start(**body)
                             with operator.lock:
                                 operator.references.clear()
@@ -352,14 +456,10 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         write_json(model_choice_path,body)
                         runtime.event('cap_model_selected',mode=body['mode'])
                     return self.send(200,body)
-                if route=='/api/hardware/manual/release-gripper' and set(body)=={'request_id','confirmed'}:
-                    with control_lock:
-                        experiment_id=experiment.snapshot().get('session_id')
-                        return self.send(202,operator.release_gripper(**body,
-                            record_result=lambda receipt:experiment.record_gripper_release(
-                                experiment_id,body['request_id'],receipt)))
                 if route=='/api/hardware/manual/action' and set(body)=={'request_id','action','arguments'}:
-                    with control_lock:return self.send(202,operator.manual_action(**body))
+                    owner = (experiment.state or {}).get('session_id')
+                    return self.send(202,operator.manual_action(**body, record_result=lambda receipt:
+                        experiment.record_manual_gripper(owner, body['request_id'], receipt)))
                 if route=='/api/hardware/operator/call' and set(body)=={'request_id','operation','arguments'}:
                     with control_lock:return self.send(202,operator.submit(**body))
                 if route=='/api/hardware/operator/authorize' and set(body)=={'reason','probe_distance_m','confirmed'} and body['confirmed'] is True:
@@ -476,4 +576,5 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 return self.send(409,{'error':str(error),'message_zh':chinese_error(error)})
             finally:
                 control_lock.release()
-    return Handler
+    from studio_preview.native_ui import native_surface
+    return native_surface(Handler)

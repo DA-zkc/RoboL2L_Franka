@@ -181,6 +181,7 @@ class AssistanceProtocolError(ValueError):
 class ExperimentController:
     def __init__(self, runtime, model_factory, directory=None, skills=None):
         self.runtime = runtime
+        self._agent_activity = None
         self.model_factory = model_factory
         self.directory = Path(directory) if directory else runtime.directory / 'experiments'
         self.directory.mkdir(parents=True, exist_ok=True)
@@ -264,6 +265,14 @@ class ExperimentController:
             self.state.update(changes)
             write_json(self.folder / 'experiment.json', self.state)
 
+    def current_agent_activity(self):
+        value = self._agent_activity
+        state = self.state or {}
+        if (not value or value['session_id'] != state.get('session_id') or
+                state.get('status') not in ('generating', 'reviewing') or self.stop.is_set()):
+            return {}
+        return dict(value)
+
     def snapshot(self):
         with self.lock:
             result = outcome_view(self.state) if self.state else {'status': 'idle', 'attempts': 0}
@@ -301,7 +310,6 @@ class ExperimentController:
             result['desk_panel_supported'] = True
             result['execution_fci_supported'] = True
             result['operator_note_supported'] = True
-            result['standalone_gripper_release_supported'] = True
             # Derive from the recorded decision, including older experiments.
             # Never label a hardware/error stop as a model request.
             result['assistance_request'] = None
@@ -423,7 +431,7 @@ class ExperimentController:
             return dict(reference=reference, motion_sent=False)
 
     def start(self, goal, criteria, confirmed, authorization='', task_metadata=None, speed_factor=None,
-              record_cameras=None, reset_speed_factor=0.3):
+              record_cameras=None, reset_speed_factor=0.3, reference_library=None):
         with self.lock:
             if self.busy() or self.active(): raise ValueError('experiment_already_active')
             if confirmed is not True: raise ValueError('experiment_confirmation_required')
@@ -456,6 +464,11 @@ class ExperimentController:
             # Last, so a rejected model or form leaves the station exactly as it was.
             if initial_position:
                 self._validate_frozen_reference(initial_position, start_read=True)
+            if reference_library is not None and not isinstance(reference_library, str):
+                raise ValueError('skill_library_name_required')
+            if reference_library and not self.skills:
+                raise ValueError('skill_library_not_found')
+            frozen = self.skills.prompt_block(reference_library) if self.skills else None
             acknowledged = self._acknowledge('human_started_experiment')
             session = uuid4().hex
             self.folder = self.directory / session
@@ -471,7 +484,7 @@ class ExperimentController:
                 initial=None, initial_position=initial_position, record_schema=2, attempt_policy=POLICY_NAME,
                 start_policy='return_then_capture' if initial_position else 'legacy_capture_only',
                 reset_speed_factor=float(reset_speed_factor),
-                reference_material=self._configured_references(),
+                reference_material=self._freeze_reference(frozen),
                 interventions=[dict(time=time.time(), kind='human_started_experiment', fault_acknowledged=True,
                                     acknowledged_robot_state=acknowledged)] if acknowledged else [],
                 speed_factor=float(speed), record_cameras=cameras, tags=[],
@@ -539,11 +552,11 @@ class ExperimentController:
                                                    action=action, receipt=compact(receipt)))
             self.save()
 
-    def record_gripper_release(self, session_id, request_id, receipt):
+    def record_manual_gripper(self, session_id, request_id, receipt):
         """Record manual intervention without advancing or resuming an experiment."""
         with self.lock:
-            if not self.state or self.state['session_id'] != session_id:return
-            entry=dict(time=time.time(),kind='human_gripper_release',request_id=request_id,
+            if not self.state or self.state['session_id'] != session_id or self.state['status'] in TERMINAL:return
+            entry=dict(time=time.time(),kind='human_gripper_width',request_id=request_id,
                        receipt=compact(receipt))
             self.state['interventions'].append(entry)
             self.state['history'].append({'human_intervention':entry})
@@ -751,7 +764,7 @@ class ExperimentController:
         # the large technical context. Do not duplicate guidance inside that JSON.
         task = context.pop('task')
         assignment = '# Task / 任务\n\n' + json.dumps(task, ensure_ascii=False, indent=2)
-        block = self.skills.prompt_block() if self.skills else None
+        block = self._run_reference()
         if block:
             assignment += (
                 '\n\n# AC guidance / 任务参考指导\n\n'
@@ -810,6 +823,14 @@ class ExperimentController:
         if phase == 'generate':
             self.step('PLAN'); self.step('CODE')
         for retry in range(3):
+            if isinstance(model, OfficialCodingAgent):
+                turn = dict(session_id=owner['session_id'], phase=phase, call_id=uuid4().hex,
+                            version=self.state['attempts'], started_s=time.time(), tool=None)
+                self._agent_activity = turn
+                def activity(tool, stamp, turn=turn):
+                    if not cancelled() and (self._agent_activity or {}).get('call_id') == turn['call_id']:
+                        self._agent_activity = dict(turn, tool=tool, time=stamp)
+                model.activity_callback = activity
             try:
                 value = decision(record_model_call(self.folder, model, request,
                     phase=phase, attempts=self.state['attempts'], retry=retry,
@@ -865,6 +886,10 @@ class ExperimentController:
                 self.save(gate=dict(phase=phase, rejected=self.state['gate']['rejected'] + 1, last_error=str(error)[:400]))
                 if phase == 'generate': self.step('CODE')  # bounced by the gate, back to writing
                 if self.stop.is_set(): return {'kind': 'assist', 'reason': 'paused'}
+            finally:
+                if isinstance(model, OfficialCodingAgent):
+                    model.activity_callback = None
+                    self._agent_activity = None
         raise RuntimeError('model_response_validation_failed')
 
     def _records(self, value, names=RECORDS):
@@ -1048,10 +1073,28 @@ class ExperimentController:
                             and self.active())))
         return sorted(rows, key=lambda r: r['updated_s'], reverse=True)
 
-    def _configured_references(self):
-        value = self.skills.describe() if self.skills else {}
-        names = [value['active']] if value.get('installed') and value.get('active') else []
-        return dict(status='present' if names else 'absent', names=names, source='start_configuration')
+    def _freeze_reference(self, block):
+        import hashlib
+        if block is None:
+            return dict(status='absent', names=[], source='frozen_run', condition='without')
+        data = json.dumps(block, ensure_ascii=False, sort_keys=True).encode()
+        filename = 'meta-reference.json'
+        (self.folder / filename).write_bytes(data)
+        return dict(status='present', names=[block['name']], source='frozen_run',
+                    condition='with', file=filename, sha256=hashlib.sha256(data).hexdigest())
+
+    def _run_reference(self):
+        import hashlib
+        meta = self.state.get('reference_material') or {}
+        if meta.get('source') != 'frozen_run':
+            # A pre-run preview or a legacy record retains its original behavior.
+            return self.skills.prompt_block() if self.skills else None
+        if meta['status'] == 'absent':
+            return None
+        data = (self.folder / 'meta-reference.json').read_bytes()
+        if hashlib.sha256(data).hexdigest() != meta['sha256']:
+            raise ValueError('frozen_reference_digest_mismatch')
+        return json.loads(data)
 
     def _archive_summary(self, value, folder):
         from .record_summary import summarize_record

@@ -139,46 +139,7 @@ class OperatorConsole:
             self.api.environment.invalidate()
         return self.runtime.snapshot()
 
-    def release_gripper(self, request_id, confirmed, *, record_result=None):
-        """One human-authorized release after measured recovery; never resume a task."""
-        self.idle()
-        if confirmed is not True:raise ValueError('gripper_release_confirmation_required')
-        def invoke(args):
-            with self.lock:
-                paused = self.runtime.paused
-                receipt = dict(ok=False,stage='verification',synthetic=self.runtime.adapter.synthetic,
-                               manual=True,fault_acknowledged=False)
-                self.runtime.event('human_gripper_release_requested', request_id=request_id)
-                try:
-                    # Reads the device and rejects reflex, stops and unknown state.
-                    was_faulted = self.runtime.faulted
-                    measured = self.runtime.acknowledge_fault('human_authorized_gripper_release_only')
-                    receipt.update(fault_acknowledged=was_faulted,verified_robot_state=compact(measured))
-                    if paused:self.runtime.pause(False)
-                    if self.runtime.adapter.synthetic:
-                        self.runtime.allow_motion=True
-                    else:
-                        from .physical import authorize
-                        authorize(self.runtime,MANUAL_TASK.task_name,
-                            'Human authorized gripper release only',maximum_dispatches=1,require_probe=False)
-                    self.api.environment.invalidate()
-                    receipt['stage']='execution'
-                    execution=self.tools['set_gripper'](position=1.)
-                    receipt.update(ok=execution.ok,execution=compact(execution),error=compact(execution.error))
-                    return receipt
-                except Exception as error:
-                    from .errors import ApiError
-                    from .runtime import public
-                    receipt['error']=public(error) if isinstance(error,ApiError) else dict(message=str(error))
-                    raise
-                finally:
-                    self.revoke()
-                    if paused:self.runtime.pause(True)
-                    self.runtime.event('human_gripper_release_result',request_id=request_id,result=receipt)
-                    if record_result is not None:record_result(receipt)
-        return self.runtime._submit(request_id,'manual:release_gripper',{'confirmed':True},invoke=invoke)
-
-    def manual_action(self, request_id, action, arguments):
+    def manual_action(self, request_id, action, arguments, *, record_result=None):
         """One explicit human click, using the same public API as CaP."""
         self.idle()
         if action == 'move':
@@ -198,6 +159,22 @@ class OperatorConsole:
 
         def invoke(args):
             with self.lock:
+                if action == 'gripper':
+                    self.runtime.event('operator_manual_action', action=action, arguments=args, autonomy_evidence=False)
+                    result = dict(ok=False, target_width_mm=position*80, manual=True,
+                                  synthetic=self.runtime.adapter.synthetic, stage='verification')
+                    try:
+                        self.api.environment.invalidate()
+                        execution = self.runtime.manual_hand_width(position)
+                        result.update(ok=execution.ok, stage='execution', execution=compact(execution),
+                                      error=compact(execution.error))
+                        return result
+                    except Exception as error:
+                        result['error'] = str(error)
+                        raise
+                    finally:
+                        self.runtime.event('operator_manual_result', action=action, result=result, autonomy_evidence=False)
+                        if record_result: record_result(result)
                 if self.runtime.paused or self.runtime.faulted:raise ValueError('station_faulted_or_paused')
                 self.runtime.event('operator_manual_action',action=action,arguments=args,autonomy_evidence=False)
                 if self.runtime.adapter.synthetic:
@@ -209,22 +186,17 @@ class OperatorConsole:
                         authorize(self.runtime,MANUAL_TASK.task_name,
                             'Human clicked '+action+' in the manual panel',require_probe=False)
                 self.api.environment.invalidate()
-                plan=None
-                if action=='move':
-                    goal=target
-                    if goal is None:
-                        pose=self.tools['get_robot_state']().end_effector_poses['primary']
-                        goal=Pose(pose.position+delta,pose.quaternion_wxyz,pose.frame)
-                    plan=self.tools['plan_motion'](goal=goal)
-                    if not plan.ok:
-                        result=dict(ok=False,stage='planning',error=compact(plan.error))
-                    else:
-                        execution=self.tools['execute_trajectory'](plan.trajectory)
-                        result=dict(ok=execution.ok,stage='execution',execution=compact(execution),error=compact(execution.error))
+                goal=target
+                if goal is None:
+                    pose=self.tools['get_robot_state']().end_effector_poses['primary']
+                    goal=Pose(pose.position+delta,pose.quaternion_wxyz,pose.frame)
+                plan=self.tools['plan_motion'](goal=goal)
+                if not plan.ok:
+                    result=dict(ok=False,stage='planning',error=compact(plan.error))
                 else:
-                    execution=self.tools['set_gripper'](position=position)
+                    execution=self.tools['execute_trajectory'](plan.trajectory)
                     result=dict(ok=execution.ok,stage='execution',execution=compact(execution),error=compact(execution.error))
-                if plan is not None:result['plan']=compact(plan)
+                result['plan']=compact(plan)
                 if result['stage']=='execution':
                     from .execution_feedback import feedback
                     result.update(compact(feedback(execution)))

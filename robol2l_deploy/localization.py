@@ -33,6 +33,14 @@ def collision_prediction_message(message, details=None):
 
 
 RULES = (
+    ('desk_recovery_pending','Desk 有待处理的设备恢复提示。 / Resolve the displayed recovery before starting.'),
+    ('desk_execution_required','开始实验需要 Execution 模式。 / Execution mode is required to start.'),
+    ('desk_fci_inactive','FCI 未开启。 / FCI is inactive.'),
+    ('desk_brakes_locked','关节制动器未全部解锁。 / Joint brakes are not all unlocked.'),
+    ('manual_hand_blocked_robot_mode_', '当前机械臂模式不允许手动开合夹爪。 / The current arm mode blocks manual hand movement.'),
+    ('manual_hand_requires_stationary_arm', '未确认七个关节均静止，夹爪指令未发送。 / Arm standstill unverified. No hand command sent.'),
+    ('live_control_page_required', '等待当前控制台页面连接。 / Waiting for a live control page.'),
+    ('station_paused', '控制台已暂停，未派发动作。 / Console paused. No command sent.'),
     ('model_wait_cancelled', '已取消模型等待，迟到响应将丢弃。 / Model waiting cancelled; late response will be discarded.'),
     ('model_requests_still_finishing', '之前的两个模型请求仍未结束，请稍后再试；未发起新请求。 / Two model requests are still finishing; no new request was sent.'),
     ('fixed_initial_gripper_missing_save_position_again', '固定起点缺少有效夹爪开度；请摆好机械臂与夹爪后重新保存固定起点（仅记录）。 / Save the fixed arm and gripper reference again; gripper opening is missing.'),
@@ -116,7 +124,7 @@ RULES = (
     ('end_experiment_before_setting_initial_position', '请先结束当前实验，再保存固定初始位置。 / End the current experiment before saving the fixed initial position.'),
     ('desk_credentials_missing', '未配置 Desk 账号密码：请在服务端设置 FRANKA_DESK_USERNAME 和 FRANKA_DESK_PASSWORD，再重启服务。 / Set FRANKA_DESK_USERNAME and FRANKA_DESK_PASSWORD in the server environment, then restart.'),
     ('desk_authentication_failed', 'Desk 认证或权限不足，请核对服务端账号。 / Desk authentication or permission denied; check the server credentials.'),
-    ('desk_control_unavailable', '其他 Desk 会话占用控制权，请先在该会话中释放；本按钮不会强制接管。 / Release control in the other Desk session; no forced takeover.'),
+    ('desk_control_unavailable', '未取得操作所需的控制权。请在 Desk 查看持有者和交接请求。 / Control was not granted. Check the owner and any pending request in Desk.'),
     ('desk_unlock_not_confirmed', 'Desk 未在等待时间内报告全部关节已解锁；请检查 Desk，不要当作成功。 / Desk did not confirm all joints unlocked within the wait period.'),
     ('desk_unlock_outcome_unknown', '解锁请求已尝试发送，但无法确认结果。请查看 Desk；不会自动重发。 / Unlock was attempted but its outcome is unknown. Check Desk; no automatic retry.'),
     ('desk_connection_or_status_failed', '无法连接 Desk 或读取制动器状态，请检查网络、系统版本与 Desk 状态。 / Cannot connect to Desk or read brake state; check network, firmware and Desk.'),
@@ -169,7 +177,7 @@ RULES = (
     ('NetworkException', '设备网络连接中断，请重新连接；不会重发动作'),
     ('gripper_target_not_reached', '夹爪未到达要求宽度，详情包含目标、实测值与偏差'),
     ('grasp_not_confirmed', '夹爪未确认抓住物体，请根据实测开度和图像调整抓取'),
-    ('Connection to FCI refused', 'FR3 拒绝 FCI 连接，请刷新 Desk 状态，再单独读取机器人状态核验连接'),
+    ('Connection to FCI refused', 'FR3 拒绝 FCI 连接。请核对 Execution 和 FCI，控制台会自动重读。 / FCI refused. Check Execution and FCI. Status refreshes automatically.'),
     ('IK did not reach', '逆运动学未找到满足目标的关节姿态，请修改目标位姿'),
     ('IK solver did not converge', '逆运动学求解器未收敛，请根据求解反馈调整目标或初始姿态'),
     ('empty_start_required', '新任务启动时夹爪报告正在持物；若是在继续原任务，请使用“继续当前任务”'),

@@ -54,7 +54,7 @@ class GripperWidthTests(unittest.TestCase):
                     self.assertIn("无实机动作", result.stdout)
                     self.assertEqual(runtime.adapter.gripper, width / 8)
                     self.assertEqual(runtime.adapter.executions, count)
-                for paused, faulted in ((True, False), (False, True)):
+                for paused, faulted in ((True, False), (True, True)):
                     runtime.paused, runtime.faulted = paused, faulted
                     self.assertNotEqual(run("2.25").returncode, 0)
                     self.assertEqual(runtime.adapter.executions, 3)

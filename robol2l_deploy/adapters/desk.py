@@ -25,6 +25,14 @@ def rejection_details(error):
         return []
 
 
+def start_blocker(state):
+    if state['recovery']: return 'desk_recovery_pending'
+    if state['operating_mode'] != 'Execution': return 'desk_execution_required'
+    if state['fci'] != 'Active': return 'desk_fci_inactive'
+    if state['brake_state'] != 'Unlocked': return 'desk_brakes_locked'
+    return None
+
+
 def validate_credentials(value):
     if not isinstance(value, dict) or set(value) != {'username', 'password'}:
         raise ValueError('desk_credentials_required')
@@ -45,7 +53,14 @@ class DeskControl:
         self._pending_release = None
         self._grant_uncertain = False
 
+    panel_present = None
+
+    def require_page(self):
+        if self.panel_present is not None and not self.panel_present():
+            raise ValueError('live_control_page_required')
+
     def request_control(self, desk):
+        self.require_page()
         # A lost response to :take can register a holder before franky learns
         # its token. Keep that uncertainty until a device read resolves it.
         try:
@@ -56,6 +71,7 @@ class DeskControl:
                 self._grant_uncertain = True
             raise
         self._grant_uncertain = False
+        self.require_page()
 
     def connection(self, username, password):
         import franky
@@ -97,10 +113,9 @@ class DeskControl:
                         raise ValueError('desk_invalid_status')
                     if token_id is NO_TOKEN_ID:
                         # Old firmware cannot distinguish same-name sessions.
-                        if not state.get('owner') and state.get('tokenId') is not None:
+                        if state.get('owner') == username or state.get('tokenId') is not None:
                             raise ValueError('desk_owner_identity_unverified')
-                        return ('this_session' if state.get('owner') == username else
-                                'other_session' if state.get('owner') else 'unowned')
+                        return 'other_session' if state.get('owner') else 'unowned'
                     current = state.get('tokenId')
                     if current is None and state.get('owner'):
                         raise ValueError('desk_owner_identity_unverified')
@@ -137,7 +152,6 @@ class DeskControl:
     @staticmethod
     def control_status(desk):
         """Expose ownership, never the authentication token or control-token identifier."""
-        owned = bool(desk.has_control)
         try:
             state = desk.send_api_request('/api/system/control-token', method='GET')
             if not isinstance(state, dict) or (state and not {'owner', 'tokenId'}.intersection(state)):
@@ -145,12 +159,15 @@ class DeskControl:
             owner = state.get('owner')
             if owner is not None and (not isinstance(owner, str) or len(owner) > 128):
                 raise ValueError('desk_invalid_status')
-            return dict(has_control=owned, control_owner=owner,
-                        control_status='this_session' if owned else 'other_session'
-                        if owner or state.get('tokenId') is not None else 'unowned')
+            from franky.desk import NO_TOKEN_ID
+            current, local = state.get('tokenId'), desk.control_token_id
+            if current is None and owner or local is NO_TOKEN_ID and (current is not None or owner):
+                return dict(has_control=None, control_owner=owner, control_status='unknown')
+            owned = local is not None and current is not None and str(local) == str(current)
+            return dict(has_control=owned, control_owner=owner, control_status='this_session' if owned
+                        else 'other_session' if current is not None else 'unowned')
         except Exception:
-            return dict(has_control=owned, control_owner=None,
-                        control_status='this_session' if owned else 'unknown')
+            return dict(has_control=None, control_owner=None, control_status='unknown')
 
     def unlock(self):
         return unlock_joints(self.address, control=self)
@@ -186,7 +203,7 @@ class DeskControl:
             recovery['type'] == 'SafeInputUnacknowledged' and recovery.get('safeInputs')))
 
     def status(self, desk):
-        self.recovery_view = None
+        previous, self.recovery_view = self.recovery_view, None
         mode = desk.send_api_request('/api/system/operating-mode', method='GET')['status']
         fci = desk.send_api_request('/api/fci', method='GET')['status']
         joints = desk.send_api_request('/api/arm/joints', method='GET')
@@ -197,8 +214,9 @@ class DeskControl:
             raise ValueError('desk_invalid_status')
         raw = desk.send_api_request('/api/safety/recovery', method='GET')
         recovery = self.recovery_descriptor(raw.get('recovery'))
-        view_id = uuid4().hex
-        self.recovery_view = (view_id, time.monotonic(), recovery)
+        now = time.monotonic()
+        self.recovery_view = previous if previous and previous[2] == recovery and now-previous[1] < 55 else (uuid4().hex, now, recovery)
+        view_id = self.recovery_view[0]
         brakes = {j['brakeStatus'] for j in joints}
         return dict(operating_mode=mode, fci=fci, brake_state=next(iter(brakes)) if len(brakes)==1 else 'Mixed',
                     **self.control_status(desk), recovery=recovery, recovery_view_id=view_id,
@@ -208,6 +226,7 @@ class DeskControl:
         """Host-only actions; Execution explicitly includes verified FCI activation."""
         if action not in ('status', 'acquire', 'programming', 'execution', 'enable_fci', 'confirm_recovery'):
             raise ValueError('invalid_desk_action')
+        if action != 'status': self.require_page()
         if action == 'execution':
             self.recovery_view = None
             mode = self.mode('Execution')
@@ -230,6 +249,9 @@ class DeskControl:
         username, password = os.environ.get('FRANKA_DESK_USERNAME', ''), os.environ.get('FRANKA_DESK_PASSWORD', '')
         if not username or not password: return dict(receipt, error='desk_credentials_missing')
         try:
+            if action == 'status' and (self._pending_release is not None or
+                    self.desk is not None and self.credentials != (username, password)):
+                return dict(receipt,error='desk_control_release_pending')
             desk = self.connection(username, password)
             if action == 'confirm_recovery':
                 view, self.recovery_view = self.recovery_view, None  # Single-use, including failed requests.
@@ -277,7 +299,9 @@ class DeskControl:
                 receipt.update(ok=bool(desk.has_control), physical_evidence=True)
                 if not receipt['ok']: receipt['error'] = 'desk_control_unavailable'
             else:
-                receipt.update(ok=True, state=self.status(desk), physical_evidence=True)
+                state = self.status(desk)
+                state['start_blocker'] = start_blocker(state)
+                receipt.update(ok=True, state=state, physical_evidence=True)
         except Exception as error:
             code = getattr(error, 'http_code', None)
             receipt['rejection_details'] = rejection_details(error)
@@ -296,6 +320,7 @@ class DeskControl:
         This never acknowledges safety errors, recovers, unlocks or enables FCI.
         A rejected request leaves the operator to switch in Desk.
         """
+        self.require_page()
         if target not in ('Programming', 'Execution'): raise ValueError('invalid_desk_mode')
         prefix = 'desk_programming' if target == 'Programming' else 'desk_execution'
         receipt = dict(ok=False, operation='set_mode_' + target.lower(), operating_mode='unknown',
@@ -360,6 +385,7 @@ def unlock_joints(address, *, control=None):
     owner = control if persistent else DeskControl(address)
     try:
         import franky
+        owner.require_page()
         desk = owner.connection(username, password)
         before = desk.brake_state
         receipt['brake_state'] = before.value

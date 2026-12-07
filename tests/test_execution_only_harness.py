@@ -78,6 +78,23 @@ class ExecutionOnlyHarnessTests(unittest.TestCase):
         self.no_camera.start()
     def tearDown(self):
         self.no_camera.stop();self.runtime.close();self.temp.cleanup()
+
+    def test_recovery_panel_native_sample_is_replaced_when_controller_clears(self):
+        from robol2l_deploy.errors import ApiError
+        self.driver.raw.update(mode_name='reflex', has_errors=True)
+        with self.assertRaises(ApiError):
+            self.runtime.read_experiment_start_state()
+        fault = self.runtime.snapshot()['connection']['error_details']
+        self.assertEqual(fault['message'], 'robot_not_idle')
+        sample = fault['details']['robot_state']
+        self.assertEqual((sample['mode_name'], sample['has_errors'], sample['timestamp_s']),
+                         ('reflex', True, self.driver.raw['timestamp_s']))
+        self.driver.raw.update(mode_name='idle', has_errors=False)
+        self.runtime.read_experiment_start_state()
+        clean = self.runtime.snapshot()['connection']
+        self.assertEqual(clean['status'], 'state_read')
+        self.assertIsNone(clean['error_details'])
+        self.assertFalse(self.driver.commands)
     def plan(self):
         pose=self.adapter.get_robot_state().end_effector_poses['primary']
         return self.api.tools()['plan_motion'](Pose(pose.position+[0,0,.02],pose.quaternion_wxyz,'base'))

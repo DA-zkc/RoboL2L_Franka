@@ -240,6 +240,19 @@ class FR3Adapter:
         if getattr(self,'physical_session',None):
             self.physical_session.arm_probe=True
         return ExecutionResult(True,len(trajectory.joint_positions),final_errors={'primary':error},diagnostics=diagnostics)
+    def manual_hand_preflight(self):
+        # Read the native channels without applying the idle/error-free ARM motion gate.
+        raw = self.driver.read()
+        if raw.get('mode_name') not in ('idle', 'reflex'):
+            raise ValueError('manual_hand_blocked_robot_mode_' + str(raw.get('mode_name', 'unknown')))
+        from ..motion_evidence import MotionEvidence
+        speeds = np.asarray(raw.get('dq'), dtype=float)
+        if speeds.shape != (7,) or not np.all(np.isfinite(speeds)) or np.max(np.abs(speeds)) > MotionEvidence.VELOCITY_TOLERANCE_RAD_S:
+            raise ValueError('manual_hand_requires_stationary_arm')
+        if not np.isfinite(raw['gripper']['width_m']):
+            raise ValueError('invalid_gripper_reading')
+        return raw
+
     def check_gripper(self,position):
         if not 0.<=position*.08<=.08:return 'width_outside_native_limits'
         self.get_robot_state()

@@ -31,10 +31,21 @@ ui.acceptJob({operation:'manual:gripper', result:{ok:true, synthetic:true}});
 assert.match(display['action-result'].textContent,/模拟/);
 assert.doesNotMatch(display['action-result'].textContent,/undefined|NaN|到位/);
 ui.acceptJob({operation:'manual:gripper', status:'failed', dispatch:'not_sent', error:'Net Exception'});
-assert.match(display['action-result'].textContent,/未发送.*重读开度/);
+assert.match(display['action-result'].textContent,/未发送.*未自动重发/);
+ui.acceptJob({operation:'manual:gripper', status:'failed', dispatch:'not_sent', error:'manual_hand_blocked_robot_mode_user_stopped'});
+assert.match(display['action-result'].textContent,/未发送.*用户停止.*若处于 Programming/);
+assert.doesNotMatch(display['action-result'].textContent,/Operation failed|设备故障/);
+assert.equal(ui.errorText('safety_interlock: robot_not_idle'),'机械臂未处于空闲状态 / Arm is not idle');
 ui.acceptJob({operation:'manual:gripper', status:'completed', dispatch:'sent', result:{ok:false,execution:{diagnostics:{outcome:'unknown'}}}});
 assert.match(display['action-result'].textContent,/结果未知/);
-elements['gripper-read'].onclick().then(()=>{
-  assert.match(elements['action-result'].textContent,/7\.98 cm.*未发送动作/);
-  assert.equal(sent.length,3);
-}).catch(error=>{console.error(error);process.exitCode=1;});
+ui.acceptJob({operation:'manual:gripper',status:'completed',dispatch:'not_sent',result:{ok:false,error:{message:'preflight failed'}}});
+assert.match(display['action-result'].textContent,/未发送.*preflight failed/);
+
+const sample=(mode,age=1,errors=false)=>({error:'safety_interlock: robot_not_idle',
+  error_details:{details:{robot_state:{mode_name:mode,has_errors:errors,timestamp_s:100-age}}}});
+assert.match(ui.deviceReadLabel(sample('reflex'),'Programming',100),/Controller reports an error/);
+assert.match(ui.deviceReadLabel(sample('user_stopped'),'Execution',100),/User stop reported/);
+assert.match(ui.deviceReadLabel(sample('move'),'Execution',100),/Arm in motion/);
+assert.doesNotMatch(ui.deviceReadLabel(sample('reflex',11),'Execution',100),/Controller reports an error/);
+assert.match(ui.deviceReadLabel({error:'station_busy'},null),/Device busy/);
+assert.doesNotMatch(ui.deviceReadLabel({error:'missing telemetry'},null),/Controller fault|Operation failed/);

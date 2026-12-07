@@ -21,3 +21,11 @@ runs/
 
 /Log/
 experiment-model-settings.json
+
+# Local builds, station data and preview screenshots outside maintained docs
+/node_modules/
+/.venv-dev/
+/dist/
+/archives/studio-*/
+/archives/franka-before-*/
+/archives/franka-preview-*/

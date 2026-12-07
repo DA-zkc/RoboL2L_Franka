@@ -143,8 +143,9 @@ class InitialPositionTests(unittest.TestCase):
             self.runtime.faulted, self.runtime.allow_motion = faulted, enabled
             with patch.object(self.runtime.adapter, 'get_robot_state', side_effect=RuntimeError(message)) as read:
                 with self.assertRaisesRegex(RuntimeError, message): self.runtime.read_experiment_start_state()
-                read.assert_called_once()
-        driver.close.assert_not_called()
+                self.assertEqual(read.call_count, 2 if message == 'Net Exception' else 1)
+                self.assertEqual((self.runtime.faulted,self.runtime.allow_motion),(faulted,enabled))
+        self.assertEqual(driver.close.call_count,2)
         self.assertEqual(self.runtime.adapter.executions, 0)
 
     def test_pending_never_captures_first_observation_and_blocks_new_task(self):

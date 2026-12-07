@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#172e2c" />
+    <title>Experiment desk · Franka Studio</title>
+    <link rel="icon" href="/assets/brand.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/live.css" />
+    <link rel="stylesheet" href="/franka.css" />
+    <script src="/franka.js" type="module"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to workspace</a>
+    <div id="shell">
+      <aside id="side">
+        <a href="#desk" class="brand" aria-label="Franka Studio home"
+          ><img src="/assets/brand.svg" alt="" /><span
+            >Franka <b>Studio</b></span
+          ></a
+        >
+        <div class="station">
+          <span class="station-glyph">FR3</span>
+          <div>
+            <strong>Single-arm workstation</strong
+            ><small>Franka Research 3</small>
+          </div>
+        </div>
+        <nav aria-label="Main navigation" id="nav"></nav>
+        <div class="side-bottom">
+          <a class="edition" href="#guide">Operator guide →</a>
+        </div>
+      </aside>
+      <div class="workspace">
+        <header id="top">
+          <button
+            class="icon mobile"
+            data-cmd="menu"
+            aria-label="Toggle navigation"
+          >
+            <svg class="ic">
+              <use href="/assets/icons.svg#menu"></use>
+            </svg></button
+          ><span class="crumb"
+            >Studio <span>/</span> <b id="crumb">Experiment desk</b></span
+          >
+          <div class="top-actions">
+            <a class="statuslink" href="#safety">Safety &amp; recovery</a
+            ><span class="pill physical">Read only</span>
+          </div>
+        </header>
+        <main id="main" tabindex="-1">
+          <h1>Experiment desk</h1>
+          <p>Reading the physical Runtime…</p>
+        </main>
+      </div>
+    </div>
+    <dialog id="details" aria-labelledby="detail-heading">
+      <button class="dismiss" data-close aria-label="Close dialog">×</button>
+      <div id="modal-body"></div>
+    </dialog>
+  </body>
+</html>

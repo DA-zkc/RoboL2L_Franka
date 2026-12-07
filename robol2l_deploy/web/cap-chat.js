@@ -69,9 +69,9 @@
       arm_return_verified:'实测关节已回到首次标定位置。 / Measured joints verified at the original recorded position.',
       reset_authorized:'已收到人工回位授权。 / Human return authorization received.',
 
-      desk_credentials_missing:'未配置 Desk 账号密码：请在服务端设置 FRANKA_DESK_USERNAME 和 FRANKA_DESK_PASSWORD，再重启服务。 / Set FRANKA_DESK_USERNAME and FRANKA_DESK_PASSWORD in the server environment, then restart.',
+      desk_credentials_missing:'尚未配置 Desk 凭据。请在「连接与控制库」中输入 Desk 账号和密码。 / Open Connection and enter the Desk credentials.',
       desk_authentication_failed:'Desk 认证或权限不足，请核对服务端账号。 / Desk authentication or permission denied; check the server credentials.',
-      desk_control_unavailable:'其他 Desk 会话占用控制权，请先在该会话中释放；本按钮不会强制接管。 / Release control in the other Desk session; no forced takeover.',
+      desk_control_unavailable:'未取得操作所需的控制权。请在 Desk 查看持有者和交接请求。 / Control was not granted. Check the owner and any pending request in Desk.',
       desk_unlock_not_confirmed:'Desk 未在等待时间内报告全部关节已解锁；请检查 Desk，不要当作成功。 / Desk did not confirm all joints unlocked within the wait period.',
       desk_unlock_outcome_unknown:'解锁请求已尝试发送，但无法确认结果。请查看 Desk；不会自动重发。 / Unlock was attempted but its outcome is unknown. Check Desk; no automatic retry.',
       desk_connection_or_status_failed:'无法连接 Desk 或读取制动器状态，请检查网络、系统版本与 Desk 状态。 / Cannot connect to Desk or read brake state; check network, firmware and Desk.',
@@ -153,24 +153,7 @@
     const node = old?.node || el('details', `chat-card chat-${role}`);
     const open = node.open;
     const heading = el('summary', 'chat-summary');
-    const labels = {
-      desk_credentials_missing:'未配置 Desk 账号密码：请在服务端设置 FRANKA_DESK_USERNAME 和 FRANKA_DESK_PASSWORD，再重启服务。 / Set FRANKA_DESK_USERNAME and FRANKA_DESK_PASSWORD in the server environment, then restart.',
-      desk_authentication_failed:'Desk 认证或权限不足，请核对服务端账号。 / Desk authentication or permission denied; check the server credentials.',
-      desk_control_unavailable:'其他 Desk 会话占用控制权，请先在该会话中释放；本按钮不会强制接管。 / Release control in the other Desk session; no forced takeover.',
-      desk_unlock_not_confirmed:'Desk 未在等待时间内报告全部关节已解锁；请检查 Desk，不要当作成功。 / Desk did not confirm all joints unlocked within the wait period.',
-      desk_unlock_outcome_unknown:'解锁请求已尝试发送，但无法确认结果。请查看 Desk；不会自动重发。 / Unlock was attempted but its outcome is unknown. Check Desk; no automatic retry.',
-      desk_connection_or_status_failed:'无法连接 Desk 或读取制动器状态，请检查网络、系统版本与 Desk 状态。 / Cannot connect to Desk or read brake state; check network, firmware and Desk.',
-      desk_control_release_failed:'临时 Desk 控制权释放未确认，请在 Desk 检查控制权。 / Temporary Desk control release was not confirmed; check control ownership in Desk.',
-      joint_unlock_safety_confirmation_required:'必须先确认现场可安全释放关节制动器。 / Explicit confirmation of safe joint-brake release is required.',
-
-      model_assistance_protocol_error:'模型协助请求格式错误：未提供有效的外部问题类别与证据。不是运动授权失败；请检查模型输出。 / Invalid assistance decision: missing external-problem type or evidence. This is not a motion authorization failure.',
-      model_configuration_error_key_format:'模型配置错误：API key 含非 ASCII、空白或控制字符。请重新填写凭据；未进入程序检查。 / Model configuration error: the API key contains non-ASCII, whitespace or control characters. Re-enter the credential; program validation was not reached.',
-      model_configuration_error_key_missing:'模型配置错误：未配置 API key。 / Model configuration error: API key is missing.',
-      model_configuration_error_model_missing:'模型配置错误：未填写模型名称。 / Model configuration error: model name is missing.',
-      model_configuration_error_request_header:'模型配置错误：请求头格式或编码无效。 / Model configuration error: invalid request header format or encoding.',
-      model_configuration_error_http_401:'模型配置错误：服务端拒绝认证（HTTP 401）。请核对 key 与服务地址。 / Model configuration error: authentication rejected (HTTP 401). Check the key and endpoint.',
-      model_configuration_error_http_403:'模型配置错误：服务端拒绝访问（HTTP 403）。请核对账户权限与服务地址。 / Model configuration error: access denied (HTTP 403). Check account permissions and endpoint.',
-input:'我们提供的信息 / Context', ai:row.kind === 'assist' ? 'AI 请求协助 / Assistance' : row.kind === 'finish' ? 'AI 完成说明 / Completion claim' : 'AI 说明与程序 / AI program', feedback:'执行反馈 / Execution feedback'};
+    const labels = {input:'我们提供的信息 / Context', ai:row.kind === 'assist' ? 'AI 请求协助 / Assistance' : row.kind === 'finish' ? 'AI 完成说明 / Completion claim' : 'AI 说明与程序 / AI program', feedback:'执行反馈 / Execution feedback'};
     const icons = {input:'IN', ai:'AI', feedback:'API'};
     heading.append(el('span', 'chat-avatar', icons[role]));
     const words = el('span', 'chat-words');

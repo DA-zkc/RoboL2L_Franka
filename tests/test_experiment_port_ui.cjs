@@ -68,8 +68,11 @@ const part = (a,b) => source.slice(source.indexOf(a), source.indexOf(b, source.i
       recordRows=[{session_id:'history',directory:'/mock/history',status:'completed',goal:'old goal',operator_summary:'needle',versions:1,attempts:1,tags:[],record_summary:{programs:2,success_versions:['v00'],references:{status:'unknown',names:[]}}}];
       $('exp-records-search').value='needle'; renderRecords();
       const matched=document.querySelectorAll('.exp-record-row').length;
+      recordPicked.add('history');
+      if(document.querySelector('.exp-record-row .chat-tag.error'))throw Error('An unconfirmed outcome was shown as a fault');
       $('exp-records-search').value='does not exist'; renderRecords();
       const excluded=document.querySelectorAll('.exp-record-row').length;
+      if (recordPicked.size || !$('exp-records-delete').disabled || !$('exp-records-all').disabled) throw Error('Filtered-out selections remained actionable');
       experiment={...experiment,session_id:'another',operator_summary:''}; renderExperimentExtras();
       const newSession=[$('exp-summary-card').hidden,$('exp-summary-status').hidden,$('exp-summary').value];
       return {failed,saved,newSession,programCount,budget,draft,files,afterDuplicate,notices,requests,matched,excluded};

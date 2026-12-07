@@ -20,7 +20,7 @@ class MockAdapter:
         self.dof=dof;self.embodiment='franka_fr3' if dof==7 else 'yam_real'
         self.q=np.zeros(dof);self.pose=Pose([0,0,.3],[1,0,0,0],"base");self.gripper=1.;self.generation=0;self.executions=0
         self.manipulation=Manipulation();self.is_grasped=False
-        self.desk_mode='Programming';self.desk_fci='Inactive'
+        self.desk_mode='Programming';self.desk_fci='Inactive';self.desk_has_control=False
         self.cameras={name:CameraOwner(MockCamera()) for name in camera_names}
     def describe(self): return dict(synthetic=True, physical_evidence=False, embodiment=self.embodiment, cameras=list(self.cameras), arms=['primary'])
     def device_binding(self): return 'mock-'+str(self.dof)
@@ -29,10 +29,13 @@ class MockAdapter:
         if scene.calibration_binding!=self.device_binding():raise ValueError('scene_device_binding_mismatch')
         self.manipulation=Manipulation(scene)
     def release_desk_control(self):
+        self.desk_has_control=False
         return dict(ok=True, synthetic=True, physical_evidence=False)
 
     def desk_operation(self, action, recovery_view_id=None):
         receipt=dict(ok=True, operation=action, synthetic=True, physical_evidence=False, command_sent=False)
+        if action=='acquire' or action in ('execution','enable_fci') or (action=='programming' and self.desk_mode!='Programming'):
+            self.desk_has_control=True
         if action == 'programming': self.desk_mode='Programming';self.desk_fci='Inactive'
         if action == 'execution':
             self.desk_mode='Execution';self.desk_fci='Active'
@@ -40,7 +43,8 @@ class MockAdapter:
                            operating_mode=self.desk_mode, fci=self.desk_fci)
         if action == 'enable_fci': self.desk_fci='Active'
         return dict(receipt, state=dict(operating_mode=self.desk_mode, fci=self.desk_fci, brake_state='Unlocked',
-                                      has_control=True, recovery=None, recovery_view_id=None, confirmable=False))
+                                      has_control=self.desk_has_control, control_status='this_session' if self.desk_has_control else 'unowned',
+                                      recovery=None, recovery_view_id=None, confirmable=False))
 
     def unlock_joints(self):
         return dict(ok=True, operation='unlock_joints', brake_state='Unlocked',

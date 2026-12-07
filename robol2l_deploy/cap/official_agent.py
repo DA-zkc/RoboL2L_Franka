@@ -327,6 +327,7 @@ class OfficialCodingAgent:
         return self.decide_cancellable(messages, lambda: False)
 
     def decide_cancellable(self, messages, cancel):
+        self.live_tool = {}
         self.agent_trace = dict(harness=self.settings['harness'], status='running', tools=[])
         if cancel(): raise RuntimeError('agent_cancelled')
         with tempfile.TemporaryDirectory(prefix='robol2l-coding-agent-') as tmp:
@@ -394,12 +395,30 @@ class OfficialCodingAgent:
                                            stdout=out, stderr=err, start_new_session=True)
                 deadline = min(time.monotonic() + (self.timeout_s if timeout_s is None else timeout_s),
                                getattr(self, 'phase_deadline', float('inf')))
+                activity = workspace / 'activity.jsonl'
+                notify = getattr(self, 'activity_callback', None)
+                offset = 0
+                names = {t['name'] for t in self.coding_tools}
+                def publish_activity():
+                    nonlocal offset
+                    if not activity.exists(): return
+                    with activity.open('rb') as stream:
+                        stream.seek(offset)
+                        for line in stream:
+                            if not line.endswith(b'\n'): break
+                            offset += len(line)
+                            event = json.loads(line)
+                            if event.get('tool') in names:
+                                self.live_tool = dict(tool=event['tool'],time=event['time'])
+                                if notify: notify(event['tool'], event['time'])
                 while process.poll() is None:
+                    publish_activity()
                     if cancel(): raise RuntimeError('agent_cancelled')
                     if time.monotonic() >= deadline:
                         details['host_deadline_reached'] = True
                         raise RuntimeError('agent_request_timeout')
                     time.sleep(.05)
+                publish_activity()
                 if cancel(): raise RuntimeError('agent_cancelled')
                 if time.monotonic() >= deadline:
                     details['host_deadline_reached'] = True

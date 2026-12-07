@@ -225,21 +225,49 @@ class StationRuntime:
     def read_experiment_start_state(self):
         """Fresh telemetry before a new experiment is registered or any reset is authorized."""
         with self.lease():
+            return self._read_with_reconnect(self.get_robot_state)
+
+    def _read_with_reconnect(self, read):
+        """Retry only a read, before authorizing or recording any dispatch."""
+        try:
+            return read()
+        except Exception as error:
+            driver = getattr(self.adapter, 'driver', None)
+            network = isinstance(error, (ConnectionError, TimeoutError)) or any(
+                s in str(error) for s in ('Net Exception', 'NetworkException', 'Connection reset', 'Broken pipe'))
+            if driver is None or not network or isinstance(error, (OutcomeUnknown, ApiError)):
+                raise
+            self.event('experiment_start_read_reconnect', motion_replayed=False, error_type=type(error).__name__)
+            driver.close()
+            self.plans.clear()
+            if hasattr(self, '_motion_api'):
+                self._motion_api.environment.invalidate()
+            return read()
+
+    def manual_hand_width(self, position):
+        """A human width request owns this lease only. Never clear the arm latch."""
+        if type(position) not in (int, float) or not 0 <= position <= 1:
+            raise ValueError('invalid_gripper_position')
+        with self.lease():
+            epoch = self.pause_epoch
+            if self.paused:
+                raise ValueError('station_paused')
+            driver = getattr(self.adapter, 'driver', None)
+            if driver is not None and hasattr(self.adapter, 'manual_hand_preflight'):
+                self._read_with_reconnect(self.adapter.manual_hand_preflight)
+            elif self.adapter.synthetic:
+                reason = self.adapter.check_gripper(position)
+                if reason: raise ValueError(reason)
+            else:
+                raise ValueError('manual_gripper_not_supported')
+            if self.paused or self.closed or epoch != self.pause_epoch:
+                raise ValueError('station_paused')
+            if driver is not None: driver.allow_motion = True
             try:
-                return self.get_robot_state()
-            except RuntimeError as error:
-                driver = getattr(self.adapter, 'driver', None)
-                if (driver is None or self.allow_motion or self.faulted or isinstance(error, ApiError)
-                        or not any(s in str(error) for s in ('Net Exception', 'NetworkException',
-                                                            'Connection reset', 'Broken pipe'))):
-                    raise
-                self.event('experiment_start_read_reconnect', motion_replayed=False,
-                           error_type=type(error).__name__)
-                driver.close()
-                self.plans.clear()
-                if hasattr(self, '_motion_api'):
-                    self._motion_api.environment.invalidate()
-                return self.get_robot_state()
+                return self._dispatch('set_gripper', lambda: self.adapter.set_gripper(position),
+                                      manual_hand=True)
+            finally:
+                if driver is not None: driver.allow_motion = self.allow_motion
 
     def get_robot_state(self):
         with self.lease():
@@ -346,10 +374,11 @@ class StationRuntime:
             path.write_text(json.dumps(public(dict(trajectory=trajectory,payload=plan['payload'],binding=plan['binding'])),allow_nan=False))
             self.event('public_plan_bound', plan_id=plan_id, trajectory=trajectory)
 
-    def _dispatch(self, operation, function):
-        if not self.allow_motion or self.paused or self.faulted:
+    def _dispatch(self, operation, function, *, manual_hand=False):
+        if manual_hand and operation != 'set_gripper': raise ValueError('invalid_manual_hand_operation')
+        if self.paused or self.closed or (not manual_hand and (not self.allow_motion or self.faulted)):
             return failure(ErrorCode.SAFETY_INTERLOCK, 'motion_disabled_paused_or_faulted')
-        if self.physical_session:
+        if self.physical_session and not manual_hand:
             if not self.physical_session.permits(self.physical_session.task_name):return failure(ErrorCode.SAFETY_INTERLOCK,'physical_session_expired')
             self.physical_session.dispatches+=1
         self.motion_dispatch_count += 1
@@ -590,7 +619,7 @@ class StationRuntime:
         if action != 'status' and confirmed is not True:
             raise ValueError('desk_action_confirmation_required')
         with self.lease():
-            if self.allow_motion: raise ValueError('desk_operation_requires_revoked_motion')
+            if action != 'status' and self.allow_motion: raise ValueError('desk_operation_requires_revoked_motion')
             if not hasattr(self.adapter, 'desk_operation'): raise ValueError('desk_operation_not_supported')
             if action != 'status':
                 self.event('human_desk_action_requested', action=action, confirmed=True, synthetic=self.adapter.synthetic)
@@ -695,6 +724,7 @@ class StationRuntime:
             # Previous telemetry and read errors are not readings of the new run.
             # Keep the independent hardware fault latch and physical session intact.
             self.connection = dict(status='awaiting_read', robot_state=None, cameras={})
+            if hasattr(self.adapter, 'raw'): self.adapter.raw = None
             self._live_jobs.clear()
             self._previous_execution = self.last_execution
             self.plans.clear()
@@ -703,12 +733,21 @@ class StationRuntime:
 
     def snapshot(self):
         with self._mutex:
-            return public(dict(capabilities=self.describe(), connection=self.connection,
+            reading = self.connection
+            stamp = reading.get('checked_at_s')
+            if stamp is not None and time.time()-stamp > 10:
+                reading = dict(status='awaiting_read', robot_state=None, cameras={}, last_checked_at_s=stamp)
+            return public(dict(capabilities=self.describe(), connection=reading,
                                experiment_scope=self.experiment_scope, job_generation=self.job_generation, jobs=self._live_jobs,
-                               last_execution=self.last_execution if self.faulted or self.last_execution is not self._previous_execution else None))
+                               last_execution=self.last_execution if self.last_execution is not self._previous_execution else None))
+
+    def _frozen_observation(self, observation_id):
+        _, obs, binding = self.observations[observation_id]
+        if binding != self.adapter.binding(): raise ValueError('observation_device_changed')
+        return obs
 
     def localize_pixel(self, observation_id, camera_name, pixel):
-        stamp, obs, binding = self.observations[observation_id]
+        obs = self._frozen_observation(observation_id)
         cam=obs.cameras[camera_name];x,y=map(int,pixel)
         if not (0<=y<cam.depth_m.shape[0] and 0<=x<cam.depth_m.shape[1]): raise ValueError('pixel_outside_image')
         z=cam.depth_m[y,x]
@@ -717,7 +756,7 @@ class StationRuntime:
         return {'point':(cam.camera_pose.as_matrix()@np.r_[point,1])[:3].tolist(), 'frame':cam.camera_pose.frame}
 
     def measure_region(self, observation_id, camera_name, box):
-        stamp,obs,binding=self.observations[observation_id]
+        obs=self._frozen_observation(observation_id)
         cam=obs.cameras[camera_name];x,y,w,h=map(int,box)
         if min(w,h)<=0 or min(x,y)<0 or x+w>cam.depth_m.shape[1] or y+h>cam.depth_m.shape[0]:raise ValueError('invalid_region')
         yy,xx=np.mgrid[y:y+h,x:x+w];z=cam.depth_m[y:y+h,x:x+w];valid=z>0

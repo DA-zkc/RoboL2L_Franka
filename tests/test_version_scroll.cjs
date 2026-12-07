@@ -47,10 +47,14 @@ const selectors={panel:'#exp-versions-card',body:'#exp-versions-card>.exp-versio
   page.once('dialog',dialog=>dialog.dismiss());
   await button.click();
   assert.equal(await page.evaluate(()=>window.submitted),undefined);
+  const video = page.locator('[data-version="v01"] > summary input[type=checkbox]');
+  assert.ok(await video.isVisible());
+  await video.check();
+  assert.equal(await page.locator('[data-version="v01"]').evaluate(e=>e.open),false);
   page.once('dialog',dialog=>dialog.accept());
   await button.click();
   assert.deepEqual(await page.evaluate(()=>window.submitted),{path:'experiment/replay',
-    body:{session_id:'fixture',version:'v01',expected_attempt:8,expected_replays:0,confirmed:true,record_global:false}});
+    body:{session_id:'fixture',version:'v01',expected_attempt:8,expected_replays:0,confirmed:true,record_global:true}});
   assert.equal(await page.locator('[data-version="v01"]').evaluate(e=>e.open),false,'Replay click must leave disclosure alone');
   assert.equal(await page.locator('#exp-versions-card>summary').count(),0,'Version list must not have an outer disclosure');
   assert.equal(await page.locator('.exp-version:not([open])').count(),8,'Versions are individually collapsed');

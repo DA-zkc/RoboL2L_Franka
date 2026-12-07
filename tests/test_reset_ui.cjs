@@ -6,7 +6,7 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../robol2l_
 const controls = source.slice(source.indexOf('  function renderControls()'), source.indexOf('  // Follow the live status'));
 
 function render(overrides = {}, runtime = {}) {
-  const nodes = {};
+  const nodes = Object.fromEntries(['exp-goal','exp-criteria','exp-speed','exp-reset-speed'].map((id,i)=>[id,{value:['task','criterion','.05','.3'][i]}]));
   const context = {
     experiment: {status: 'waiting_reset', session_id: 'mock', initial: {}, attempts: 1,
       authorized_reset_supported: true, gripper_reset_supported: true, ...overrides},
@@ -14,7 +14,7 @@ function render(overrides = {}, runtime = {}) {
     releasingGripper: false, referenceFormBusy: false, deskState: null,
     $: id => nodes[id] ||= {querySelectorAll: () => []},
     renderRecordCameras() {}, renderSkillChoice() {}, renderPresets() {}, renderInitialPosition() {},
-    renderDeskPanel() {}, renderStageFocus() {},
+    renderRecoveryButtons() {}, renderDeskPanel() {}, renderStageFocus() {}, currentDeskReading: () => null,
     assistanceRequest: () => null, deskBusy: () => false, releaseUnavailable: () => '',
     runtimePollStale: false, calling: false, state: {capabilities: {motion_enabled: false}},
     sampleTime: () => '', lastExperimentPoll: 0, ...runtime
@@ -82,3 +82,8 @@ for (const runtime of [{experimentLoaded:false},{experimentStatusError:true},{re
 }
 assert.equal(render({...setup,next_experiment_initial_position:null})['exp-next-position-save'].hidden,true);
 console.log('One-time start defaults, saved status and capture guards passed (no hardware).');
+
+for(const [blocker,age,blocked] of [['desk_fci_inactive',0,true],[null,0,false],['desk_fci_inactive',15000,false]]){
+  const row=render(setup,{deskState:{start_blocker:blocker},deskReadAt:Date.now()-age});
+  assert.equal(row['exp-start'].disabled,blocked);
+}

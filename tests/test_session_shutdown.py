@@ -101,7 +101,7 @@ class SessionShutdownTests(unittest.TestCase):
         desk = FakeDesk()
         desk.send_api_request = Mock(return_value={'unexpected': True})
         owner = self.owner(desk)
-        self.assertEqual(owner.control_status(desk)['control_status'], 'this_session')
+        self.assertEqual(owner.control_status(desk)['control_status'], 'unknown')
         self.assertFalse(owner.close()['ok'])
         self.assertIs(owner.desk, desk)
         self.assertEqual(desk.release_calls, 0)
