@@ -1,0 +1,220 @@
+<a id="launcher-top" hidden></a><span id="backend" hidden></span><span id="motion-speed" hidden></span><button id="disconnect-top" hidden></button><div class="status-strip"><span id="status">Connecting…</span><div><button id="pause">Pause dispatch</button><button id="resume" hidden>Resume dispatch</button><button id="disarm" hidden>Disable motion</button></div></div>
+
+
+
+<details hidden class="studio-hand" id="studio-hand"><summary><span class="hand-mark" aria-hidden="true">Ⅱ</span><small>Gripper</small></summary><form id="gripper-control" class="gripper-control" aria-label="Gripper opening">
+  <label for="manual-width">Gripper opening <small>0–8 cm</small></label>
+  <input id="manual-width" type="number" min="0" max="8" step="any" required placeholder="cm" aria-label="Target opening in cm">
+  <button id="manual-gripper" type="submit" class="primary" disabled>Set</button>
+  <button type="button" data-manual-width="8" disabled>Open</button>
+  <button type="button" data-manual-width="0" disabled>Close</button>
+  <small>Support the object and keep fingers clear.</small>
+  <small id="gripper-mode-hint" role="status" hidden></small>
+  <span>Last reading <strong id="gripper-value">—</strong></span>
+</form></details>
+<div id="page-ownership" role="status"></div><div id="runtime-read-status" role="status"></div><div id="notice" role="status" hidden></div><div id="action-result" role="status" class="action-result" hidden></div>
+<section class="page-panel" id="observe-panel" hidden>
+<section id="endpoint-feedback" class="card" hidden><h2 id="endpoint-title">Endpoint deviation</h2><strong id="endpoint-summary"></strong><p id="endpoint-delta"></p><p id="endpoint-next"></p><details><summary>Joint errors & tolerance</summary><pre id="endpoint-joints"></pre></details></section>
+<div>
+<article class="card"><h2>Move robot</h2><p>Offset from current position, in mm.</p>
+<div class="field-grid"><label>X<input id="move-x" type="number" value="0" step="1"></label><label>Y<input id="move-y" type="number" value="0" step="1"></label><label>Up<input id="move-z" type="number" value="20" step="1"></label></div>
+<div class="actions"><button id="move-offset" class="primary">Move</button><button id="preview-offset">Preview only</button></div><div id="simple-preview"></div>
+<details class="advanced"><summary>Current position</summary><p id="tcp-value">—</p><span id="robot-mode">Not read</span><button id="state">Refresh</button></details>
+</article>
+</div>
+<div class="section-heading"><h2>Cameras</h2><div class="actions"><button id="observe">Freeze & measure</button><button id="live-all" hidden>Return to live</button></div></div><span id="observation-value" class="badge">Live</span><div id="station-camera-slot"><div id="cameras" class="camera-grid"></div></div>
+<details class="advanced"><summary>Measurements</summary><p>Click a frozen image for coordinates; Shift + click for a region.</p><pre id="measurement">No measurement.</pre></details>
+</section>
+<section class="page-panel" id="motion-panel" hidden>
+  <div class="two-column">
+    <article class="card"><div class="step-label">01 / PLAN</div><h2>Goal pose & IK</h2><p> Metres, quaternion wxyz, base frame. Preview before explicit execution.</p>
+      <button id="use-current" class="quiet">Use current pose</button>
+      <div class="field-grid"><label>X · m<input id="px" type="number" step="0.001" value="0"></label><label>Y · m<input id="py" type="number" step="0.001" value="0"></label><label>Z · m<input id="pz" type="number" step="0.001" value="0.31"></label></div>
+      <div class="field-grid four"><label>qw<input id="qw" type="number" step="0.01" value="1"></label><label>qx<input id="qx" type="number" step="0.01" value="0"></label><label>qy<input id="qy" type="number" step="0.01" value="0"></label><label>qz<input id="qz" type="number" step="0.01" value="0"></label></div>
+      <label>Offset goal only · mm</label><div class="field-grid"><input aria-label="Offset X mm" id="dx" type="number" value="0"><input aria-label="Offset Y mm" id="dy" type="number" value="0"><input aria-label="Offset Z mm" id="dz" type="number" value="20"></div><button id="offset" class="quiet">Current pose + offset</button>
+      <div class="actions"><button id="ik">Solve IK</button><button id="plan" class="primary">Preview plan</button></div>
+    </article>
+    <article class="card"><div class="step-label">02 / REVIEW & EXECUTE</div><h2>Trajectory preview</h2><div id="preview" class="preview-empty"> Generate a plan to see the projected path.</div><p id="plan-summary">No registered plan.</p><button id="execute" class="primary" disabled>Move to target</button><p> Replan if the plan expires or the starting state changes.</p></article>
+
+    <article class="card authorization" hidden><h2>Manual experiment</h2><p> Use this page to debug planning and execution separately. Use the control panel for everyday moves.</p><label hidden>Authorized actions<input id="authorization" type="hidden" value="Human enabled manual control in the panel"></label><label hidden>Initial probe<select id="probe-distance"><option value="0.02">20 mm</option><option value="0.004">4 mm</option></select></label><button id="arm" class="warning">Enable manual control</button><pre id="policy"></pre></article>
+  </div>
+</section>
+<section class="page-panel" id="perception-panel" hidden>
+  <p id="provider-status">Reading perception service status…</p><div class="section-heading"><div><h2>One frozen RGB-D snapshot</h2><p> Segmentation → point cloud → geometry / grasps. Missing services or depth return actual errors.</p></div><button id="perception-freeze">New snapshot</button></div>
+  <div class="two-column"><article class="card"><div class="step-label">SEMANTICS / RGB-D</div><label>Camera<select id="perception-camera"></select></label><label>Text query<input id="query" value="green cube"></label><div class="actions"><button id="segment" class="primary">Segment text</button><button id="localize">Localize object</button><button id="perceive-all" class="primary">Detect & propose grasps</button></div><label>Segmentation index<input id="candidate" type="number" min="0" value="0"></label><div class="actions"><button id="project">Mask → cloud</button><button id="geometry">Estimate geometry</button></div><p> The index selects a returned segmentation. Freeze a new frame to start a new perception chain.</p></article>
+  <article class="card"><div class="step-label">CONTACT-GRASPNET / TCP</div><h2>Grasp proposals</h2><label>Maximum candidates<input id="grasp-count" type="number" min="1" value="5"></label><div class="actions"><button id="grasps" class="primary">Generate grasps</button><button id="select-grasp">Select top-down</button></div><p> Returns poses only, without motion. Poses use the configured FR3 Hand TCP.</p><div id="perception-output" class="summary-box">Waiting for a query.</div></article></div>
+  <div class="card"><h3>Overlays & artifacts</h3><div id="overlays" class="overlay-grid"></div></div>
+</section>
+<section class="page-panel" id="api-panel" hidden>
+  <div class="section-heading"><div><h2>Shared public API</h2><p> Call every supported tool. Reuse typed references instead of copying images or point clouds.</p></div><span id="api-count" class="badge"></span></div>
+  <div class="two-column"><article class="card"><label>Function<select id="api-tool"></select></label><code id="signature"></code><label>JSON arguments<textarea id="api-arguments" class="code-input" spellcheck="false">{}</textarea></label><button id="api-call" class="primary">Call API</button><p id="api-reason"></p></article><article class="card"><h3>Result references</h3><p><code>{"$ref":"id","path":["segmentations",0]}</code> <code>{"$pose":{"position":[0,0,0.3],"quaternion_wxyz":[1,0,0,0],"frame":"base"}}</code> <code>{"$array":[[80,60]]}</code></p><div id="references" class="reference-list"></div></article></div>
+  <article class="card"><h3>Capability catalogue</h3><div id="catalogue" class="catalogue"></div></article>
+</section>
+<section class="page-panel" id="cap-panel" hidden><div id="cap-read-status" role="status"></div><p id="cap-agent-activity" role="status" aria-live="polite" hidden></p>
+  <p id="model-status"></p><div class="two-column cap-layout"><article class="card"><div class="step-label">LANGUAGE → CODE → FEEDBACK</div><h2>Run an autonomous task</h2><p><a href="#library/profiles">Model settings →</a></p><label>Model<select id="cap-model"><option value="codex">Codex plan</option><option value="fixture">Software test fixture</option><option value="configured" selected>Configured API model</option></select></label><label>Task<select id="cap-task"><option value="mock">Mock loop</option><option value="visual">Read-only preparation</option><option value="probe">Physical clearance probe</option><option value="pick-place">Physical pick and place</option></select></label><label hidden>Physical task authorization<input id="cap-authorization" type="hidden" value="Human started the selected physical CaP task in the panel"></label><label>Probe distance<select id="cap-distance"><option value="0.02">20 mm</option><option value="0.004">4 mm</option></select></label><div id="cap-continuation" hidden><label>Optional note<textarea id="cap-message" rows="2" placeholder="Continue directly, or add a note"></textarea></label><button id="cap-continue" class="primary">Continue current task</button><p>Keep conversation, program versions and execution records.</p></div><div class="actions"><button id="cap-start" class="primary">Start selected task</button><button id="cap-pause">Pause CaP</button><button id="cap-prepare" class="quiet">Task requirements</button></div><p> Codex uses your local ChatGPT login. API models use the existing server key.</p></article>
+  <article class="card cap-conversation"><div class="section-heading"><h2>Task conversation</h2><span id="cap-state-label" class="badge">Idle</span></div>
+<div id="cap-outcome" class="cap-outcome" role="status"><strong id="cap-outcome-title">Not started</strong><p id="cap-feedback">Inputs, AI programs and feedback appear below.</p><div class="cap-next"><strong>Next step</strong><p id="cap-next-step">Choose a task to start; no restart needed.</p><small id="cap-next-en"></small></div></div>
+<div class="cap-chat-heading"><span>Input → AI → Execution</span><button id="cap-collapse" class="quiet">Collapse all</button></div>
+<div id="cap-chat" class="cap-chat" aria-label="Task conversation"><p class="cap-empty">No conversation yet.</p></div>
+<details class="cap-raw"><summary>Raw state & verification</summary><pre id="cap-status">No task yet.</pre></details></article></div>
+</section>
+<section class="page-panel" id="experiment-panel" hidden>
+<p role="status" id="exp-sample-status"></p><div class="exp-layout">
+
+<div class="exp-workspace" tabindex="0" aria-label="Experiment controls"><article class="card" id="exp-start-card">
+<div class="section-heading"><h3>Experiment task</h3><span class="studio-card-tag">TASK</span></div>
+<p id="exp-summary-status" role="status" hidden>Summary saved. Prepare the next experiment.</p>
+<p id="studio-current-goal" hidden></p><div id="studio-run-setup"><div class="actions"><button type="button" id="exp-next-position-save" aria-describedby="exp-next-position" hidden disabled>Use current arm pose for this run</button></div>
+<p id="exp-next-position" role="status" hidden></p>
+</div><div class="actions exp-task-actions"><button id="exp-start" class="primary" aria-describedby="exp-start-blocker">Start experiment (may move)</button><button id="exp-pause">Pause / cancel wait</button><button id="exp-end">End</button></div>
+<p id="exp-start-blocker" class="studio-guidance" role="status" hidden></p><a id="studio-device-link" href="#safety/recovery" hidden>View recovery →</a><button id="exp-start-config" type="button" hidden>Open fixed start settings</button>
+<p class="exp-brief"><small>With a fixed pose, Start authorizes reset, initial capture and the first program. Pause is not an emergency stop.</small></p>
+
+</article><article class="card" id="exp-summary-card" hidden><h3>Operator summary</h3><textarea id="exp-summary" rows="4" placeholder="Results, causes and next steps"></textarea><button id="exp-summary-save">Save summary &amp; prepare next experiment</button></article><article class="card" id="exp-reset-card"><div class="section-heading"><h3>Reset & next version</h3></div>
+<p id="exp-model-failure" role="status" hidden></p>
+<button id="exp-retry-model" hidden>Retry original request</button>
+<button id="exp-retry-init" class="warning" hidden>Reset, capture initial scene and continue (moves)</button>
+<button id="exp-retry-review" hidden>Review fresh observations (no execution)</button><p id="exp-assistance" class="desk-callout" hidden></p>
+<p class="exp-reset-authorization"><strong></strong><small>Confirm clearance for arm and gripper movement before authorizing.</small></p>
+<div class="exp-reset-actions"><button id="exp-confirm" class="primary">Reset & continue (moves)</button><button id="exp-return" class="warning">Reset only (moves)</button></div>
+<details class="exp-inline-options" id="exp-note-details"><summary><small>Operator note (optional)</small></summary>
+<label for="exp-note">Scene note for the agent</label>
+<p id="exp-note-help"><small lang="en">Describe what you saw, what you moved, or answer the agent’s question. Leave this blank if you simply restored the setup. Saved notes are included in later model requests for this experiment.</small></p>
+<textarea id="exp-note" rows="2" aria-describedby="exp-note-help exp-note-submit-help" placeholder="Example: The gripper touched the table and the can stayed in place."></textarea>
+<p id="exp-note-submit-help"><small lang="en">Save note only records the text and leaves the experiment waiting. Reset &amp; continue submits the text with your authorization. Reset only leaves the text unsubmitted.</small></p>
+<div class="actions"><button id="exp-save-note">Save note only</button><span id="exp-note-status" role="status"></span></div>
+</details>
+<details class="exp-inline-options"><summary><small>Reset details</small></summary><p><small>Restore the fixed arm and gripper target frozen for this experiment. Continue only after verification; failure or pause stops the flow. The first attempt also resets when a fixed start is configured.</small></p><p><small>Reset does not spend an attempt. Complete below-threshold evidence permits same-version repair using the original observation; a new counted version requires reset authorization.</small></p></details></article><details class="card exp-fold" id="exp-prompt-card"><summary><span><small>Agent input</small></span></summary><div class="exp-fold-body"><div class="section-heading"><div><p> Goal, criteria and the skill library are the blanks you fill in this message; the rest is machine-generated context.</p></div><button id="exp-prompt-refresh">Load current payload</button></div>
+<div id="exp-prompt-summary" class="exp-prompt-summary"> Available once an experiment has started.</div>
+<div id="exp-prompt-body"></div></div></details><details class="card exp-fold" id="exp-initial-card"><summary><span><small>Initial state reference</small></span></summary><div class="exp-fold-body">
+<div id="exp-initial-images" class="camera-grid"></div>
+<table class="exp-table" id="exp-initial-table"></table>
+<details><summary>Full initial observation</summary><pre id="exp-initial">Not captured</pre></details></div></details><details class="card exp-fold" id="exp-trail-card"><summary><span><small>Interventions & flow</small></span></summary><div class="exp-fold-body">
+<ol class="exp-trail" id="exp-trail"></ol>
+<details><summary>Raw records</summary><pre id="exp-events"></pre></details></div></details><details class="card studio-flow"><summary><small>Workflow</small></summary><aside class="exp-pipeline" aria-label="Experiment pipeline"><figure class="exp-flow-wrap"><figcaption><span class="eyebrow">EXPERIMENT PIPELINE</span><h2>Live workflow</h2></figcaption><div id="exp-flow-trail" class="exp-flow-trail" hidden></div><div id="exp-flow" class="exp-flow" role="img" aria-label="Experiment pipeline with the current step highlighted"></div><p class="exp-legend"><span class="exp-key exp-key-human"></span>Human<span class="exp-key exp-key-machine"></span>Auto<span class="exp-key exp-key-done"></span>Visited</p></figure></aside></details>
+</div>
+<aside class="exp-monitor" aria-label="Progress and device status"><article class="exp-now" id="exp-now" data-actor="idle">
+    <div class="exp-monitor-heading"><h3>Progress</h3><span id="exp-device" class="badge">Idle</span></div>
+    <p class="exp-actor" id="exp-actor">Not started</p>
+    <p id="exp-agent-activity" role="status" aria-live="polite" hidden></p><strong id="exp-now-title"></strong>
+
+    <a id="studio-stage-link" hidden></a><div class="exp-budget" id="exp-budget" aria-label="Progress across eight versions"></div>
+    <p class="exp-budget-note" id="exp-budget-note">Eight versions v00–v07</p>
+  <details class="card exp-fold" id="exp-current-card"><summary><span><small>Stage details</small></span></summary><div class="exp-fold-body">
+    <p class="exp-now-detail" id="exp-now-detail">Describe the task, prepare the scene, then start.</p>
+</div></details></article><details class="card studio-preview" id="studio-preview"><summary><span><small>Workcell view</small></span><span class="preview-open">View</span></summary><div class="studio-preview-body"><label>Preview camera<select id="studio-camera-choice"></select></label><div id="studio-camera-slot"></div><a href="#observe-panel">Cameras &amp; measurements →</a></div></details><article class="card exp-version-panel" id="exp-versions-card"><div class="exp-monitor-heading exp-version-heading"><h3>Version records</h3><span id="exp-version-count" class="badge">0</span></div><div class="exp-version-list" tabindex="0" role="region" aria-label="Version list">
+<p id="exp-versions-empty"> Each version can contain multiple programs; measured motion or a gripper dispatch consumes one attempt.</p>
+<div id="exp-versions" class="exp-versions"></div></div></article></aside>
+</div></section>
+<section class="page-panel studio-recovery" id="recovery-panel" hidden><div class="recovery-grid"><article class="card desk-panel" id="exp-desk-card"><div class="desk-heading"><h3>Status & recovery</h3><span class="badge" id="exp-desk-badge">Connecting</span></div>
+<div id="exp-desk-availability" class="desk-notice" role="status" aria-live="polite"><strong id="exp-desk-title"></strong><p id="exp-desk-guidance">Loading experiment status.</p></div><p id="exp-desk-background" class="desk-callout" hidden><strong></strong><span class="desk-en">This attempt has stopped. Device recovery is available now.</span><span class="desk-en">Video finalization does not block recovery. Continuing the experiment still requires authorization.</span></p><div id="exp-desk-recovery-summary" class="desk-recovery" hidden><strong>Device recovery required</strong><p id="exp-desk-recovery-details"></p></div><p id="exp-desk-control-hint" class="desk-callout" hidden><span class="desk-en">After clicking Acquire control, return to Desk and click Grant. The waiting dialog closes automatically once control is acquired.</span></p><div class="exp-recovery-actions"><button disabled id="exp-desk-status"><span></span><span class="desk-en">Refresh device status</span></button><button disabled id="exp-desk-acquire"><span></span><span class="desk-en">Acquire control</span></button><button disabled id="exp-desk-programming"><span></span><span class="desk-en">Programming</span></button><button id="exp-desk-recovery" disabled><span></span><span class="desk-en">Confirm displayed recovery</span></button><button disabled id="exp-desk-controller" aria-describedby="exp-controller-state exp-desk-controller-hint"><span></span><span class="desk-en">Recover controller errors</span></button><button disabled id="exp-unlock" class="warning"><span></span><span class="desk-en">Unlock joints</span></button><button disabled id="exp-desk-execution"><span></span><span class="desk-en">Execution & enable FCI</span></button></div>
+<p class="exp-brief">Controller recovery · <span id="exp-controller-state">Awaiting current device readings</span></p>
+<p class="exp-recovery-safety"><small>Clear the emergency stop on site. Keep the motion area clear before unlocking the joints, which may move slightly.</small></p>
+<div id="exp-unlock-result" class="desk-result" role="status" aria-live="polite"></div><p id="exp-desk-update" class="desk-callout" hidden><span class="desk-en">The combined action is not loaded yet. Reload the backend after the current operation stops to enable Execution and FCI together.</span></p>
+<details class="exp-inline-options" id="exp-recovery-guide">
+  <summary><small lang="en">Recovery guide</small></summary>
+
+  <dl class="desk-guide-cases" id="desk-guide-cases">
+    <dt><span lang="en">Emergency stop or <code>user_stopped</code></span></dt>
+    <dd><span lang="en">Resolve the hazard and clear the stop on site. Select <strong>Refresh device status</strong>. If acknowledgement is available, select <strong>Confirm displayed recovery</strong>.</span></dd>
+    <dd><span lang="en">Refresh again and verify that the safety prompt for this stop has cleared.</span></dd>
+
+    <dt><span lang="en">Execution stops with <code>reflex</code> or <code>cartesian_reflex</code></span></dt>
+    <dd id="exp-desk-controller-hint"><span lang="en">Check the held object and resolve any contact or load. Once everyone is clear, select <strong>Recover controller errors</strong>.</span></dd>
+    <dd><span lang="en">A <strong>Device verified success</strong> receipt confirms that the controller is idle and error-free.</span></dd>
+
+    <dt><span lang="en">Joint limit reported — check the source</span></dt>
+    <dd><span lang="en"><strong>Version records</strong> shows <code>planning_failed</code> and <code>not_sent</code>. This segment was not dispatched. Check the pose. When the device is idle, error-free and the scene is ready, select <strong>Reset &amp; continue</strong> if prompted.</span></dd>
+    <dd><span lang="en"><strong>Desk</strong> shows <code>JointLimitViolation</code>. Follow its joint-limit recovery procedure, then select <strong>Refresh device status</strong> and verify that the alert has cleared.</span></dd>
+
+    <dt><span lang="en">Fault cleared but brakes locked or FCI inactive</span></dt>
+    <dd><span lang="en">For <code>Locked</code> or <code>Mixed</code> brakes, clear the motion area and select <strong>Unlock joints</strong>. Select <strong>Execution &amp; enable FCI</strong> to return to external control. If FCI activation failed in Execution, resolve the cause and select <strong>Enable FCI</strong>.</span></dd>
+    <dd><span lang="en">Select <strong>Refresh device status</strong> and verify <code>Unlocked</code> brakes, <code>Execution</code> mode and <code>Active</code> FCI.</span></dd>
+  </dl>
+</details></article><article class="card exp-monitor-device" id="exp-monitor-device">
+<div class="exp-monitor-heading"><h3>Device status</h3></div>
+<p id="exp-monitor-status" role="status">Connecting</p>
+<p id="exp-runtime-reading" hidden></p>
+<p id="exp-desk-stamp" class="desk-stamp" hidden></p>
+<div id="exp-desk-state" class="desk-metrics" hidden></div>
+</article></div></section>
+<section class="page-panel" id="history-panel" hidden><details class="card exp-fold" id="exp-records-card"><summary><span><small>Experiment history</small></span></summary><div class="exp-fold-body"><div class="section-heading"><div><p> Every run's full evidence stays on disk for review and export.</p></div><button id="exp-records-refresh">Refresh</button></div>
+<label>Search runs and summaries<input id="exp-records-search" type="search"></label><div class="exp-records-bulk">
+<label class="exp-check"><input type="checkbox" id="exp-records-all">Select visible runs</label>
+<span id="exp-records-selected" class="exp-preset-state"></span>
+<input id="exp-records-tags" placeholder="Tags, comma separated" autocomplete="off">
+<button id="exp-records-tag" class="quiet">Apply tags</button>
+<button id="exp-records-delete" class="danger">Delete selected</button>
+</div>
+<p id="exp-records-path" class="exp-records-path"></p>
+<div id="exp-records" class="exp-records"></div></div></details></section>
+<section class="page-panel studio-setup" id="setup-panel" hidden><details class="card exp-fold" id="exp-fixed-initial"><summary><span><small>Fixed start position</small></span></summary><div class="exp-fold-body">
+
+<p id="exp-fixed-initial-status">Loading</p>
+<button id="exp-fixed-initial-save" class="quiet">Update from current pose (record only)</button>
+<p>Position both arm and gripper, then save; updates both fixed joint positions and gripper opening without motion.</p>
+</div></details><details class="card exp-fold" id="exp-skills-card"><summary><span><small>Reference libraries</small></span></summary><div class="exp-fold-body"><div class="section-heading"><div><p> Uploaded reference libraries are saved here. Select one from the dropdown to reuse it.</p></div><span id="exp-skills-state" class="badge">None active</span></div>
+<div id="exp-skills-libraries" class="exp-profiles"></div>
+<p> Up to 256 KiB per text file and 24 MiB per batch. Direct .md uploads have no file count limit. ZIPs may be up to 8 MiB and retain up to 400 text files. Each prompt includes what fits its budget.</p>
+</div></details><details class="card exp-fold" id="exp-settings"><summary><span><small>Model settings</small></span></summary><div class="exp-fold-body"><div class="section-heading"><div><p> Saved across restarts. Keep as many named profiles as you need.</p></div><span id="exp-active-model" class="badge">Loading</span></div>
+<p id="exp-agent-capability" role="status">Checking backend agent capabilities</p>
+<label>Mode<select id="exp-mode"><option value="codex">Codex plan</option><option value="api">API</option><option value="fixture">Software fixture</option></select></label>
+<div id="exp-codex-fields"><div class="two-column"><label>Codex model<input id="exp-codex-model" placeholder="Blank keeps current"></label>
+<label>Reasoning<select id="exp-reasoning"><option>none</option><option>low</option><option selected>medium</option><option>high</option><option>xhigh</option></select></label></div>
+<p> Codex reuses your local ChatGPT login. No API key, and it never falls back to a paid API.</p></div>
+<div id="exp-api-fields">
+<h4><small>Saved profiles</small></h4>
+<div id="exp-profile-list" class="exp-profiles"></div>
+<button id="exp-test-api" type="button">Test active API</button>
+<p> Tests the saved default API profile. Save edits first. Sends a small text request that may incur a small API charge.</p>
+<p id="exp-api-test-result" role="status" aria-live="polite"></p>
+<button id="exp-new-profile" type="button">Add profile</button>
+<div class="exp-form" id="exp-form">
+<strong id="exp-form-title">Edit profile</strong>
+<label>Profile name<input id="exp-profile-name" maxlength="100" placeholder="Claude primary"></label>
+<label>Provider<select id="exp-provider"><option value="openai">ChatGPT / OpenAI-compatible API</option><option value="claude">Claude Messages API</option></select></label>
+<label>Base URL (include /v1)<input id="exp-base-url" type="url" placeholder="https://api.openai.com/v1"></label>
+<label>Model<input id="exp-api-model" placeholder="Model name"></label>
+<label>Reasoning<select id="exp-api-reasoning"><option>none</option><option>low</option><option selected>medium</option><option>high</option><option>xhigh</option></select></label>
+<label>Server key variable name (never enter a key)<input id="exp-api-key" type="text" autocomplete="off" spellcheck="false"></label>
+
+<p id="exp-key-status"></p>
+</div></div>
+<div class="actions"><button id="exp-save-settings" class="primary">Save as default</button><button id="exp-cancel-edit" class="quiet">Cancel edit</button></div>
+<p> Profiles store the variable name. The model reads the secret from the server environment. Never enter a key here.</p>
+</div></details></section>
+<section class="page-panel" id="evidence-panel" hidden>
+  <div class="section-heading"><div><h2>Calls, receipts & evidence</h2><p> Manual debugging, synthetic outputs and physical receipts remain distinct.</p></div><button id="refresh-evidence">Refresh</button></div>
+  <div class="two-column"><article class="card"><h3>Jobs</h3><div id="job-list"></div></article><article class="card"><h3>Artifacts</h3><div id="artifact-list"></div></article></div><details class="card"><summary>Runtime events</summary><pre id="events"></pre></details>
+
+</section>
+
+<details class="card result-dock"><summary>Technical details <span id="result-kind" class="badge">—</span></summary><pre id="output">No operation.</pre>
+<details><summary>Status request timings</summary><p></p><p>Start time (UTC), route, result, total browser time and server processing time. A dash means server timing was unavailable. Shows the latest result per route and the last twelve errors.</p><pre id="poll-timing"></pre></details></details>
+
+<dialog id="exp-desk-grant-dialog" class="desk-grant-dialog" aria-labelledby="exp-desk-grant-title" aria-describedby="exp-desk-grant-instructions exp-desk-grant-status">
+  <h2 id="exp-desk-grant-title">Return to Desk and click Grant</h2>
+  <div id="exp-desk-grant-instructions">
+    <ol>
+      <li><span class="desk-en">Switch to the Desk page that currently holds control.</span></li>
+      <li><span class="desk-en">Click Grant in the control request promptly, before it times out.</span></li>
+    </ol>
+    <p><span class="desk-en">Once control is acquired, this dialog closes automatically and the button changes to Release control.</span></p>
+  </div>
+  <p id="exp-desk-grant-status" class="desk-grant-status" role="status" aria-live="polite" tabindex="-1"></p>
+  <div class="actions"><button id="exp-desk-grant-close" hidden>Close</button></div>
+</dialog>
+<section id="preset-editor" class="page-panel" hidden><h2>Saved task editor</h2><div class="exp-task-presets"><details id="exp-preset-box" class="exp-preset-box"><summary>Load a saved task<span id="exp-preset-count" class="badge"></span></summary>
+<input id="exp-preset-search" placeholder="Search by name" autocomplete="off">
+<div id="exp-preset-list" class="exp-preset-list"></div>
+</details><details class="exp-save-case"><summary><small>Save task preset</small></summary><div class="exp-preset-save"><label>Name<input id="exp-preset-name" maxlength="120" placeholder="Task name"></label><button id="exp-preset-save">Save</button></div><p id="exp-preset-state" class="exp-preset-state"></p></details></div>
+<div class="exp-task-fields">
+<label>Task goal<textarea id="exp-goal" rows="3" placeholder="Place the green cube inside the plate"></textarea></label>
+<label>Criteria<textarea id="exp-criteria" rows="3" placeholder="Describe observable completion"></textarea></label>
+</div>
+<details class="exp-inline-options"><summary><small>References, speed & video</small></summary>
+<div class="exp-attach" id="exp-meta-drop"><div class="exp-attach-row"><button id="exp-skills-choose" type="button">Choose files</button><select id="exp-skills-pick"></select></div><input id="exp-skills-file" type="file" accept=".zip,.md,application/zip" multiple hidden><div id="exp-skills-preview" class="exp-skills-preview"></div><p>Drop one ZIP or add Markdown files in batches (24 MiB total).</p></div>
+<label>Suggested speed<input id="exp-speed" type="number" min="0.01" max="1" step="0.01" value="0.05"></label><p>A suggestion, not a speed limit.</p>
+<label>Reset speed factor<input id="exp-reset-speed" type="number" min="0.01" max="1" step="0.01" value="0.3"></label><p>Use this reset speed directly; default 0.3, frozen at Start.</p><label>Execution video</label><div id="exp-record-cameras" class="exp-record-cameras"></div>
+</details>
+</section><section class="page-panel" id="run-evidence" hidden><p>Inspect the model input, starting observation and interventions for the current run. A terminal run can receive an operator summary.</p></section>

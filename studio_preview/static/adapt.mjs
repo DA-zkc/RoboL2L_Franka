@@ -43,7 +43,7 @@ export function diagnosis(s, err) {
     return err === "busy"
       ? [
           "Station busy",
-          "Another operation owns the read. Motion state is unknown. The preview will retry automatically.",
+          "Another operation owns the read. Motion state is unknown. Studio will retry automatically.",
           "hardware",
         ]
       : [
@@ -109,7 +109,7 @@ export function diagnosis(s, err) {
   if (!d.robot_mode)
     return [
       "Robot state unverified",
-      "No fresh robot reading. This preview cannot authorize motion. Inspect the station in Hardware.",
+      "No fresh robot reading. Inspect the station in Hardware. A fresh reading is required before moving.",
       "hardware",
     ];
   return [

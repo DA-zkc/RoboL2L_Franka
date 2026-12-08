@@ -4,7 +4,7 @@ const source=fs.readFileSync(path.join(__dirname,'../robol2l_deploy/web/experime
 const now=Date.now(), d={operating_mode:'Execution',fci:'Active',has_control:true,brake_state:'Unlocked',recovery:null};
 const base={state:{capabilities:{motion_enabled:false,busy:false},connection:{status:'state_read',checked_at_s:now/1000,robot_state:{}}},
   experiment:{execution_fci_supported:true,desk_panel_supported:true},experimentStatusError:false,experimentLoaded:true,
-  deskBusy:()=>false,runtimePollStale:false,calling:false,deskReading:false,unlockingJoints:false,monitorControlPage:false,pageLease:null,
+  deskBusy:()=>false,runtimePollStale:false,calling:false,deskReading:false,unlockingJoints:false,monitorControlPage:false,pageLease:null,window:{studioLeaseReady:()=>false},
   lastExperimentPoll:now,lastRuntimePoll:now,Date:{now:()=>now}};
 function policy(desk={}, changes={}, raw=null) {
   const c={...structuredClone(base.state),...(changes.state||{})};

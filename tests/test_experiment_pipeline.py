@@ -1611,9 +1611,13 @@ class ExperimentHTTPTests(unittest.TestCase):
         self.assertEqual(self.runtime.adapter.executions, 0)
 
     def test_browser_routes_fixture_flow_and_access_checks(self):
-        page=self.client.get(self.url+'/hardware').text
-        self.assertLess(page.index('class="tools-menu"'),page.index('data-panel="cap-panel"'))
-        self.assertLess(page.index('data-panel="experiment-panel"'),page.index('class="tools-menu"'))
+        response=self.client.get(self.url+'/hardware?lang=en')
+        self.assertEqual(response.url,self.url+'/studio')
+        page=response.text
+        self.assertIn('data-station="operator"',page)
+        self.assertIn('id="station-widgets"',page)
+        self.assertNotIn('class="tools-menu"',page)
+        self.assertNotIn('lang="zh-CN"',page)
         self.assertEqual(self.client.get(self.url+'/experiment.js').status_code,200)
         response=self.client.post(self.url+'/api/hardware/experiment/start',json={})
         self.assertEqual(response.status_code,403)

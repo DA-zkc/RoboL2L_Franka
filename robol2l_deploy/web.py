@@ -129,15 +129,13 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
 
         def do_GET(self):
             parsed=urlparse(self.path);route=parsed.path
-            if route not in ('/hardware','/hardware.js','/hardware.css','/cap-chat.js','/experiment.js') and not route.startswith('/api/hardware/'):
+            if route not in ('/hardware.js','/hardware.css','/cap-chat.js','/experiment.js') and not route.startswith('/api/hardware/'):
                 return super().do_GET()
             if not self.trusted():return self.send(403,{'error':'origin_rejected'})
             try:
-                if route in ('/hardware','/hardware.js','/hardware.css','/cap-chat.js','/experiment.js'):
-                    name,kind={'/hardware':('index.html','text/html'),'/hardware.js':('app.js','text/javascript'),'/hardware.css':('style.css','text/css'),'/cap-chat.js':('cap-chat.js','text/javascript'),'/experiment.js':('experiment.js','text/javascript')}[route]
+                if route in ('/hardware.js','/hardware.css','/cap-chat.js','/experiment.js'):
+                    name,kind={'/hardware.js':('app.js','text/javascript'),'/hardware.css':('style.css','text/css'),'/cap-chat.js':('cap-chat.js','text/javascript'),'/experiment.js':('experiment.js','text/javascript')}[route]
                     page=(ASSETS/name).read_bytes()
-                    if route=='/hardware' and parse_qs(parsed.query).get('lang')==['en']:
-                        page=page.replace(b'</body>', b'<script type="module" src="/specialist.mjs"></script></body>')
                     return self.send(200,page,kind)
                 if route in ('/api/hardware/state', '/api/hardware/experiment/state'):
                     self._status_started = time.monotonic()
@@ -276,6 +274,8 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     except (BrokenPipeError,ConnectionError,TimeoutError,RuntimeError):pass
                     return
                 return self.send(404,{'error':'not_found'})
+            except (BrokenPipeError, ConnectionResetError):
+                return
             except Exception as error:
                 from .localization import chinese_error
                 from .cameras import CameraUnavailable

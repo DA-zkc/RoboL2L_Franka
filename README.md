@@ -9,7 +9,7 @@ An experiment console for one Franka Research 3, a Franka Hand and two RGB-D cam
 | I am at a commissioned station | Open the [station bookmark](http://127.0.0.1:8770/panel) | The station connection page or **Experiment desk** |
 | I have a different arm installation | Inventory and commission the hardware first | Verified serials, frames, package versions, safe return target and site approval |
 
-Read the [operator tutorial](TUTORIAL.md) for a first experiment and the [feature map](docs/studio-feature-map.md) for the relationship between Studio, the specialized workbench and the Runtime.
+Read the [operator tutorial](TUTORIAL.md) for a first experiment and the [feature map](docs/studio-feature-map.md) for the relationship between Studio, the station controls and the Runtime.
 
 ## Try it without hardware
 
@@ -46,6 +46,12 @@ STUDIO_PYTHON="$PWD/.venv/bin/python" NODE_PATH=/tmp/franka-studio-browser/node_
 Once the dependencies are installed, [check-studio-software.sh](scripts/check-studio-software.sh) runs the release checks together. Set `NODE_PATH` as in the browser command above.
 
 The browser test binds ephemeral loopback ports and checks the native mock workflow and the read-only fixture at four widths. A test using a mock adapter cannot establish physical stop behavior, calibration accuracy or task success.
+
+## Station controls
+
+Manual control, Safety & recovery, saved poses, record management, and Advanced tools run in the same English Studio tab. Old hardware bookmarks resolve to their Studio room. If Desk sign-in is missing, open **Hardware → Desk sign-in**. Viewing live camera images does not require control ownership.
+
+The optional calibration services keep their existing local origins and device ownership. For the reference calibration service layout, install the three files in [the Studio maintenance client](studio_preview/maintenance) as `index.html`, `app.js` and `style.css` in each service’s UI directory. Preserve the existing files first. The Calibration room only displays a recognized Studio client. Opening the room does not start a maintenance service.
 
 ## Commission a physical station
 

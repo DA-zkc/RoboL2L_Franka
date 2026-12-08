@@ -21,7 +21,7 @@ include = ["franka_player*", "franka_cap*", "robol2l_deploy*", "cap_harness*", "
 franka_player = ["web/*"]
 franka_cap = ["models/*.urdf", "models/*.srdf", "models/*.json", "models/LICENSE", "models/meshes/*.stl"]
 
-studio_preview = ["static/*", "static/assets/*"]
+studio_preview = ["static/*", "static/assets/*", "maintenance/*"]
 cap_harness = ["UPSTREAM.json", "LICENSE", "NOTICE"]
 robol2l_deploy = ["provenance.json", "UPSTREAM-LICENSE*", "web/*"]
 

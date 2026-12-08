@@ -102,3 +102,8 @@ export async function openLease() {
     if (e.persisted) location.reload();
   });
 }
+
+export function controlHeaders(){
+  if(!leaseReady())throw Error("current_session_required");
+  return {"X-Control-Page":lease,"X-Runtime-Id":owner,"X-Session-Id":sid};
+}

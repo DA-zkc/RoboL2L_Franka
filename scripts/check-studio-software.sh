@@ -10,3 +10,5 @@ node --test studio_preview/tests/activity.test.mjs
 node tests/test_recovery_buttons.cjs
 if ! node -e 'require("playwright")' >/dev/null 2>&1; then echo "Install Playwright and Chromium as described in README.md, then set NODE_PATH." >&2; exit 2; fi
 node studio_preview/tests/browser.cjs
+
+node studio_preview/tests/maintenance.cjs

@@ -1,5 +1,13 @@
-import { operator, stationRequest, openLease, leaseReady } from "./native.mjs";
+import { operator, stationRequest, openLease, leaseReady, controlHeaders } from "./native.mjs";
 import { activity, diagnosis } from "./adapt.mjs";
+// A running Runtime can serve updated JS with the previous HTML shell and asset list.
+const hasWidgets = !!document.getElementById("station-widgets");
+const controls = (hasWidgets || !operator)
+  ? await import("./controls.mjs").catch(() => null)
+  : null;
+const destinations = controls?.destinations ?? {};
+const toolTitle = path => controls?.toolTitle(path);
+const embeddedTools = operator && hasWidgets && !!controls;
 const $ = (s) => document.querySelector(s),
   E = (v) =>
     String(v ?? "").replace(
@@ -14,15 +22,15 @@ const $ = (s) => document.querySelector(s),
         })[c],
     );
 const rooms = {
-  desk: ["Experiment desk", "flask-conical", "Workspace", "实验台"],
-  manual: ["Manual control", "sliders-horizontal", "Workspace", "手动控制"],
-  history: ["Run history", "history", "Workspace", "实验历史"],
-  hardware: ["Hardware", "cable", "Station", "硬件连接"],
-  calibration: ["Calibration", "calibration-board", "Station", "相机标定"],
-  safety: ["Safety & recovery", "shield", "Station", "安全与恢复"],
-  library: ["Tasks & models", "layers", "Workbench", "任务与模型"],
-  tools: ["Advanced tools", "wrench", "Workbench", "高级工具"],
-  guide: ["Operator guide", "book-open", "Help", "操作指南"],
+  desk: ["Experiment desk", "flask-conical", "Workspace"],
+  manual: ["Manual control", "sliders-horizontal", "Workspace"],
+  history: ["Run history", "history", "Workspace"],
+  hardware: ["Hardware", "cable", "Station"],
+  calibration: ["Calibration", "calibration-board", "Station"],
+  safety: ["Safety & recovery", "shield", "Station"],
+  library: ["Tasks & models", "layers", "Workbench"],
+  tools: ["Advanced tools", "wrench", "Workbench"],
+  guide: ["Operator guide", "book-open", "Help"],
 };
 const icon = (k) =>
     '<svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#' +
@@ -45,13 +53,8 @@ const icon = (k) =>
     "</pre>",
   section = (k, body) => "<section><h2>" + E(k) + "</h2>" + body + "</section>",
   note = (t) => '<p class="fr-note">' + E(t) + "</p>",
-  native = (hash, label) =>
-    '<a class="fr-native" target="_blank" rel="noopener noreferrer" href="' +
-    (operator ? "/hardware?lang=en#" : "http://127.0.0.1:8771/hardware?lang=en#") +
-    hash +
-    '">' +
-    E(label) +
-    " ↗</a>",
+  native = (id,label) => embeddedTools ? link(destinations[id], label)
+    : note(operator ? label + " is unavailable in this Runtime version." : label + " is available in the operator console."),
   lock = (l) =>
     '<button disabled title="Read-only preview">' + E(l) + "</button>",
   opt = (k, l, selected) =>
@@ -83,9 +86,6 @@ let page = "",
   part = "",
   camera = "global",
   channel = "rgb",
-  frameGen = 0,
-  frameBusy = false,
-  frameUrl = "",
   stateTicket = 0,
   setupTicket = 0,
   historyTicket = 0,
@@ -131,7 +131,7 @@ const mode = () =>
     : setup?.mode === "api"
       ? setup.profiles?.[setup.profile]?.model || "API profile"
       : setup?.codex_model || setup?.mode || "Unknown";
-let deskSample = null;
+let deskSample = null, deskIssue="";
 function gateDesk() {
   if (!operator || s?.capabilities.synthetic) return "";
   if (
@@ -139,7 +139,7 @@ function gateDesk() {
     deskSample.owner !== s?.owner ||
     Date.now() - deskSample.at >= 10000
   )
-    return "Desk state unverified. Inspect Safety & recovery.";
+    return deskIssue==="desk_credentials_missing" ? "Desk sign-in required. Open Hardware to enter this session’s Desk credentials." : "Desk state unverified. Inspect Safety & recovery.";
   const d = deskSample.data;
   return (
     {
@@ -154,19 +154,20 @@ function gateDesk() {
 async function sampleDesk(x) {
   if (
     !operator ||
-    x?.capabilities.synthetic ||
+    (x?.capabilities.synthetic && page !== "manual") ||
     !leaseReady() ||
-    x.experiment.busy
+    (x.hand_busy ?? x.experiment.busy)
   )
     return;
   try {
     const v = await stationRequest("desk-operation", { action: "status" }, x);
+    deskIssue=v.ok ? "" : v.error || "";
     deskSample =
       v.ok && v.state && s?.owner === x.owner
         ? { owner: x.owner, at: Date.now(), data: v.state }
         : null;
-  } catch {
-    deskSample = null;
+  } catch (e) {
+    deskIssue=e.message;deskSample = null;
   }
 }
 const currentModel = () =>
@@ -227,6 +228,17 @@ const cam = () =>
     )
     .join("") +
   "</div><small>FR3 · RGB-D</small></div></section>";
+const cameraRoles = ["global", "wrist"];
+function calibrationViews() {
+  return '<div class="calibration-views">' + cameraRoles.map(role => {
+    const label = role === "global" ? "Global camera" : "Wrist camera";
+    const id = "frame-" + role;
+    return '<section class="camera"><div class="camtools"><h2>' + label +
+      '</h2><small>Live · RGB</small></div><div class="screen"><img id="' + id +
+      '" hidden alt="' + label + ' color view"><span id="' + id +
+      '-note">Waiting for a camera frame</span></div></section>';
+  }).join("") + '</div>';
+}
 function form() {
   return (
     '<div class="workform"><div class="kicker">Experiment preparation</div><h2>New experiment</h2><label title="Task goal">Task goal<textarea data-draft="goal" rows="2" placeholder="What should the robot do?">' +
@@ -253,11 +265,13 @@ const command = (k, l, ok = true) =>
   ">" +
   E(l) +
   "</button>";
-function review() {
-  reviewed = {owner:s?.owner, run:s?.experiment.session_id, pose:s?.experiment.initial_position_config?.reference?.sha256, model:currentModel()};
+function reviewBlockers(){
   const num = (x) => Number.isFinite(+x) && +x > 0 && +x <= 1,
     missing = [
       gateDesk(),
+      isRun() && "Finish the current experiment first.",
+      draft.model && draft.model!==currentModel() && "Apply this model in Tasks & models before starting.",
+      !setup && "Waiting for current model and reference settings.",
       !draft.goal.trim() && "Enter a task goal.",
       !draft.criteria.trim() && "Enter success criteria.",
       !num(draft.speed) && "Experiment speed must be above 0 and at most 1.",
@@ -271,6 +285,11 @@ function review() {
       s?.capabilities?.busy && "Station busy. Wait for the current receipt.",
       s?.experiment?.busy && "An experiment operation is in progress.",
     ].filter(Boolean);
+  return missing;
+}
+function review() {
+  reviewed = {owner:s?.owner, run:s?.experiment.session_id, pose:s?.experiment.initial_position_config?.reference?.sha256, model:currentModel()};
+  const missing=reviewBlockers();
   return modal(
     "Review experiment setup",
     '<div class="fr-list">' +
@@ -318,13 +337,7 @@ function review() {
           )
           .join(" "),
       ) +
-      line(
-        "Preflight",
-        missing.join(" ") ||
-          (draft.model && draft.model !== currentModel()
-            ? "Apply the model selection in Tasks & models before starting."
-            : "Draft complete. Live safety and Desk checks are still required."),
-      ) +
+      '<div class="fr-line"><span>Preflight</span><b id="preflight-feedback">'+E(missing.join(" ") || "Ready for the final station check.")+'</b></div>' +
       '<div class="fr-actions">' +
       command(
         "start",
@@ -373,7 +386,7 @@ function desk(force) {
       cam() +
       '<section class="taskarea" id="task">' +
       (isRun() ? "" : form()) +
-      '</section></div><section class="logarea"><div class="sectionhead"><h2>Experiment record</h2></div><div id="log"></div></section>';
+      '</section></div><section class="logarea"><div class="sectionhead"><h2>Experiment record</h2>' + (embeddedTools ? link("desk/evidence","Run evidence & summary") : "") + '</div><div id="log"></div></section>';
     resetFrame();
   }
   sub("rail", rail());
@@ -628,9 +641,7 @@ function renderRecord(r) {
         ),
       )
       .join("") +
-    (page === "history"
-      ? native("history-panel", "Manage saved records")
-      : "") +
+
     '<a class="fr-link" download href="/api/export?id=' +
     encodeURIComponent(r.session_id) +
     '">Export evidence ZIP ↓</a></div>'
@@ -691,6 +702,99 @@ const guidance = [
     "experiment-panel",
   ],
 ];
+// The Manual page also works with the lightweight shell of an already-running Runtime.
+let manualPending = false, manualMessage = "";
+function manualPage() {
+  return section("Desk mode", '<p id="manual-mode"></p>' +
+    '<button class="action" type="button" id="switch-programming" disabled>Switch to Programming</button>' +
+    '<p class="fr-note" id="manual-mode-hint"></p>') +
+    section("Gripper opening", '<form id="studio-width-form" class="fr-actions">' +
+    '<label>Target opening (cm) <input id="studio-width" type="number" min="0" max="8" step="any" required placeholder="0–8"></label>' +
+    '<button class="action" type="submit" disabled>Set</button>' +
+    '<button type="button" data-hand-cm="8" disabled>Open</button>' +
+    '<button type="button" data-hand-cm="0" disabled>Close</button></form>' +
+    '<p class="fr-note" id="manual-hand-hint"></p><p role="status" id="manual-receipt"></p>');
+}
+function manualReasons() {
+  const mode = deskSample?.owner === s?.owner && deskSample &&
+    Date.now() - deskSample.at < 10000 ? deskSample.data.operating_mode : null;
+  const common = !operator ? "Read-only preview." :
+    !s || !leaseReady() || !(Date.now()/1000 - s.sampled < 10) ? "Waiting for a current Runtime connection." :
+    manualPending ? "Waiting for the current request." :
+    s.capabilities.busy || (s.hand_busy ?? s.experiment.busy) ? "Station busy." :
+    !mode ? (deskIssue === "desk_credentials_missing" ? "Sign in to Desk on the Hardware page." : "Waiting for Desk mode.") : "";
+  return {mode, programming: common || (mode === "Programming" ? "Already in Programming." :
+    mode !== "Execution" ? "Check the operating mode in Desk." :
+    s.capabilities.motion_enabled ? "Revoke motion authorization first." :
+    ["move","guiding","automatic_error_recovery"].includes(s.device?.robot_mode) ? "Wait for the robot to stop." : ""),
+    hand: mode === "Programming" ? "Use the wrist Pilot-Mode button to select the hand. Hold left to open or right to close." :
+    common || (mode !== "Execution" ? "Remote opening requires Execution mode." : s.capabilities.paused ? "Runtime dispatch is paused." : "")};
+}
+function paintManual() {
+  if (!$("#studio-width-form")) return;
+  const {mode, programming, hand} = manualReasons();
+  $("#manual-mode").textContent = mode || "Mode unverified";
+  $("#switch-programming").disabled = !!programming;
+  $("#manual-mode-hint").textContent = programming || "Switch when the robot is stationary.";
+  $("#studio-width-form").querySelectorAll("input,button").forEach(el => el.disabled = !!hand);
+  $("#manual-hand-hint").textContent = hand || "Support any held object and keep fingers clear.";
+  $("#manual-receipt").textContent = manualMessage;
+}
+async function manualCommand(kind, cm) {
+  if (page !== "manual" || manualReasons()[kind]) return;
+  if (kind === "hand" && (!Number.isFinite(cm) || cm < 0 || cm > 8)) return;
+  if (kind === "programming" && !confirm("Switch the stationary robot to Programming for local hand guiding?")) return;
+  const snapshot = s;
+  manualPending = true;
+  manualMessage = "Checking Desk mode…";
+  paintManual();
+  try {
+    const checked = await stationRequest("desk-operation", {action:"status"}, snapshot);
+    if (!checked.ok || !checked.state) throw Error(checked.error || "Desk mode unverified");
+    if (page !== "manual" || s?.owner !== snapshot.owner || s?.generation !== snapshot.generation ||
+        s?.experiment?.session_id !== snapshot.experiment.session_id) throw Error("Session changed. Recheck the station.");
+    deskSample = {owner:snapshot.owner, at:Date.now(), data:checked.state};
+    manualPending = false;
+    const reason = manualReasons()[kind];
+    manualPending = true;
+    if (reason) throw Error(reason);
+    if (kind === "programming") {
+      const r = await stationRequest("desk-operation", {action:"programming", confirmed:true}, snapshot);
+      deskSample = null;
+      if (!r.ok || (r.operating_mode || r.state?.operating_mode) !== "Programming")
+        throw Error(r.error || "Desk did not confirm Programming.");
+      manualMessage = "Programming confirmed by Desk.";
+    } else {
+      const id = crypto.randomUUID();
+      const job = await stationRequest("manual/action", {request_id:id, action:"gripper", arguments:{position:cm/8}}, snapshot);
+      manualMessage = "Gripper request accepted. Waiting for its receipt…";
+      paintManual();
+      const done = await handReceipt(job, id, snapshot.owner);
+      if (done.status !== "completed" || !done.result?.ok)
+        throw Error(done.error || done.result?.error?.message || done.status);
+      const actual = done.result.execution?.diagnostics?.actual_width_mm;
+      manualMessage = "Gripper command completed." + (Number.isFinite(actual) ? " Measured opening " + (actual/10).toFixed(2) + " cm." : "");
+    }
+  } catch (error) {
+    manualMessage = "Request not confirmed. " + error.message;
+  } finally {
+    await poll();
+    manualPending = false;
+    paintManual();
+  }
+}
+async function handReceipt(job, id, owner) {
+  const deadline = Date.now() + 300000;
+  while (job?.id === id && ["accepted","running"].includes(job.status) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    const r = await fetch("/api/hardware/state", {cache:"no-store", signal:AbortSignal.timeout(5000)});
+    if (!r.ok || r.headers.get("X-Runtime-Id") !== owner) break;
+    job = (await r.json()).jobs?.[id];
+  }
+  if (job?.id !== id || ["accepted","running"].includes(job.status))
+    throw Error("No final receipt. Check the device before another command.");
+  return job;
+}
 function station() {
   const d = diagnosis(s, err);
   let body = "";
@@ -714,7 +818,8 @@ function station() {
           note(
             "Opening this page does not connect the hardware or acquire Desk ownership.",
           ) +
-          '<a class="fr-native" href="http://127.0.0.1:8770/" target="_blank" rel="noopener noreferrer">Open authorized station connection ↗</a>',
+          (operator && s && !s.capabilities.synthetic ? '<button class="action" data-desk-login>Desk sign-in</button> ' : '') +
+          '<a class="fr-link" href="http://127.0.0.1:8770/">Station connection →</a>',
       ) +
       section(
         "Starting pose",
@@ -754,28 +859,10 @@ function station() {
           line("Physical emergency stop", "Confirm on site"),
       ) +
       guidance.map(([k, v]) => fold(k, note(v))).join("") +
-      native("recovery-panel", "Open authorized Desk and recovery controls");
-  if (page === "manual")
-    body =
-      section(
-        "Manual positioning",
-        note(
-          "Programming mode uses local hand guiding. Switching control or moving the arm is a deliberate operator action. In Execution, gripper positioning is independent of arm-program recovery when the hand and native interlocks permit it.",
-        ) +
-          line("Availability", d[0]) +
-          note(d[1]) +
-          note(
-            "Gripper opening is measured in cm (0–8). Support held objects and keep fingers clear.",
-          ) +
-          native("gripper-control", "Adjust gripper opening") +
-          native("observe-panel", "Open positioning tools"),
-      ) +
-      section(
-        "Return to experiment",
-        note(
-          "Returning ownership does not authorize a reset or resume a run.",
-        ) + link("desk", "Experiment desk"),
-      );
+      (operator ? "" : note("Device controls are available in the operator console."));
+  if (page==="safety" && operator) body=note("Confirm physical emergency stops on site. Recovery and control handover never resume an experiment.")+
+    (deskIssue==="desk_credentials_missing"?link("hardware","Sign in to Desk"):"");
+  if (page === "manual") body = manualPage();
   if (page === "calibration")
     body =
       section(
@@ -811,14 +898,9 @@ function station() {
             .join("")
         : note("Calibration evidence unavailable.")) +
       section(
-        "Capture and deployment",
-        note(
-          "Use the installed hand–eye calibration workbench for capture, solving and independent validation. Accepting or deploying a new baseline is a separate maintenance operation. This preview cannot capture or deploy a calibration.",
-        ) +
-          '<a class="fr-native" href="http://127.0.0.1:8767/" target="_blank" rel="noopener noreferrer">Wrist calibration workbench ↗</a> · <a class="fr-native" href="http://127.0.0.1:8765/" target="_blank" rel="noopener noreferrer">Global calibration workbench ↗</a>' +
-          note(
-            "Open these maintenance tools only when the correct local workbench is running and camera ownership is coordinated.",
-          ),
+        "Capture and validation",
+        note("Finish active work and release the cameras before using a maintenance service. Capturing or solving a candidate does not deploy a baseline.") +
+        (operator && hasWidgets ? '<div class="fr-actions"><button class="action" data-calibration="global">Global camera</button><button class="action" data-calibration="wrist">Wrist camera</button></div><div id="maintenance-area"></div>' : note(operator ? "Embedded calibration tools are unavailable in this Runtime version." : "Calibration tools are unavailable in read-only preview.")),
       );
   if (page === "library")
     body =
@@ -854,20 +936,21 @@ function station() {
               ? "Applying a model updates the idle station after confirmation."
               : "Preview selections only affect this draft. Credentials and active station settings stay unchanged.",
           ) +
-          native("exp-settings", "Manage model profiles"),
+          native("exp-settings", "Manage model profiles") + (embeddedTools ? link("library/presets","Manage task presets") : ""),
       ) +
       section(
         "Meta reference libraries",
         (setup?.libraries || [])
           .map((x) => line(x.name, x.file_count + " files"))
           .join("") ||
-          note("No library available.") + link("desk", "Prepare experiment"),
+          note("No library available."),
       );
+  if(page==="library" && embeddedTools) body+=link("library/references","Manage reference libraries");
   if (page === "tools")
     body = section(
-      "Specialized tools",
+      "Station tools",
       note(
-        "These links open specialized controls on the authorized Franka station. Opening a tool does not run an experiment.",
+        "Inspect a tool in this workspace. Opening it does not dispatch a command.",
       ) +
         [
           ["cap-panel", "CaP tasks"],
@@ -897,6 +980,7 @@ function station() {
           "Use local guidance in Programming. Check the emergency stop on site. Releasing ownership, unlocking brakes, recovering a fault, resetting and continuing are distinct decisions.",
         ),
       );
+  if (operator && location.hash.includes("/") && toolTitle(location.hash.slice(1))) body=link(page,"Back to "+rooms[page][0]);
   const el = $("#body");
   if (body && el.dataset.value !== body) {
     const opened = [...el.querySelectorAll("details[open]")].map(
@@ -907,6 +991,7 @@ function station() {
     for (const x of el.querySelectorAll("details"))
       x.open = opened.includes(x.firstChild.textContent);
   }
+  if (page === "manual") paintManual();
 }
 async function loadHistory() {
   const t = ++historyTicket;
@@ -952,7 +1037,12 @@ function listHistory() {
   );
 }
 function route() {
-  const key = location.hash.slice(1).split("/")[0] || "desk";
+  let path=location.hash.slice(1)||"desk";
+  if(Object.hasOwn(destinations,path)){path=destinations[path];window.history.replaceState(null,"","#"+path);}
+  const key=path.split("/")[0];
+  const widgets=$("#station-widgets");
+  if(widgets) {widgets.hidden=true; document.querySelector(".workspace").append(widgets);}
+
   page = Object.hasOwn(rooms, key) ? key : "desk";
   const r = rooms[page];
   part = "";
@@ -968,7 +1058,7 @@ function route() {
   let group = "";
   $("#nav").innerHTML = Object.entries(rooms)
     .filter(([k]) => k !== "guide")
-    .map(([k, [label, i, g, zh]]) => {
+    .map(([k, [label, i, g]]) => {
       const h = g === group ? "" : '<div class="nav-group">' + g + "</div>";
       group = g;
       return (
@@ -996,12 +1086,22 @@ function route() {
     '">' +
     r[0] +
     '</h1><span id="connection" role="status"></span></div><div id="body"></div>';
-  if (page === "history") {
+  if(widgets){
+    $("#main").append(widgets);
+    if(toolTitle(path) && path.includes("/")) {
+      $("#main h1").textContent=toolTitle(path);document.title=toolTitle(path)+" · Franka Studio";
+    }
+    controls?.mountControls(path);
+  }
+  if (page === "history" && !(operator && path==="history/records")) {
     $("#body").innerHTML =
-      '<div class="fr-list"><label>Find a run <input id="search" type="search" placeholder="Task, tag or run ID"></label><div class="fr-history" id="runs">Loading…</div><div id="log"></div></div>';
+      '<div class="fr-list"><label>Find a run <input id="search" type="search" placeholder="Task, tag or run ID"></label>' + (embeddedTools ? link("history/records","Manage saved records") : "") + '<div class="fr-history" id="runs">Loading…</div><div id="log"></div></div>';
     loadHistory();
   }
+  if (operator && path==="history/records") $("#body").innerHTML=link("history","Back to Run history");
   if (page === "calibration") {
+    $("#body").insertAdjacentHTML("beforebegin", calibrationViews());
+    calibrationFrames();
     let k = ++calKey;
     get("calibration")
       .then((v) => {
@@ -1020,7 +1120,16 @@ function route() {
   refresh(true);
   window.scrollTo(0, 0);
 }
+function refreshPreflight(){
+  const feedback=$("#preflight-feedback"),btn=$('[data-run-action="start"]');
+  if(!feedback||!btn||!$("#details").open)return;
+  const issues=reviewBlockers();
+  if (reviewed && s && (reviewed.owner!==s.owner || reviewed.run!==s.experiment.session_id || reviewed.pose!==s.experiment.initial_position_config?.reference?.sha256 || reviewed.model!==currentModel()))issues.push("Setup changed. Close and review setup again.");
+  feedback.textContent=issues.join(" ")||"Ready for the final station check.";
+  btn.disabled=!operator||!leaseReady()||issues.length>0||btn.dataset.pending==="true";
+}
 function refresh(force = false) {
+  refreshPreflight();
   if (!$("#body")) return;
   $("#connection").textContent = s
     ? s.capabilities?.synthetic
@@ -1033,12 +1142,13 @@ function refresh(force = false) {
       : err === "loading"
         ? "Reading Runtime…"
         : "Runtime unavailable · retrying";
-  if (page === "desk") desk(force);
+  if (operator && location.hash==="#desk/evidence") sub("body",link("desk","Back to Experiment desk"));
+  else if (page === "desk") desk(force);
   else if (page !== "history") station();
 }
-function clearCurrent() {
+function clearCurrent(message) {
   deskSample = null;
-  resetFrame();
+  resetFrame(message);
   act = null;
   setup = null;
   setupTicket++;
@@ -1072,6 +1182,13 @@ async function settings(owner) {
     }
   }
 }
+let deviceCheckAt=0,deviceCheckPending=false;
+function readIdleState(x){
+  if(!operator||x.capabilities.synthetic||x.capabilities.busy||x.hand_busy||x.experiment.busy||
+      document.hidden||deviceCheckPending||Date.now()-deviceCheckAt<3500||($("#station-widgets")&&!$("#station-widgets").hidden))return;
+  deviceCheckAt=Date.now(); deviceCheckPending=true;
+  fetch("/api/hardware/device-reading",{cache:"no-store",signal:AbortSignal.timeout(5000)}).catch(()=>{}).finally(()=>{deviceCheckPending=false;});
+}
 async function poll() {
   if (document.hidden) return;
   const n = ++stateTicket;
@@ -1091,8 +1208,13 @@ async function poll() {
     }
     if (s?.experiment?.session_id !== x.experiment?.session_id) act = null;
     s = x;
+    readIdleState(x);
     err = "";
-    await sampleDesk(x);
+    const widgets=$("#station-widgets");
+    if(widgets && !widgets.hidden && window.consoleDesk){
+      const sampled=window.consoleDesk.current();
+      deskSample=sampled?{owner:x.owner,at:Date.now(),data:sampled}:null;
+    }else await sampleDesk(x);
     if (!lastSetup || Date.now() - lastSetup > 45000) {
       lastSetup = Date.now();
       settings(x.owner);
@@ -1101,9 +1223,8 @@ async function poll() {
     if (n !== stateTicket) return;
     s = null;
     err = e.message;
-    clearCurrent();
+    clearCurrent("Runtime status unavailable.");
     lastSetup = 0;
-    dropFrame("Runtime status unavailable.");
   }
   refresh();
 }
@@ -1125,65 +1246,91 @@ async function fast() {
     paintActivity();
   }
 }
-function dropFrame(msg) {
-  if (frameUrl) URL.revokeObjectURL(frameUrl);
-  frameUrl = "";
-  const im = $("#frame");
-  if (im) {
-    im.hidden = true;
-    im.removeAttribute("src");
-    $("#frame-note").textContent = msg;
-    $("#frame-note").hidden = false;
-  }
+// Each visible image owns its pending read and last decoded frame.
+const previews = new Map();
+function clearPreview(img, message) {
+  const view = previews.get(img);
+  view?.pending?.abort();
+  if (view?.url) URL.revokeObjectURL(view.url);
+  previews.delete(img);
+  img.hidden = true;
+  img.removeAttribute("src");
+  const note = img.nextElementSibling;
+  note.textContent = message;
+  note.hidden = false;
 }
-function resetFrame() {
-  frameGen++;
-  dropFrame("Waiting for a camera frame");
+function resetFrame(message = "Waiting for a camera frame") {
+  const mounted = document.querySelectorAll("#frame, .calibration-views img");
+  for (const img of new Set([...previews.keys(), ...mounted]))
+    clearPreview(img, message);
 }
-async function frame() {
-  if (frameBusy || document.hidden || page !== "desk" || !s || !$("#frame"))
-    return;
-  frameBusy = true;
-  const n = frameGen;
+async function readFrame(id, role, band) {
+  const img = document.getElementById(id);
+  if (!img || document.hidden || !s) return;
+  const view = previews.get(img) || {};
+  if (view.pending) return;
+  previews.set(img, view);
+  const request = new AbortController();
+  view.pending = request;
+  let nextUrl;
   try {
-    const r = await fetch(
-      "/api/frame?" + new URLSearchParams({ camera, channel }),
-    );
+    const r = await fetch("/api/frame?" + new URLSearchParams({camera: role, channel: band}), {
+      cache: "no-store", signal: request.signal,
+    });
     if (!r.ok) throw Error();
-    const u = URL.createObjectURL(await r.blob());
-    const im = new Image();
-    im.src = u;
-    try {
-      await im.decode();
-    } catch (e) {
-      URL.revokeObjectURL(u);
-      throw e;
-    }
-    if (n !== frameGen || !s || !$("#frame")) {
-      URL.revokeObjectURL(u);
-      return;
-    }
-    if (frameUrl) URL.revokeObjectURL(frameUrl);
-    frameUrl = u;
-    $("#frame").src = u;
-    $("#frame").hidden = false;
-    $("#frame-note").hidden = true;
+    nextUrl = URL.createObjectURL(await r.blob());
+    const decoded = new Image();
+    decoded.src = nextUrl;
+    await decoded.decode();
+    if (request.signal.aborted || !img.isConnected) return;
+    img.src = nextUrl;
+    img.hidden = false;
+    img.nextElementSibling.hidden = true;
+    if (view.url) URL.revokeObjectURL(view.url);
+    view.url = nextUrl;
+    nextUrl = null;
   } catch {
-    if (n === frameGen) dropFrame("Camera unavailable. Inspect Hardware.");
+    if (!request.signal.aborted) clearPreview(img, "Camera unavailable. Retrying…");
   } finally {
-    frameBusy = false;
+    if (nextUrl) URL.revokeObjectURL(nextUrl);
+    view.pending = null;
   }
+}
+function frame() {
+  if (page === "desk") readFrame("frame", camera, channel);
+}
+function calibrationFrames() {
+  if (page === "calibration")
+    for (const role of cameraRoles) readFrame("frame-" + role, role, "rgb");
 }
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button,a");
   if (!b) return;
   const k = b.dataset;
+  if (b.id === "switch-programming") return manualCommand("programming");
+  if (b.hasAttribute("data-hand-cm")) {
+    $("#studio-width").value = k.handCm;
+    return manualCommand("hand", Number(k.handCm));
+  }
+  if (operator && k.calibration) {
+    const host = $("#maintenance-area");
+    try {
+      const { openCalibration } = await import("./maintenance.mjs");
+      if (host?.isConnected) openCalibration(k.calibration, host);
+    } catch {
+      if (host?.isConnected) host.textContent = "Calibration tools could not load. The camera previews remain available.";
+    }
+  }
   if (b.matches('[data-cmd="menu"]'))
     b.setAttribute(
       "aria-expanded",
       String($("#shell").classList.toggle("show-menu")),
     );
   if ("close" in k) $("#details").close();
+  if ("deskLogin" in k && operator) modal("Desk sign-in",
+    note("Credentials are kept in this Runtime’s memory. Changing credentials releases control held by this session. Signing in does not grant ownership, unlock joints or start an experiment.") +
+    '<form id="desk-sign-in" autocomplete="off"><label>Desk username<input name="username" required autocomplete="off"></label><label>Desk password<input name="password" type="password" required autocomplete="off"></label><button class="action" type="submit">Use for this session</button></form>');
+
   if ("review" in k) review();
   if ("full" in k)
     try {
@@ -1299,6 +1446,11 @@ document.addEventListener("click", async (ev) => {
     }
   }
 });
+document.addEventListener("submit", e => {
+  if (e.target.id !== "studio-width-form") return;
+  e.preventDefault();
+  manualCommand("hand", $("#studio-width").valueAsNumber);
+});
 document.addEventListener("input", (e) => {
   const k = e.target.dataset.draft;
   if (k) draft[k] = e.target.value;
@@ -1313,7 +1465,7 @@ document.addEventListener("change", (e) => {
     resetFrame();
     frame();
   }
-  if (t.dataset.draft === "reset") review();
+  if (t.dataset.draft) refreshPreflight();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -1324,6 +1476,9 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 if (operator) {
+  window.studioControlHeaders=controlHeaders;
+  window.studioLeaseReady=leaseReady;
+  window.studioOpenTool=id=>{if(Object.hasOwn(destinations,id))location.hash=destinations[id];};
   $(".pill.physical").textContent = "Operator";
   openLease().catch(showFailure);
 }
@@ -1335,6 +1490,7 @@ route();
 })();
 setInterval(fast, 750);
 setInterval(frame, 1700);
+setInterval(calibrationFrames, 400);
 function showFailure(e) {
   const code = String(e?.message || e);
   let where = "safety",
@@ -1379,7 +1535,7 @@ async function runAction(k, b) {
     )
   )
     return;
-  b.disabled = true;
+  b.disabled = true;b.dataset.pending="true";
   try {
     const fresh = await get("status");
     if (
@@ -1439,6 +1595,15 @@ async function runAction(k, b) {
   } catch (error) {
     showFailure(error);
   } finally {
-    if (b.isConnected) b.disabled = false;
+    if (b.isConnected) {delete b.dataset.pending;b.disabled=false;refreshPreflight();}
   }
 }
+
+document.addEventListener("submit",async e=>{
+  if(e.target.id!=="desk-sign-in")return;
+  e.preventDefault();const form=e.target,btn=form.querySelector("button");
+  if(btn.disabled||!operator||!s||s.capabilities.synthetic)return;
+  btn.disabled=true;const c=Object.fromEntries(new FormData(form));form.reset();
+  try {await stationRequest("desk-credentials",c,s);await poll();modal("Desk sign-in",note(deskSample?"Desk state received. Check Safety & recovery before starting.":"Credentials received. Check Safety & recovery for the latest Desk reading."));}
+  catch(err){showFailure(err);}finally{delete c.password;btn.disabled=false;}
+});

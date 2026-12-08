@@ -8,8 +8,15 @@ import argparse, hashlib, json, mimetypes, re, time
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / 'studio_preview/static'
-FILES = {'/' if f.name == 'index.html' else '/' + f.relative_to(STATIC).as_posix(): f
-         for f in STATIC.rglob('*') if f.is_file()}
+def static_file(path):
+    # Resolve public assets on each request so a frontend update needs no Runtime restart.
+    if path == '/':
+        return STATIC / 'index.html'
+    if not re.fullmatch(r'/(?:[A-Za-z0-9_-]+\.(?:css|m?js)|assets/[A-Za-z0-9_-]+\.(?:svg|woff2|txt))', path):
+        return None
+    candidate = (STATIC / path[1:]).resolve()
+    return candidate if candidate.is_relative_to(STATIC) and candidate.is_file() else None
+
 def read(path, port=8771):
     c = HTTPConnection('127.0.0.1', port, timeout=5)
     try:
@@ -55,7 +62,8 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(data,bytes):data=json.dumps(data,ensure_ascii=False).encode()
         self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
-        self.send_header('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self' blob:; connect-src 'self'; style-src 'self'; script-src 'self'")
+        frame_sources = "frame-src http://127.0.0.1:8765 http://127.0.0.1:8767; " if getattr(self,"runtime_read_port", None) else "frame-src 'none'; "
+        self.send_header('Content-Security-Policy',frame_sources+"default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self' blob:; connect-src 'self'; style-src 'self'; script-src 'self'")
         if name:self.send_header('Content-Disposition','attachment; filename="'+name+'"')
         self.end_headers()
         try:self.wfile.write(data)
@@ -65,8 +73,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host') not in {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}:return self.reply(403,{'error':'host_rejected'})
         uri=urlsplit(self.path);p=uri.path; q=parse_qs(uri.query)
-        if p in FILES:
-            f=FILES[p];return self.reply(200,f.read_bytes(),mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
+        f=static_file(p)
+        if f:
+            return self.reply(200,f.read_bytes(),mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
         def fetch(path):
             if getattr(self.server, 'demo', False):
                 try: from .demo import read as example

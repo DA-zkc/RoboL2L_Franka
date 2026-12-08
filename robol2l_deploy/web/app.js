@@ -8,9 +8,9 @@ let lastConnectionRead, lastRuntimePoll = 0, runtimePollStale = false, capPollin
 let finitePreview = false;
 const pollHeaders = {'X-Status-Poll':'1'};
 function readDelay(error) {
-  return error.message === 'status_sample_busy' ? '服务正在更新状态 / Snapshot busy'
-    : error.name === 'TimeoutError' ? '状态请求超时 / Status request timed out'
-    : '未取得状态 / Status unavailable';
+  return error.message === 'status_sample_busy' ? "Snapshot busy"
+    : error.name === 'TimeoutError' ? "Status request timed out"
+    : "Status unavailable";
 }
 function sampleTime(time) {
   return time ? new Date(time).toLocaleTimeString([], {hour12:false}) : '—';
@@ -23,56 +23,8 @@ async function initSession() {
   launcherURL=session.launcher_url;sessionId=session.session_id;
   $('launcher-top').href=launcherURL;
   sessionReady=true;
-  await pulsePage();
 }
-let pageLease=null, pagePulseBusy=false, pageClosed=false;
-let monitorControlPage=false, pageStream=null;
-async function watchPageConnection(lease) {
-  pageStream?.abort();
-  const controller=new AbortController();
-  pageStream=controller;
-  try {
-    const response=await fetch('/api/hardware/page/live',{cache:'no-store',signal:controller.signal,
-      headers:{'X-Control-Page':lease,'X-Runtime-Id':runtimeInstance}});
-    if (!response.ok) return;
-    const reader=response.body.getReader();
-    while (!(await reader.read()).done) { /* Server monitors disconnect. */ }
-  } catch (_) { /* A closed stream never reacquires Desk control. */ }
-  finally {if(pageLease===lease && pageStream===controller)pageLease=null;}
-}
-function pageRequest(action, body, keepalive=false) {
-  return fetch('/api/hardware/page/'+action,{method:'POST', cache:'no-store',keepalive,
-    headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'','X-Runtime-Id':runtimeInstance},
-    body:JSON.stringify(body)});
-}
-async function pulsePage() {
-  if (!sessionReady || pageClosed || pagePulseBusy) return;
-  pagePulseBusy=true;
-  try {
-    const response=await pageRequest(pageLease?'pulse':'open',pageLease?{page:pageLease}:{});
-    if(response.headers.get('X-Runtime-Id')!==runtimeInstance){window.location.reload();return;}
-    if(!response.ok){
-      pageLease=null;
-      const reason=(await response.json()).error;
-      $('page-ownership').textContent=reason==='panel_release_pending'
-        ? '正在核对前一页面的控制权释放，完成前不能接管。 / Verifying the previous release before accepting control.'
-        : '正在重新建立页面连接 / Reconnecting control page';
-      return;
-    }
-    $('page-ownership').textContent='';
-    const lease=(await response.json()).page;
-    if(pageClosed){await pageRequest('close',{page:lease},true);return;}
-    if (monitorControlPage && pageLease!==lease) void watchPageConnection(lease);
-    pageLease=lease;
-  } finally {pagePulseBusy=false;}
-}
-window.addEventListener('pagehide',()=>{
-  pageClosed=true;pageStream?.abort();
-  if(pageLease)pageRequest('close',{page:pageLease},true).catch(()=>{});
-  pageLease=null;
-});
-window.addEventListener('pageshow',()=>{pageClosed=false;pulsePage().catch(()=>{});});
-setInterval(()=>pulsePage().catch(()=>{}),4000);
+let monitorControlPage=false;
 let modelServices = null, modelChoiceRestored = false;
 let capState = null;
 let runtimeInstance = null, runtimeChanged = false, displayedScope, jobGeneration = 0;
@@ -93,7 +45,7 @@ async function request(path, body, headers = {}) {
   let response,value;
   try {
     response = await fetch('/api/hardware/'+path, body === undefined ? {signal, cache:'no-store', headers, priority:headers['X-Status-Poll']?'high':'auto'} : {
-      method:'POST', signal, headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'', ...(pageLease?{'X-Control-Page':pageLease}:{}), ...(state?{'X-Job-Generation':String(jobGeneration)}:{}), ...(runtimeInstance ? {'X-Runtime-Id':runtimeInstance} : {}), ...headers}, body:JSON.stringify(body)});
+      method:'POST', signal, headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'', ...window.studioControlHeaders(), ...(state?{'X-Job-Generation':String(jobGeneration)}:{}), ...(runtimeInstance ? {'X-Runtime-Id':runtimeInstance} : {}), ...headers}, body:JSON.stringify(body)});
     const instance = response.headers.get('X-Runtime-Id');
     if (instance && runtimeInstance && instance !== runtimeInstance) {
       runtimeChanged = true;
@@ -106,8 +58,8 @@ async function request(path, body, headers = {}) {
     if (tracking) recordPoll(path,started,response,signal.aborted?'timeout':error.name);
     if (!signal.aborted) throw error;
     const route=path.split('?')[0];
-    const message=body===undefined ? '读取超时 / Read timed out · '+route :
-      '请求回执超时，结果未知。请先核对记录，不会自动重发。 / Receipt timed out. Check the record before another request. · '+route;
+    const message=body===undefined ? "Read timed out · "+route :
+      "Receipt timed out. Check the record before another request. · "+route;
     throw new DOMException(message,'TimeoutError');
   }
   if (tracking) recordPoll(path,started,response,String(response.status));
@@ -116,42 +68,43 @@ async function request(path, body, headers = {}) {
     if (value.job_generation < jobGeneration) throw Error('job_no_longer_current');
     jobGeneration = value.job_generation;
   }
-  if (!response.ok) throw Object.assign(Error(value.message_zh || value.error || response.status), {serverCode: value.error});
+  if (!response.ok) throw Object.assign(Error(value.error || response.status), {serverCode: value.error});
   return value;
 }
 function errorText(text) {
   const rules=[
-    ['manual_hand_programming', 'Programming 模式下不能用网页开合夹爪。请用腕部 Pilot-Mode 选择末端执行器，按住左键慢开、右键慢合。请勿用手硬掰夹指。 / In Programming, use the wrist Pilot-Mode button to select the hand. Hold left to open slowly or right to close slowly. Do not force the fingers apart.'],
-    ['manual_hand_blocked_robot_mode_user_stopped', '机械臂报告用户停止，网页夹爪控制不可用。请在 Desk 核对停止原因。若处于 Programming，可在现场条件允许时使用腕部 Pilot 控制夹爪。 / The arm reports a user stop. Check Desk for the cause. In Programming, use the wrist Pilot when conditions permit.'],
-    ['robot_not_idle', '机械臂未处于空闲状态 / Arm is not idle'],
-    ['Connection to FCI refused','机器人拒绝 FCI 连接。请核对 Execution 和 FCI。控制台会自动重读。 / FCI refused. Check Execution and FCI. Readings refresh automatically.'],
-    ['manual_hand_blocked_robot_mode_', '当前设备模式禁止夹爪操作 / Device mode blocks the hand command · '+String(text).split('robot_mode_').pop()],
-    ['manual_hand_requires_stationary_arm','机械臂尚未确认静止 / Arm not verified stationary'],
-    ['station_paused','控制台已暂停，未派发动作 / Console paused. No command sent.'],
-    ['Net Exception','设备连接中断。未自动重发动作。 / Device connection lost. No motion was retried.'],
-    ['NetworkException','设备连接中断。未自动重发动作。 / Device connection lost. No motion was retried.'],
-    ['session_changed','连接已切换，请重新打开面板。 / Connection changed; reopen the panel.'],
-    ['job_receipt_timeout','等待回执超时，执行结果尚未确认。请核对作业记录，不会重发动作。 / Receipt timed out. Check the job record; no command was resent.'],
-    ['job_no_longer_current','作业回执已不在当前会话，请核对记录。不会重发动作。 / Job is no longer current. Check the record; no command was resent.'],
-    ['Failed to fetch','未收到服务响应。请检查连接，涉及动作时先核对记录。 / No response from the service. Check the connection and any action receipt.'],
-    ['experiment_busy','实验正在运行，结束当前操作后可调整开度。 / Experiment busy. Wait for the current operation to finish.'],
-    ['station_busy','正在处理上一项操作，请稍候。 / An operation is still running.'],
-    ['live_control_page_required','网页控制会话尚未就绪，正在重新连接。 / Reconnecting this control page.'],
-    ['experiment_session_changed','实验已经切换。请核对当前任务后再操作。 / The experiment changed. Check the current task before acting.'],
-    ['desk_recovery_changed_refresh','Desk 的恢复项已变化，本次未发送确认。 / The Desk recovery changed. No acknowledgement was sent.'],
-    ['station_faulted_or_paused','当前已暂停或出现控制故障，请查看状态。 / Paused or controller fault; check status.'],
-    ['gripper_sweep_collision','夹爪开合规划预测模型相交；本次未发送动作。 / Predicted geometry intersection; no command sent.'],
-    ['planning_collision_predicted','路径规划预测模型相交；本次未发送动作，具体部件与模型距离见反馈。 / Predicted geometry intersection; see planning evidence.'],
-    ['Collision/clearance violation at path fraction','路径规划预测模型相交；本次未发送动作。 / Predicted geometry intersection; no command sent.'],
-    ['library_curve_collision','轨迹规划预测模型相交；本次未发送动作。 / Predicted trajectory intersection; no command sent.'],
-    ['gripper_target_not_reached','夹爪未到达目标宽度；目标、实测值和偏差见详情。 / Gripper target not reached; see measurements.'],
-    ['Provider unavailable','感知服务未连接，请查看服务状态。 / Perception service unavailable.'],
-    ['IK did not reach','IK 未找到可达的关节姿态，请调整目标。 / IK could not reach the requested pose.'],
-    ['tuple index out of range','没有这个编号的识别结果，请先识别目标。 / No such candidate; detect an object first.'],
-    ['realtime_prerequisites_missing','实时控制环境未就绪。 / Realtime control is unavailable.']
+    ['manual_hand_programming', "In Programming, use the wrist Pilot-Mode button to select the hand. Hold left to open slowly or right to close slowly. Do not force the fingers apart."],
+    ['manual_hand_blocked_robot_mode_user_stopped', "The arm reports a user stop. Check Desk for the cause. In Programming, use the wrist Pilot when conditions permit."],
+    ['robot_not_idle', "Arm is not idle"],
+    ['Connection to FCI refused',"FCI refused. Check Execution and FCI. Readings refresh automatically."],
+    ['manual_hand_blocked_robot_mode_', "Device mode blocks the hand command · "+String(text).split('robot_mode_').pop()],
+    ['manual_hand_requires_stationary_arm',"Arm not verified stationary"],
+    ['station_paused',"Console paused. No command sent."],
+    ['Net Exception',"Device connection lost. No motion was retried."],
+    ['NetworkException',"Device connection lost. No motion was retried."],
+    ['session_changed',"Connection changed; reopen the panel."],
+    ['job_receipt_timeout',"Receipt timed out. Check the job record; no command was resent."],
+    ['job_no_longer_current',"Job is no longer current. Check the record; no command was resent."],
+    ['Failed to fetch',"No response from the service. Check the connection and any action receipt."],
+    ['experiment_busy',"Experiment busy. Wait for the current operation to finish."],
+    ['desk_credentials_missing','Desk sign-in required. Open Hardware and enter credentials for this session.'],
+    ['station_busy',"An operation is still running."],
+    ['live_control_page_required',"Reconnecting this control page."],
+    ['experiment_session_changed',"The experiment changed. Check the current task before acting."],
+    ['desk_recovery_changed_refresh',"The Desk recovery changed. No acknowledgement was sent."],
+    ['station_faulted_or_paused',"Paused or controller fault; check status."],
+    ['gripper_sweep_collision',"Predicted geometry intersection; no command sent."],
+    ['planning_collision_predicted',"Predicted geometry intersection; see planning evidence."],
+    ['Collision/clearance violation at path fraction',"Predicted geometry intersection; no command sent."],
+    ['library_curve_collision',"Predicted trajectory intersection; no command sent."],
+    ['gripper_target_not_reached',"Gripper target not reached; see measurements."],
+    ['Provider unavailable',"Perception service unavailable."],
+    ['IK did not reach',"IK could not reach the requested pose."],
+    ['tuple index out of range',"No such candidate; detect an object first."],
+    ['realtime_prerequisites_missing',"Realtime control is unavailable."]
   ];
   for(const [key,label] of rules) if(String(text).includes(key))return label;
-  return /[\u4e00-\u9fff]/.test(String(text))?text:'操作未完成 / Operation failed: '+text;
+  return String(text);
 }
 function deviceReadLabel(connection, deskMode, now=Date.now()/1000) {
   const issue=String(connection.error || '');
@@ -159,20 +112,20 @@ function deviceReadLabel(connection, deskMode, now=Date.now()/1000) {
     const raw=connection.error_details?.details?.robot_state, age=now-raw?.timestamp_s;
     if(age>=0 && age<10) {
       if(raw.mode_name==='reflex' || raw.mode_name==='idle' && raw.has_errors===true)
-        return '控制器报告错误，请查看设备与恢复 / Controller reports an error. Open Status & recovery.';
-      if(raw.mode_name==='move')return '机械臂正在运动 / Arm in motion';
-      if(raw.mode_name==='guiding')return '机械臂正在手动引导 / Arm in hand-guiding mode';
+        return "Controller reports an error. Open Status & recovery.";
+      if(raw.mode_name==='move')return "Arm in motion";
+      if(raw.mode_name==='guiding')return "Arm in hand-guiding mode";
     }
-    if(deskMode==='Programming')return 'Programming · 示教模式 / Teaching mode';
-    if(age>=0 && age<10 && raw.mode_name==='user_stopped')return '设备报告用户停止，请在 Desk 核对原因 / User stop reported. Check the cause in Desk.';
-    return '未取得当前空闲读数 / No current idle reading';
+    if(deskMode==='Programming')return "Programming · Teaching mode";
+    if(age>=0 && age<10 && raw.mode_name==='user_stopped')return "User stop reported. Check the cause in Desk.";
+    return "No current idle reading";
   }
-  if(issue.includes('station_busy'))return '设备被占用，稍后自动重读 / Device busy. Retrying the read.';
+  if(issue.includes('station_busy'))return "Device busy. Retrying the read.";
   if(issue.includes('Connection to FCI refused'))return errorText(issue);
-  return '设备读数暂不可用，正在重读 / Device reading unavailable. Retrying.';
+  return "Device reading unavailable. Retrying.";
 }
 function notice(text) { text=text?errorText(text):''; $('notice').textContent=text; $('notice').hidden=!text; }
-function show(value, label='结果 / Result') {
+function show(value, label="Result") {
   $('output').textContent = typeof value === 'string' ? value : JSON.stringify(value,null,2);
   $('result-kind').textContent = label;
 }
@@ -195,17 +148,17 @@ function acceptJob(job) {
     const actual = diagnostics?.actual_width_mm, target = diagnostics?.target_width_mm;
     let message;
     if (isGripper && job.dispatch==='not_sent' && !result?.ok)
-      message = '夹爪指令未发送 / Gripper command was not sent · '+errorText(job.error||result?.error?.message||job.message_zh||job.status);
+      message = "Gripper command was not sent · "+errorText(job.error||result?.error?.message||job.status);
     else if (isGripper && (job.status==='outcome_unknown' || diagnostics?.outcome==='unknown' || result?.error?.code==='outcome_unknown'))
-      message = '夹爪指令结果未知。请先核对现场和作业记录。 / Gripper outcome unknown. Check the device and job record before another command.';
-    else if (isGripper && result?.ok) message = result.synthetic ? '模拟夹爪动作完成 / Simulated gripper command completed' : '夹爪动作完成 / Gripper command completed';
-    else if (result?.warning_only) message = '动作完成，见偏差 / Completed with deviation';
-    else if (result?.ok) message = '移动完成 / Move completed';
-    else message = errorText(result?.error_zh||result?.error?.message_zh||result?.error?.message||result?.error||job.error||'操作未完成 / Operation did not complete');
-    if (isGripper && Number.isFinite(target)) message += ' · 目标 / Target '+(target/10).toFixed(2)+' cm';
+      message = "Gripper outcome unknown. Check the device and job record before another command.";
+    else if (isGripper && result?.ok) message = result.synthetic ? "Simulated gripper command completed" : "Gripper command completed";
+    else if (result?.warning_only) message = "Completed with deviation";
+    else if (result?.ok) message = "Move completed";
+    else message = errorText(result?.error?.message||result?.error||job.error||"Operation did not complete");
+    if (isGripper && Number.isFinite(target)) message += " · Target "+(target/10).toFixed(2)+' cm';
     if (isGripper && Number.isFinite(actual)) {
       $('gripper-value').textContent=(actual/10).toFixed(2)+' cm';
-      message += ' · 读数 / Reading '+$('gripper-value').textContent;
+      message += " · Reading "+$('gripper-value').textContent;
     }
     $('action-result').textContent = message;
 
@@ -227,22 +180,22 @@ function acceptJob(job) {
       img.src = '/api/hardware/image?observation='+encodeURIComponent(observationId)+'&camera='+encodeURIComponent(img.dataset.camera)+'&depth='+img.dataset.depth;
       img.dataset.frozen = observationId;
     }
-    for (const label of $('cameras').querySelectorAll('.camera-state')) label.textContent='冻结 / Frozen · '+observationId.slice(0,8);
+    for (const label of $('cameras').querySelectorAll('.camera-state')) label.textContent="Frozen · "+observationId.slice(0,8);
   }
   if (op === 'plan_motion') {
     planHandle = value.ok ? reply.handle : null;
     drawPreview(value.diagnostics?.preview_xyz || []);
     drawPreview(value.diagnostics?.preview_xyz || [],'simple-preview');
-    $('plan-summary').textContent = value.ok ? ('已登记 / Registered · '+(value.diagnostics?.plan_id||'').slice(0,12)+' · '+(value.trajectory?.planner||'')+(value.diagnostics?.speed_factor!=null?` · 速度 / Speed ${value.diagnostics.speed_factor} · ${Number(value.diagnostics.duration_s).toFixed(2)} s`:'')+(value.diagnostics?.collision_checked===false?' · 未做模型碰撞检查 / Model collision unchecked':'')) : ('规划失败 / Planning failed · '+(value.error?.message_zh||value.error?.message||''));
+    $('plan-summary').textContent = value.ok ? ("Registered · "+(value.diagnostics?.plan_id||'').slice(0,12)+' · '+(value.trajectory?.planner||'')+(value.diagnostics?.speed_factor!=null?` · Speed ${value.diagnostics.speed_factor} · ${Number(value.diagnostics.duration_s).toFixed(2)} s`:'')+(value.diagnostics?.collision_checked===false?" · Model collision unchecked":'')) : ("Planning failed · "+(value.error?.message||''));
   }
   if (['segment_text','localize_object','generate_grasps','select_grasp','estimate_geometry','mask_to_point_cloud'].includes(op)) {
-    if(op==='select_grasp'&&value===null){$('perception-output').textContent='没有符合筛选条件的抓取；可选择最高得分或更换观察视角。 / No matching grasp; choose highest score or another view.';return;}
-    const detail=value?.ok===false?errorText(value.error?.message_zh||value.error?.message):op==='segment_text'?`识别到 ${value.segmentations?.length||0} 个目标 / objects`:op==='generate_grasps'?`生成 ${value.grasps?.length||0} 个抓取候选 / grasps`:op==='localize_object'?`已定位 / Localized · ${JSON.stringify(value.geometry?.center||value.geometry?.pose||value.geometry)}`:'已完成 / Completed';
+    if(op==='select_grasp'&&value===null){$('perception-output').textContent="No matching grasp; choose highest score or another view.";return;}
+    const detail=value?.ok===false?errorText(value.error?.message):op==='segment_text'?`${value.segmentations?.length||0} objects`:op==='generate_grasps'?`${value.grasps?.length||0} grasp candidates`:op==='localize_object'?`Localized · ${JSON.stringify(value.geometry?.center||value.geometry?.pose||value.geometry)}`:"Completed";
     $('perception-output').textContent=detail;
   }
 }
 async function call(operation, arguments_={}) {
-  if (calling) throw Error('正在处理上一项操作 / An operation is already running');
+  if (calling) throw Error("An operation is already running");
   calling=true;updateControls();
   try {
     const id=crypto.randomUUID();
@@ -256,7 +209,7 @@ async function call(operation, arguments_={}) {
       if (!['accepted','running'].includes(job.status)) {
         seen.add(id);acceptJob(job);await loadCatalogue(false);
         if (job.status!=='completed') throw Error(job.error||job.status);
-        if (job.result?.value?.ok===false)throw Error(job.result.value.error?.message_zh||job.result.value.error?.message||'操作未完成');
+        if (job.result?.value?.ok===false)throw Error(job.result.job.result.value.error?.message||"Operation did not complete");
         return job.result;
       }
       await new Promise(resolve=>setTimeout(resolve,250));
@@ -264,7 +217,7 @@ async function call(operation, arguments_={}) {
   } finally {calling=false;await refresh();}
 }
 function reference(operation,path=[]) {
-  if (!handles[operation]) throw Error('请先调用 / First call '+operation);
+  if (!handles[operation]) throw Error("First call "+operation);
   return {$ref:handles[operation],...(path.length?{path}: {})};
 }
 function pose() {return {position:['px','py','pz'].map(id=>Number($(id).value)),quaternion_wxyz:['qw','qx','qy','qz'].map(id=>Number($(id).value)),frame:'base'};}
@@ -284,11 +237,11 @@ $('studio-preview').ontoggle=syncCameraPreviews;
 $('studio-camera-choice').onchange=syncCameraPreviews;
 function cameraPanels(names) {
   for (const old of $('cameras').querySelectorAll('img')) old.removeAttribute('src');
-  $('live-all').hidden=true;$('observation-value').textContent='实时 / Live';
+  $('live-all').hidden=true;$('observation-value').textContent="Live";
   $('cameras').replaceChildren();$('perception-camera').replaceChildren();
   const choice=$('studio-camera-choice'), previous=choice.value;choice.replaceChildren();
   for (const name of names) {
-    choice.add(new Option(({global:'全局 / Global',wrist:'腕部 / Wrist'})[name] || name,name));
+    choice.add(new Option(({global:"Global",wrist:"Wrist"})[name] || name,name));
     const option=new Option(name,name);$('perception-camera').add(option);
     const card=document.createElement('article');card.className='camera-card';card.dataset.camera=name;
     const heading=document.createElement('div');heading.className='camera-heading';
@@ -300,7 +253,7 @@ function cameraPanels(names) {
       details.textContent='S/N '+info.serial+' · '+info.resolution.join('×');
       if(info.calibration_status==='accepted_under_relaxed_thresholds'){
         const t=info.accepted_thresholds;
-        details.textContent+=' · 标定已按放宽标准接纳 / Calibration accepted with relaxed limits: '+t.prediction_rms_px+' px / '+t.board_origin_difference_mm+' mm / '+t.board_rotation_difference_deg+'°';
+        details.textContent+=" · Calibration accepted with relaxed limits: "+t.prediction_rms_px+' px / '+t.board_origin_difference_mm+' mm / '+t.board_rotation_difference_deg+'°';
       }
       card.append(details);
     }
@@ -323,14 +276,14 @@ function cameraPanels(names) {
         else if (!img.hasAttribute('src')) frame();
         else if (finitePreview && img.complete) timer=setTimeout(frame,150);
       };
-      img.onload=()=>{if(visible())label.textContent='实时 / Live';clearTimeout(timer);if(finitePreview && visible())timer=setTimeout(frame,150);};
+      img.onload=()=>{if(visible())label.textContent="Live";clearTimeout(timer);if(finitePreview && visible())timer=setTimeout(frame,150);};
       caption.textContent=depth?'DEPTH · 0–2 m':'';figure.append(img,caption);
-      if(depth){const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看深度 / Depth';detail.append(summary,figure);grid.append(detail);detail.ontoggle=img.syncPreview;}else grid.append(figure);
-      img.onerror=()=>{if(visible()){label.textContent='未收到相机画面，正在重读 / No camera frame yet. Retrying.';clearTimeout(timer);timer=setTimeout(frame,1800);}};
+      if(depth){const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent="Depth";detail.append(summary,figure);grid.append(detail);detail.ontoggle=img.syncPreview;}else grid.append(figure);
+      img.onerror=()=>{if(visible()){label.textContent="No camera frame yet. Retrying.";clearTimeout(timer);timer=setTimeout(frame,1800);}};
       if (!depth) img.addEventListener('click',async event=>{
         if ($('observe-panel').hidden) return;
         try {
-          if (!img.dataset.frozen) throw Error('请先冻结 RGB-D / Freeze RGB-D first');
+          if (!img.dataset.frozen) throw Error("Freeze RGB-D first");
           const rect=img.getBoundingClientRect();
           const x=Math.min(img.naturalWidth-1,Math.max(0,Math.floor((event.clientX-rect.left)*img.naturalWidth/rect.width)));
           const y=Math.min(img.naturalHeight-1,Math.max(0,Math.floor((event.clientY-rect.top)*img.naturalHeight/rect.height)));
@@ -338,11 +291,11 @@ function cameraPanels(names) {
           if (event.shiftKey) {const left=Math.max(0,x-5),top=Math.max(0,y-5);args.box=[left,top,Math.min(10,img.naturalWidth-left),Math.min(10,img.naturalHeight-top)];}
           else args.pixel=[x,y];
           const value=await request(event.shiftKey?'measure':'localize',args);
-          $('measurement').textContent=JSON.stringify({pixel:[x,y],...value},null,2);show(value,'人工测量 / Manual measurement');
+          $('measurement').textContent=JSON.stringify({pixel:[x,y],...value},null,2);show(value,"Manual measurement");
         } catch(error) {notice(error.message);}
       });
     }
-    const label=document.createElement('p');label.className='camera-state';label.textContent='实时 / Live';
+    const label=document.createElement('p');label.className='camera-state';label.textContent="Live";
     card.append(grid,label);$('cameras').append(card);
   }
   choice.value=names.includes(previous)?previous:names.includes('global')?'global':names[0]||'';
@@ -351,7 +304,7 @@ function cameraPanels(names) {
 }
 function drawPreview(points, id='preview') {
   const area=$(id);area.replaceChildren();area.className=points.length?'':'preview-empty';
-  if (!points.length) {area.textContent='尚无可用轨迹 / No available trajectory';return;}
+  if (!points.length) {area.textContent="No available trajectory";return;}
   for (const [a,b,label] of [[0,1,'XY'],[0,2,'XZ'],[1,2,'YZ']]) {
     const canvas=document.createElement('canvas');canvas.width=320;canvas.height=220;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#f7fafb';ctx.fillRect(0,0,320,220);
@@ -364,7 +317,7 @@ function drawPreview(points, id='preview') {
   }
 }
 function template(name) {
-  const ref=(op,path=[])=>({$ref:handles[op]||'先调用 '+op+' / call first',...(path.length?{path}: {})});
+  const ref=(op,path=[])=>({$ref:handles[op]||"Call first: "+op+' / call first',...(path.length?{path}: {})});
   const camera=$('perception-camera').value||'global';
   const templates={get_robot_state:{},get_task_context:{},get_observation:{},
     segment_text:{camera_name:camera,text:$('query').value}, segment_points:{camera_name:camera,points_px:{$array:[[80,60]]}},
@@ -390,7 +343,7 @@ function selectTool() {
   if (!tool) return;
   $('signature').textContent=tool.name+tool.signature;
   $('api-arguments').value=JSON.stringify(template(tool.name),null,2);
-  $('api-reason').textContent=tool.supported?'参数使用 RoboL2L 公开类型 / Uses RoboL2L public types':'当前部署不支持此接口 / Unsupported by the current deployment';
+  $('api-reason').textContent=tool.supported?"Uses RoboL2L public types":"Unsupported by the current deployment";
   updateControls();
 }
 async function loadCatalogue(initial) {
@@ -398,12 +351,12 @@ async function loadCatalogue(initial) {
   if (initial) {
     for (const tool of catalogue.tools) $('api-tool').add(new Option(tool.name+(tool.supported?'':' · unsupported'),tool.name));
     $('api-tool').value='get_robot_state';selectTool();
-    $('api-count').textContent=catalogue.tools.filter(x=>x.supported).length+' 个可用工具 / available tools';
+    $('api-count').textContent=catalogue.tools.filter(x=>x.supported).length+"available tools";
     $('catalogue').replaceChildren();
     for (const tool of catalogue.tools) {
       const item=document.createElement('div');item.className='tool-card'+(tool.supported?'':' unavailable');
       const name=document.createElement('strong');name.textContent=tool.name;
-      const label=document.createElement('span');label.textContent=tool.supported?(tool.motion?'运动 / Motion':'读取或计算 / Read or compute'):'未支持 / Unsupported';
+      const label=document.createElement('span');label.textContent=tool.supported?(tool.motion?"Motion":"Read or compute"):"Unsupported";
       item.append(name,label);$('catalogue').append(item);
     }
   }
@@ -423,9 +376,10 @@ function updateControls() {
   $('execute').disabled=!planHandle||blocked;
   $('move-offset').disabled=blocked;
   const programming=window.consoleDesk?.current()?.operating_mode==='Programming';
+  const modeUnknown=!window.consoleDesk?.current()?.operating_mode;
   const gripperBlocked=busy || c.paused || !!(state.hand_busy ?? state.experiment_busy) || programming;
-  $('gripper-mode-hint').hidden=!programming;
-  $('gripper-mode-hint').textContent=programming?errorText('manual_hand_programming'):'';
+  $('gripper-mode-hint').hidden=!programming&&!modeUnknown;
+  $('gripper-mode-hint').textContent=programming?errorText('manual_hand_programming'):modeUnknown?'Waiting for a verified Desk mode. If sign-in is required, open Hardware.':'';
   $('manual-gripper').disabled=gripperBlocked;
   document.querySelectorAll('[data-manual-width]').forEach(button=>button.disabled=gripperBlocked);
   $('preview-offset').disabled=busy;$('disconnect-top').disabled=busy;
@@ -472,7 +426,7 @@ async function refresh() {
     try {if(!sessionReady)await initSession();snapshot=await request('state',undefined,pollHeaders);}
     catch (error) {
       runtimePollStale=true;
-      $('runtime-read-status').textContent=readDelay(error)+' · 上次更新 / Last update '+sampleTime(lastRuntimePoll)+' · 设备可能仍在运动 / Motion may continue';
+      $('runtime-read-status').textContent=readDelay(error)+" · Last update "+sampleTime(lastRuntimePoll)+" · Motion may continue";
       updateControls();return;
     }
     if (runtimeChanged || snapshot.job_generation < jobGeneration) return;
@@ -480,21 +434,21 @@ async function refresh() {
     if(sessionId&&state.session_id&&sessionId!==state.session_id){ending=true;window.location.assign(launcherURL);return;}
     const c=state.capabilities;
     if (catalogue && typeof snapshot.cap_running==='boolean') catalogue.cap_running=snapshot.cap_running;
-    $('backend').textContent=c.synthetic?'软件模拟 / Simulation':c.robot_backend+' · FR3';
+    $('backend').textContent=c.synthetic?"Simulation":c.robot_backend+' · FR3';
     $('backend').className='badge'+(c.synthetic?' amber':'');
     const speed=c.motion_speed;$('motion-speed').hidden=!speed;
     if(speed){
-      $('motion-speed').textContent=`速度默认 ${speed.default_speed_factor} · 控制库最大系数 ${speed.max_speed_factor} / Default speed · Native maximum`;
-      $('motion-speed').title='CaP 可逐次规划调整速度系数，实际值记录在规划反馈中。 / CaP may select speed per plan; accepted speed is recorded in planning feedback.';
+      $('motion-speed').textContent=`Default speed ${speed.default_speed_factor} · Native maximum ${speed.max_speed_factor}`;
+      $('motion-speed').title="CaP may select speed per plan; accepted speed is recorded in planning feedback.";
     }
     const connection=state.connection;
-    let status=c.synthetic?'模拟工作站 · 不会移动真实设备 / Simulation · No physical motion':'FR3 · '+(connection?.robot_state?'已读取状态 / State received':'正在连接 / Connecting…');
-    if(!c.synthetic && connection?.status==='awaiting_read')status='等待新的机器人读数 / Awaiting a fresh robot reading';
+    let status=c.synthetic?"Simulation · No physical motion":'FR3 · '+(connection?.robot_state?"State received":"Connecting…");
+    if(!c.synthetic && connection?.status==='awaiting_read')status="Awaiting a fresh robot reading";
     if(connection?.error)status=deviceReadLabel(connection,window.consoleDesk?.current()?.operating_mode);
     $('status').title=connection?.error || '';
-    if(c.busy)status+=' · 正在处理 / Working…';
-    if(c.paused)status+=' · 已暂停 / Paused';
-    if(c.faulted)status+=' · 运动派发已闭锁 / Motion dispatch latched';
+    if(c.busy)status+=" · Working…";
+    if(c.paused)status+=" · Paused";
+    if(c.faulted)status+=" · Motion dispatch latched";
     $('status').textContent=status;
     $('policy').textContent=c.physical_session?JSON.stringify(c.physical_session,null,2):'';
     void refreshCapPanel(typeof snapshot.cap_running!=='boolean');
@@ -511,9 +465,9 @@ async function refresh() {
       for (const key of Object.keys(handles)) delete handles[key];
       robotState = observationId = planHandle = null;
       for (const id of ['tcp-value','gripper-value','result-kind']) $(id).textContent = '—';
-      $('robot-mode').textContent = '尚未读取 / Not read';
-      $('output').textContent = '尚无操作 / No operation';
-      $('plan-summary').textContent = '未登记计划 / No registered plan';
+      $('robot-mode').textContent = "Not read";
+      $('output').textContent = "No operation";
+      $('plan-summary').textContent = "No registered plan";
       drawPreview([]); drawPreview([], 'simple-preview');
       notice('');
       seen.clear();
@@ -535,7 +489,7 @@ async function refresh() {
     }
     if (connection?.status === 'error' || connection?.status === 'awaiting_read') {
       robotState = null; lastConnectionRead = undefined;
-      $('robot-mode').textContent = '无当前读数 / No current reading';
+      $('robot-mode').textContent = "No current reading";
       $('tcp-value').textContent = '—';
       const raw=connection?.error_details?.details?.robot_state;
       $('gripper-value').textContent=Number.isFinite(raw?.gripper?.width_m) &&
@@ -551,20 +505,20 @@ function renderEndpoint(feedback) {
   if(!value){
     if(feedback?.error){
       const retryable=feedback.can_continue&&!state.capabilities.faulted;
-      $('endpoint-title').textContent=retryable?'本次动作未开始 / Motion not started':'动作已停止 / Motion stopped';
-      $('endpoint-summary').textContent=feedback.error_zh||feedback.error;
+      $('endpoint-title').textContent=retryable?"Motion not started":"Motion stopped";
+      $('endpoint-summary').textContent=feedback.error;
       $('endpoint-delta').textContent='';
-      $('endpoint-next').textContent=retryable?'可以重新读取状态、重新规划后继续。 / Read the current state and replan to continue.':'没有自动恢复或继续派发。 / No automatic recovery or further dispatch.';
+      $('endpoint-next').textContent=retryable?"Read the current state and replan to continue.":"No automatic recovery or further dispatch.";
       $('endpoint-joints').textContent=JSON.stringify(feedback.diagnostics||{},null,2);
     }
     return;
   }
   const n=(x,d=3)=>Number(x).toFixed(d);
-  $('endpoint-title').textContent=feedback.warning_only?'动作已结束 · 精度提示 / Completed · Accuracy warning':'终点偏差 / Endpoint deviation';
-  $('endpoint-summary').textContent=`位置 ${n(value.position_error_mm)} mm · 姿态 ${n(value.orientation_error_deg)}° · 最大关节偏差 ${n(value.max_joint_error_deg)}° (${n(value.max_joint_error_rad,6)} rad)`;
-  $('endpoint-delta').textContent='实际 − 目标 / Actual − target：'+['X','Y','Z'].map((axis,i)=>axis+' '+(value.position_delta_mm[i]>=0?'+':'')+n(value.position_delta_mm[i])+' mm').join(' · ');
-  $('endpoint-next').textContent=feedback.can_continue&&!state.capabilities.faulted?'可以直接进行下一步；下一次从实际位置重新规划。 / You can continue; the next move uses the measured position.':'当前操作已停止，请查看控制器状态。 / Stopped; check controller status.';
-  $('endpoint-joints').textContent=value.joint_delta_rad.map((v,i)=>`J${i+1}: ${n(v,6)} rad (${n(v*180/Math.PI)}°)`).join('\n')+'\n偏差仅作反馈，无项目精度门槛 / Measured deviations; no project accuracy gate';
+  $('endpoint-title').textContent=feedback.warning_only?"Completed · Accuracy warning":"Endpoint deviation";
+  $('endpoint-summary').textContent=`Position ${n(value.position_error_mm)} mm · Orientation ${n(value.orientation_error_deg)}° · Maximum joint deviation ${n(value.max_joint_error_deg)}° (${n(value.max_joint_error_rad,6)} rad)`;
+  $('endpoint-delta').textContent="Actual − target："+['X','Y','Z'].map((axis,i)=>axis+' '+(value.position_delta_mm[i]>=0?'+':'')+n(value.position_delta_mm[i])+' mm').join(' · ');
+  $('endpoint-next').textContent=feedback.can_continue&&!state.capabilities.faulted?"You can continue; the next move uses the measured position.":"Stopped; check controller status.";
+  $('endpoint-joints').textContent=value.joint_delta_rad.map((v,i)=>`J${i+1}: ${n(v,6)} rad (${n(v*180/Math.PI)}°)`).join('\n')+"Measured deviations; no project accuracy gate";
 }
 function renderJobs() {
   $('job-list').replaceChildren();
@@ -572,7 +526,7 @@ function renderJobs() {
     const row=document.createElement('div');row.className='job-row';
     const text=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small');
     name.textContent=job.operation;status.textContent=job.status+' · '+job.id.slice(0,8);text.append(name,status);
-    const open=document.createElement('button');open.textContent='查看 / View';open.onclick=()=>show(job,job.operation);row.append(text,open);$('job-list').append(row);
+    const open=document.createElement('button');open.textContent="View";open.onclick=()=>show(job,job.operation);row.append(text,open);$('job-list').append(row);
   }
 }
 async function evidence() {
@@ -581,14 +535,14 @@ async function evidence() {
   for (const path of result.artifacts) {
     const link=document.createElement('a');link.href='/api/hardware/artifact?path='+encodeURIComponent(path);link.textContent=path;link.target='_blank';link.rel='noopener';$('artifact-list').append(link);
     if (path.endsWith('overlay.png')&&$('overlays').children.length<6) {
-      const container=document.createElement('div'),img=document.createElement('img'),caption=document.createElement('a');img.src=link.href;img.alt='分割覆盖图 / Segmentation overlay';caption.href=link.href;caption.target='_blank';caption.rel='noopener';caption.textContent=path;container.append(img,caption);$('overlays').append(container);
+      const container=document.createElement('div'),img=document.createElement('img'),caption=document.createElement('a');img.src=link.href;img.alt="Segmentation overlay";caption.href=link.href;caption.target='_blank';caption.rel='noopener';caption.textContent=path;container.append(img,caption);$('overlays').append(container);
     }
   }
 }
 async function manualAction(action, arguments_) {
   if(calling)return;
   calling=true;updateControls();notice('');$('action-result').hidden=false;
-  $('action-result').textContent='正在处理 / Working…';
+  $('action-result').textContent="Working…";
   let succeeded=false;
   try {
     if (action==='gripper' && window.consoleDesk) {
@@ -598,11 +552,11 @@ async function manualAction(action, arguments_) {
       if (ending || runtimeChanged || scope!==state?.experiment_scope) throw Error('session_changed');
       if ((!checked?.state?.operating_mode || !window.consoleDesk.current()) &&
           !['desk_credentials_missing','desk_operation_not_supported'].includes(checked?.error)) {
-        $('action-result').textContent='夹爪指令未发送。正在等待可用的 Desk 模式读数。 / Gripper command was not sent. Waiting for a current Desk mode reading.';
+        $('action-result').textContent="Gripper command was not sent. Waiting for a current Desk mode reading.";
         return;
       }
       if (checked?.state?.operating_mode==='Programming') {
-        $('action-result').textContent='夹爪指令未发送 / Gripper command was not sent · '+errorText('manual_hand_programming');
+        $('action-result').textContent="Gripper command was not sent · "+errorText('manual_hand_programming');
         return;
       }
     }
@@ -629,7 +583,7 @@ function offsetMetres(){return ['move-x','move-y','move-z'].map(id=>Number($(id)
 $('move-offset').onclick=act(()=>manualAction('move',{delta_m:offsetMetres()}));
 function submitGripperWidth() {
   const cm=$('manual-width').valueAsNumber;
-  if (!Number.isFinite(cm) || cm < 0 || cm > 8) throw Error('请输入 0–8 cm 的开度 / Enter an opening from 0 to 8 cm');
+  if (!Number.isFinite(cm) || cm < 0 || cm > 8) throw Error("Enter an opening from 0 to 8 cm");
   if (!$('manual-gripper').disabled) return manualAction('gripper',{position:cm/8});
 }
 $('gripper-control').onsubmit=event=>{event.preventDefault();return act(submitGripperWidth)();};
@@ -650,22 +604,22 @@ $('ik').onclick=act(()=>call('solve_ik',{target_pose:{$pose:pose()}}));
 $('plan').onclick=act(async()=>{planHandle=null;await call('plan_motion',{goal:{$pose:pose()}});});
 $('execute').onclick=act(()=>manualAction('move',{target_pose:pose()}));
 for (const [id,paused] of [['pause',true],['resume',false]]) $(id).onclick=act(async()=>{await request('pause',{paused});await refresh();});
-$('arm').onclick=act(async()=>{show(await request('operator/authorize',{reason:$('authorization').value,probe_distance_m:Number($('probe-distance').value),confirmed:true}),'动作授权 / Motion authorization');await refresh();});
+$('arm').onclick=act(async()=>{show(await request('operator/authorize',{reason:$('authorization').value,probe_distance_m:Number($('probe-distance').value),confirmed:true}),"Motion authorization");await refresh();});
 $('disarm').onclick=act(async()=>{await request('operator/revoke',{});await refresh();});
 $('segment').onclick=act(async()=>{await call('segment_text',{camera_name:$('perception-camera').value,text:$('query').value});await evidence();});
 $('localize').onclick=act(async()=>{await call('localize_object',{query:$('query').value,camera_name:$('perception-camera').value,target_frame:'base'});await evidence();});
 $('perceive-all').onclick=act(async()=>{
   const camera=$('perception-camera').value;
-  $('perception-output').textContent='正在冻结 RGB-D / Capturing RGB-D…';
+  $('perception-output').textContent="Capturing RGB-D…";
   await call('get_observation');
-  $('perception-output').textContent='SAM3 正在识别目标 / Segmenting target…';
+  $('perception-output').textContent="Segmenting target…";
   const segmented=await call('segment_text',{camera_name:camera,text:$('query').value});await evidence();
-  if(segmented.value.segmentations.length!==1)throw Error(`识别到 ${segmented.value.segmentations.length} 个目标，请细化描述后重试。 / Ambiguous target; refine the description.`);
+  if(segmented.value.segmentations.length!==1)throw Error(`Found ${segmented.value.segmentations.length} targets. Refine the description.`);
   $('candidate').value=0;
   const mask=reference('segment_text',['segmentations',0]);
   const cloud=await call('mask_to_point_cloud',{mask,camera_name:camera,target_frame:'base'});
   await call('estimate_geometry',{point_cloud:{$ref:cloud.handle}});
-  $('perception-output').textContent='已定位，Contact-GraspNet 正在生成抓取姿态 / Located; generating grasps…';
+  $('perception-output').textContent="Located; generating grasps…";
   await call('generate_grasps',{camera_name:camera,mask,max_candidates:Number($('grasp-count').value)});await evidence();
 });
 $('project').onclick=act(()=>call('mask_to_point_cloud',{mask:reference('segment_text',['segmentations',Number($('candidate').value)]),camera_name:$('perception-camera').value,target_frame:'base'}));
@@ -696,92 +650,48 @@ $('cap-continue').onclick=act(async()=>{
 $('cap-prepare').onclick=act(async()=>show(await request('cap/prepare',{})));
 $('refresh-evidence').onclick=act(evidence);
 $('disconnect-top').onclick=act(async()=>{
-  ending=true;notice('正在断开 / Disconnecting…');
+  ending=true;notice("Disconnecting…");
   try {await request('session/end',{confirmed:true});window.location.assign(launcherURL);}
   catch(error){ending=false;throw error;}
 });
-const studioRoutes={
-  'experiment-panel':['WORKSPACE  /  实验','填写任务、核对起点，再开始本场实验。 / Prepare a task and verify its starting pose.'],
-  'history-panel':['WORKSPACE  /  实验','按任务查找记录，查看版本、录像或重跑选项。 / Find a run, inspect its versions or review a replay.'],
-  'recovery-panel':['STATION  /  工作站','读取设备当前状态，再选择可用操作。 / Check the current readings before taking action.'],
-  'observe-panel':['STATION  /  工作站','查看腕部与全局相机，核对现场后再手动移动。 / Inspect the cameras and work area before moving.'],
-  'setup-panel':['STATION  /  工作站','管理固定起点、参考资料和模型配置。 / Manage the fixed start, references and model settings.'],
-  'cap-panel':['TOOLS  /  高级工具','运行独立 CaP 任务，查看模型和执行记录。 / Run a CaP task and inspect its receipts.'],
-  'motion-panel':['TOOLS  /  高级工具','检查目标位姿与轨迹，再决定是否执行。 / Inspect the target pose and trajectory.'],
-  'perception-panel':['TOOLS  /  高级工具','在同一帧上分割、定位并查看抓取候选。 / Inspect perception results from one observation.'],
-  'api-panel':['TOOLS  /  高级工具','检查公开 API、参数与返回值。 / Inspect public API calls and results.'],
-  'evidence-panel':['TOOLS  /  高级工具','核对调用结果、事件和证据文件。 / Inspect job receipts, events and artifacts.']
-};
-function studioMenu(open){
-  document.body.classList.toggle('menu-open',open);$('studio-menu').setAttribute('aria-expanded',String(open));
-}
-$('studio-menu').onclick=()=>studioMenu(!document.body.classList.contains('menu-open'));
-document.addEventListener('keydown',e=>{if(e.key==='Escape' && document.body.classList.contains('menu-open')){studioMenu(false);$('studio-menu').focus();}});
-function openStudioPanel(id, push=false){
-  if(id==='gripper-control'){
-    const form=$('gripper-control');const details=form.closest('details');
-    if(details){details.open=true;form.querySelector('input')?.focus();}
-    return;
-  }
-  const target=$(id), panel=target?.closest('.page-panel') || $('experiment-panel');
-  const route=panel.id, button=document.querySelector('[data-panel="'+route+'"]');
-  if (!button) return;
-  if(push && location.hash!=='#'+id) history.pushState(null,'','#'+id);
-  document.body.classList.toggle('experiment-view',route==='experiment-panel');
-  document.querySelectorAll('.page-panel').forEach(p=>p.hidden=p!==panel);
-  for(const item of document.querySelectorAll('[data-panel]')){
-    item.classList.toggle('active',item===button);
-    if(item===button)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
-  }
-  $('page-title').replaceChildren(...Array.from(button.querySelector('span').childNodes,n=>n.cloneNode(true)));
-  $('studio-kicker').textContent=studioRoutes[route][0];$('studio-subtitle').textContent=studioRoutes[route][1];
-  document.title=$('page-title').textContent+' · Franka Studio';
-  document.querySelector('.tools-menu').open=!!button.closest('.tools-menu');
-  studioMenu(false);syncCameraPreviews();
-  if (route==='history-panel') $('exp-records-card').open=true;
-  if (route==='evidence-panel'||route==='perception-panel')evidence().catch(e=>notice(e.message));
-  if (['perception-panel','cap-panel'].includes(route))serviceStatus().catch(e=>notice(e.message));
-  if(target && target!==panel){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}
-  else window.scrollTo(0,0);
-  if(push){$('studio-main').focus({preventScroll:true});}
-  document.dispatchEvent(new CustomEvent('studio-panel',{detail:route}));
-}
-document.querySelectorAll('#navigation [data-panel], a[href="#recovery-panel"], a[href="#setup-panel"], a[href="#observe-panel"]').forEach(link=>{
-  link.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openStudioPanel(link.hash.slice(1),true);};
+function openStudioPanel(id){window.studioOpenTool(id);}
+document.addEventListener('station-visibility',syncCameraPreviews);
+document.addEventListener('studio-panel',({detail:id})=>{
+  if (['evidence-panel','perception-panel'].includes(id)) evidence().catch(e=>notice(e.message));
+  if (['perception-panel','cap-panel'].includes(id)) serviceStatus().catch(e=>notice(e.message));
 });
-window.addEventListener('hashchange',()=>openStudioPanel(location.hash.slice(1)));
 function renderModelStatus(){
   if(!modelServices)return;
   const mode=$('cap-model').value;
   if(mode==='codex'){
     const c=modelServices.codex;
     $('model-status').textContent=c
-      ? `Codex 额度 / Codex plan · ${c.model} · ${c.reasoning} · `+(c.ready
-        ? 'ChatGPT 已登录，无需 API key / Signed in with ChatGPT · 剩余额度请在 Codex 查看 / View remaining usage in Codex'
-        : (c.message_zh||c.error)+' / Codex unavailable')
-      : '正在读取 Codex 登录状态 / Checking Codex login…';
+      ? `Codex plan · ${c.model} · ${c.reasoning} · `+(c.ready
+        ? "Signed in with ChatGPT · View remaining usage in Codex"
+        : (c.error)+' / Codex unavailable')
+      : "Checking Codex login…";
   }else if(mode==='fixture'){
-    $('model-status').textContent='软件测试模型，无真实模型调用或额度消耗 / Software fixture; no model usage';
+    $('model-status').textContent="Software fixture; no model usage";
   }else{
     const m=modelServices.model;
     const missing=[];
-    if(!m.base_url)missing.push('API 地址 / API URL');
-    if(!m.model)missing.push('模型名称 / Model name');
-    if(!m.key_loaded)missing.push('服务端密钥 / Server key');
+    if(!m.base_url)missing.push("API URL");
+    if(!m.model)missing.push("Model name");
+    if(!m.key_loaded)missing.push("Server key");
     $('model-status').textContent=missing.length
-      ? `API 配置缺少：${missing.join('、')}。请打开模型 API 配置${modelServices?.codex?.ready?'，或选择使用 Codex 额度':''}。 / Missing API settings; open settings or select Codex.`
-      : `API · ${m.model} · ${m.reasoning||'—'} · ${m.base_url} · 密钥已加载 / Key loaded`;
+      ? `Missing ${missing.join(", ")}. Open model settings.`
+      : `API · ${m.model} · ${m.reasoning||'—'} · ${m.base_url} · Key loaded`;
   }
 }
 async function serviceStatus(){
   const value=await request('services');
   modelServices=value;
   if(!modelChoiceRestored){$('cap-model').value=value.selected_model||'configured';modelChoiceRestored=true;}
-  $('provider-status').textContent=Object.entries(value.perception).map(([name,entry])=>name+'：'+(entry.ready?'已加载 / Ready':'未就绪 / Unavailable')).join(' · ');
+  $('provider-status').textContent=Object.entries(value.perception).map(([name,entry])=>name+'：'+(entry.ready?"Ready":"Unavailable")).join(' · ');
   renderModelStatus();updateControls();
 }
 (async()=>{
-  openStudioPanel(location.hash.slice(1) || 'experiment-panel');
+
   await refresh().catch(error=>notice(error.message));
-  setInterval(()=>{if (!document.hidden) refresh().catch(error=>notice(error.message));},1200);
+  setInterval(()=>{if (!document.hidden && !$('station-widgets').hidden) refresh().catch(error=>notice(error.message));},1200);
 })();

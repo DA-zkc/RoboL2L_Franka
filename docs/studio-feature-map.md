@@ -10,8 +10,8 @@ The shell, typography, navigation groups, camera layout, form spacing and Meta t
 | Version, source revision, line, receipt and result | Current record; Run history | experiment/record, per-call detail, video, export | Browser trace, receipt, ZIP and historical replay regressions |
 | Manual hand and positioning | Manual control | manual/action, operator calls | Gripper and interlock fixtures |
 | Desk, FCI, brakes, stop and controller fault | Safety & recovery | desk-operation, unlock, desk-control/release | Recovery state matrix, Desk and session-shutdown tests |
-| Device connection and starting poses | Hardware | launcher, initial-position, capture-next-position | Launcher, presence and initial-position tests |
+| Device connection, session sign-in and starting poses | Hardware | launcher, desk-credentials, initial-position, capture-next-position | Launcher, presence and initial-position tests |
 | Two cameras and hand–eye calibration | Workcell view; Calibration | fixed RGB/depth reads; station files and maintenance workbenches | Browser viewport tests; digest comparison; Gemini fixture |
-| Planning, perception, CaP, API, archive maintenance | Advanced tools; authorized specialist workbench | Existing Runtime and archive endpoints | Existing operator and experiment HTTP suites |
+| Planning, perception, CaP, API, archive maintenance | Advanced tools, Run history → Manage saved records | Existing Runtime and archive endpoints | Existing operator and experiment HTTP suites |
 
 ARX uses two arms, CAN, three cameras, percent-based gripper positioning and a resident stopped-arm channel. Franka uses one FR3, Desk ownership, physical stops, FCI, joint brakes, an independent Runtime fault latch and two RGB-D cameras. A successful browser or mock test grants no motion authority. A new site must verify the safety chain, feedback freshness, camera mounting, loaded model and controlled return on site.

@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Camera calibration · Franka Studio</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head><body>
+<header><small>FRANKA STUDIO / CALIBRATION</small><h1>Camera calibration</h1></header>
+<p id="status" role="status">Connecting to the maintenance service…</p><p id="feedback" role="status"></p>
+<div class="layout"><section><h2>Camera &amp; board</h2><img id="camera" alt="Live calibration frame" hidden><p id="quality"></p><p id="board"></p><button data-op="reconnect" disabled>Reconnect camera</button></section>
+<section><h2>Calibration session</h2><p id="session"></p><div class="actions"><button data-op="new" disabled>New session</button><button data-op="capture" disabled>Capture fit pose</button><button data-op="fit" disabled>Solve candidate</button><button data-op="validate" disabled>Capture independent check</button></div><p>Use distinct poses for fitting and independent checks. Solving saves a candidate. It does not deploy it.</p><p id="coverage"></p>
+<div id="wrist" hidden><label>Previous session <select id="sessions"></select></label><button data-op="resume" disabled>Resume session</button><button data-op="import" disabled>Import current baseline session</button></div>
+<a id="export" hidden href="/api/export" download>Export session ZIP ↓</a></section></div>
+<section><h2>Samples</h2><div id="rows"></div></section><details><summary>Candidate and baseline comparison</summary><pre id="result">No candidate recorded.</pre></details></body></html>
