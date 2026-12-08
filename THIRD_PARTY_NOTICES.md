@@ -7,3 +7,5 @@ The Franka and ARX experiment desks use the RoboL2L Studio layout and terminolog
 - Franka geometry retains its [model license](franka_cap/models/LICENSE). Device SDKs, model services and weights are external dependencies with their own terms.
 
 These notices do not assign a new repository-wide license. Hardware commissioning, deployment and access credentials are separate from source distribution.
+
+The optional archive viewer for earlier Runtime versions uses JSZip 3.10.1 under the [MIT license](studio_preview/static/assets/jszip-LICENSE.txt). It runs in the browser and reads only the selected experiment export.

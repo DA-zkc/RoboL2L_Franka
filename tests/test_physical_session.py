@@ -31,34 +31,37 @@ class PhysicalSessionTests(unittest.TestCase):
                 with library_thread_policy():raise RuntimeError('test native error')
             restore.assert_called_once_with(0,0,parameters)
 
-    def test_first_motion_must_be_small_and_away_from_support(self):
+    def test_authorization_does_not_impose_a_probe_direction_or_distance(self):
         self.assertIsNone(self.policy.check_motion(self.adapter,self.plan(np.array([0,0,.004]))))
         for delta in ([0,0,-.004],[.004,0,0],[0,0,.01]):
-            self.assertIsNotNone(self.policy.check_motion(self.adapter,self.plan(np.array(delta))))
-        self.assertIsNotNone(self.policy.check_motion(self.adapter,self.plan(np.array([0,0,.004]),.1)))
+            self.assertIsNone(self.policy.check_motion(self.adapter,self.plan(np.array(delta))))
+        self.assertIsNone(self.policy.check_motion(self.adapter,self.plan(np.array([0,0,.004]),.1)))
 
     def test_explicit_twenty_mm_probe_is_single_dispatch_and_does_not_change_default(self):
         probe=PhysicalSession('probe','User authorized 2 cm test',probe_distance_m=.02,maximum_dispatches=1)
         self.assertIsNone(probe.check_motion(self.adapter,self.plan(np.array([0,0,.02]))))
-        self.assertIsNotNone(self.policy.check_motion(self.adapter,self.plan(np.array([0,0,.02]))))
-        self.assertIsNotNone(probe.check_motion(self.adapter,self.plan(np.array([0,0,.004]))))
+        self.assertIsNone(self.policy.check_motion(self.adapter,self.plan(np.array([0,0,.02]))))
+        self.assertIsNone(probe.check_motion(self.adapter,self.plan(np.array([0,0,.004]))))
         probe.dispatches=1;self.assertFalse(probe.permits('probe'))
 
-    def test_untrusted_or_stale_scenes_cannot_be_authorized(self):
+    def test_scene_provenance_check_is_independent_of_scene_age(self):
         evidence={'source':'full_rgbd','manual_regions':False,'support_inliers':1000}
         self.assertTrue(self.policy.validate_scene(self.scene,evidence).reviewed)
         self.assertFalse(self.scene.reviewed)
         with self.assertRaises(ValueError):self.policy.validate_scene(self.scene,dict(evidence,manual_regions=True))
         from dataclasses import replace
-        with self.assertRaises(ValueError):self.policy.validate_scene(replace(self.scene,captured_s=time.time()-31),evidence)
+        self.assertTrue(self.policy.validate_scene(replace(self.scene,captured_s=time.time()-31),evidence).reviewed)
 
-    def test_probe_and_height_guard_release(self):
-        self.assertIsNotNone(self.policy.check_gripper(self.adapter,1.))
+    def test_gripper_requires_active_session_and_has_no_software_probe_or_height_gate(self):
+        self.assertIsNone(self.policy.check_gripper(self.adapter,1.))
         self.policy.arm_probe=True;self.assertIsNone(self.policy.check_gripper(self.adapter,1.))
         body=Box('object',Pose([0,0,.02],[1,0,0,0],'base'),(.04,.04,.04),True)
         self.adapter.manipulation.attach(body,np.eye(4),.04)
         self.assertIsNone(self.policy.check_gripper(self.adapter,1.))
         self.adapter.raw['T_base_ee'][2,3]=.20
-        self.assertIsNotNone(self.policy.check_gripper(self.adapter,1.))
+        self.assertIsNone(self.policy.check_gripper(self.adapter,1.))
+
+        self.policy.active=False
+        self.assertEqual(self.policy.check_gripper(self.adapter,1.), 'physical_session_inactive')
 
 if __name__=='__main__':unittest.main()

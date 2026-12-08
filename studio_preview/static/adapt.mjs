@@ -25,7 +25,7 @@ export function activity(s, a, now = Date.now() / 1000) {
           "No new agent activity for 120 seconds. The request is still pending.",
           true,
         ]
-      : ["Agent working · " + tool, false];
+      : [tool + " · " + Math.max(0, Math.floor(now - last)) + "s since last reported activity", false];
   if (Number.isFinite(start) && now - start >= 120)
     return [
       "No agent activity reported for 120 seconds. Check the model connection in Tasks & models. The request is still pending.",
@@ -117,4 +117,36 @@ export function diagnosis(s, err) {
     "This snapshot cannot establish that the physical emergency stop has been cleared. Check Desk before motion.",
     "safety",
   ];
+}
+
+// Map Runtime receipts to an operator action. A lost receipt never proves no motion occurred.
+export function actionIssue(error) {
+  const code=String(error?.message || error || "");
+  if (/outcome_unknown|no final receipt|receipt timed out|outcome unconfirmed|failed to fetch|networkerror|network request failed/i.test(code))
+    return ["Outcome unconfirmed","Check the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.","tools/diagnostics"];
+  if (/\bbusy\b|_busy|operation.*in progress|runtime is in use/i.test(code))
+    return ["Station busy","Wait for the current operation to finish. Status updates automatically.","desk"];
+  if (/desk_credentials|desk_authentication|desk sign-in/i.test(code))
+    return ["Desk sign-in required","Open Manual control and select Sign in to Desk. Check the account and password if Desk rejected the sign-in.","manual"];
+  if (/desk_brakes|desk_recovery|fault_latch|station_paused|user_stopped|emergency.stop|safety_recovery|controller_recover/i.test(code))
+    return ["Safety check required","Inspect the current stop, brakes and recovery readings in Safety & recovery. Confirm physical conditions on site.","safety"];
+  if (/manual_hand_programming|pilot.mode/i.test(code))
+    return ["Programming mode","Use the wrist Pilot controls for the hand, or switch to Execution in Manual control.","manual"];
+  if (/manual_hand_|gripper_position|gripper_reading|stationary arm/i.test(code))
+    return ["Gripper unavailable","Check the arm mode and opening in Manual control. Wait for a stationary arm before another hand command.","manual"];
+  if (/manual_motion_authorization_required/.test(code))
+    return ["Manual motion not authorized","Review the selected API operation and explicitly confirm it in API explorer.","tools/api"];
+  if (/desk_|\bfci\b|manual control/i.test(code))
+    return ["Check Franka Desk","Inspect the control holder, mode and FCI in Manual control. Confirm Grant in Franka Desk if requested.","manual"];
+  if (/experiment_session_changed/.test(code))
+    return ["Review experiment setup","The experiment changed. Check the current task before confirming another operation.","desk"];
+  if (/session_changed|current_session|job_generation|live_control_page|panel_lease|handoff|release_pending|session changed/i.test(code))
+    return ["Control session changed","Wait for Studio to reconnect. Check the current control holder and review the operation before confirming again.","manual"];
+  if (/experiment_already_active|experiment_session_changed|setup_changed|review_setup|task_and_completion|speed_factor/i.test(code))
+    return ["Review experiment setup","Open the current Experiment desk and review the task and settings before starting or continuing.","desk"];
+  if (/model|profile|reference_library|skill|api_key/i.test(code))
+    return ["Check model settings","Inspect the selected profile, reference material and model connection in Tasks & models.","library"];
+  if (/initial_position|starting pose|fixed_initial|station_or_target|reset_target|next_experiment_position/i.test(code))
+    return ["Check the starting pose","Review the saved arm and gripper target in Starting poses before authorizing a return.","hardware/poses"];
+  return ["Action needs attention","Inspect the Runtime detail and the most recent job in Diagnostics before deciding whether to retry.","tools/diagnostics"];
 }

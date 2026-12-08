@@ -13,7 +13,7 @@ class PhysicalSession:
         self.created=time.monotonic();self.active=True
 
     def permits(self, task_name):
-        return self.active and task_name==self.task_name
+        return self.active and task_name==self.task_name and (self.maximum_dispatches is None or self.dispatches < self.maximum_dispatches)
 
     def describe(self):
         return dict(task=self.task_name,active=self.permits(self.task_name),arm_probe_passed=self.arm_probe,

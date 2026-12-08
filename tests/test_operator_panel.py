@@ -55,9 +55,23 @@ class OperatorTests(unittest.TestCase):
     def test_disabled_motion_and_unknown_operation_never_dispatch(self):
         result=self.call('set_gripper',{'position':.5})
         self.assertFalse(result['result']['value']['ok'])
-        for op in ('eval','__import__','go_home'):
+        for op in ('eval','__import__','unsupported_motion'):
             with self.assertRaises(ValueError):self.operator.submit('bad',op,{})
         self.assertEqual(self.runtime.adapter.executions,0)
+    def test_confirmed_api_motion_expires_after_success_and_invalid_arguments(self):
+        for idx,args in enumerate(({'position':.5},{'unknown_argument':True})):
+            key='confirmed'+str(idx)
+            self.operator.submit(key,'set_gripper',args,confirmed=True)
+            deadline=time.monotonic()+4
+            while self.runtime.jobs[key]['status'] in ('accepted','running') and time.monotonic()<deadline:
+                time.sleep(.01)
+            self.assertEqual(self.runtime.jobs[key]['status'],('completed','failed')[idx])
+            self.assertFalse(self.runtime.allow_motion)
+        # go_home is a supported explicit operation. Without authorization it cannot dispatch.
+        before=self.runtime.motion_dispatch_count
+        self.call('go_home')
+        self.assertEqual(self.runtime.motion_dispatch_count,before)
+
     def test_connection_reports_measurements_and_failures_without_enabling_motion(self):
         from robol2l_deploy.errors import ApiError, ErrorCode
         from dataclasses import FrozenInstanceError

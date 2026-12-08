@@ -189,12 +189,15 @@ class ExperimentController:
         self.lock = threading.RLock()
         self._failed_call = None
         self._generation_resume = None
+        self._worker_drained = True
         self.thread = None
         self.replay = None
         self.stop = threading.Event()
         # Set only after fault handling released Runtime and the worker has no
         # more device/model work. Video finalization must not block Desk recovery.
         self.desk_recovery_ready = threading.Event()
+        self.review_token = None
+        self._review_action_lock = threading.Lock()
         self.state = None
         self.folder = None
         # A shared archive is evidence, never a selector for live state. Only
@@ -226,7 +229,10 @@ class ExperimentController:
                     'previous_status': record['status'], 'attempts_reserved': record['attempts'],
                     'unfinished_versions': [v for v in record['versions'] if v['status'] != 'finished'],
                     'instruction': 'Do not replay. Human must inspect device and restore scene before continuing.'}})
-                self.save('interrupted', reason='process_restarted_no_replay', pending=None)
+                if self.state.pop('end_requested', False):
+                    self.save('stopped', reason='operator_end_before_restart_no_replay', pending=None)
+                else:
+                    self.save('interrupted', reason='process_restarted_no_replay', pending=None)
             self._own(self.state)
 
     def _own(self, current, replay=None):
@@ -260,6 +266,7 @@ class ExperimentController:
     def save(self, status=None, **changes):
         with self.lock:
             if status:
+                if self.state.get('end_requested'): status = 'ending'
                 self.state['status'] = status
                 self.state['events'].append(dict(time=time.time(), status=status, attempt=self.state['attempts']))
             self.state.update(changes)
@@ -285,13 +292,18 @@ class ExperimentController:
                     result.pop('model_failure')
             result['busy'] = self.busy()
             result['desk_busy'] = self.desk_busy()
+            result['review_token'] = None if self.stop.is_set() else self.review_token
             result['initial_position_config'] = self.runtime.initial_position_status()
             queued = self._next_position_store()
             result['next_experiment_initial_position'] = queued.snapshot() if queued else None
+            result['idle_reset_supported'] = True
+            result['bound_start_supported'] = True
+            result['recording_channels'] = ['color', 'depth']
             result['version_replay_supported'] = True
+            result['active_replay_id'] = (self.replay or {}).get('id')
             if self.replay is not None:
                 result['active_replay_version'] = self.replay['version']
-                result['status'] = self.replay['status']
+                result['status'] = 'ending' if self.replay.get('end_requested') else self.replay['status']
             result['maximum_attempts'] = 8
             result['authorized_reset_supported'] = True
             result['gripper_reset_supported'] = True
@@ -325,11 +337,13 @@ class ExperimentController:
 
     def _launch(self, fn):
         if self.busy(): raise ValueError('experiment_busy')
+        self._worker_drained = False
         self.desk_recovery_ready.clear()
         self.stop = threading.Event()
         def work():
             try:
-                fn()
+                with self.runtime.dispatch_boundary(self.stop.is_set):
+                    fn()
             except ModelCallFailure as error:
                 self.save('error', reason=error.code, error_category=('model_configuration' if error.code.startswith('model_configuration_error_') else 'model_request'), pending=None)
             except ModelWaitCancelled:
@@ -350,7 +364,13 @@ class ExperimentController:
                 self.save('waiting_operator' if self.runtime.faulted else 'error', reason=reason,
                           error_category='model_configuration' if reason.startswith('model_configuration_error_') else 'model_protocol' if reason in ('model_assistance_protocol_error','model_response_validation_failed') else 'execution_or_service')
             finally:
-                self._revoke()
+                try:
+                    self._revoke()
+                finally:
+                    with self.lock:
+                        self._worker_drained = True
+                        if self.state and self.state.get('end_requested'):
+                            self._finish_end()
         self.thread = threading.Thread(target=work, daemon=True)
         self.thread.start()
         return {'accepted': True, 'session_id': self.state['session_id']}
@@ -431,15 +451,15 @@ class ExperimentController:
             return dict(reference=reference, motion_sent=False)
 
     def start(self, goal, criteria, confirmed, authorization='', task_metadata=None, speed_factor=None,
-              record_cameras=None, reset_speed_factor=0.3, reference_library=None):
+              record_cameras=None, reset_speed_factor=0.3, reference_library=None, expected_target_sha256=None):
         with self.lock:
             if self.busy() or self.active(): raise ValueError('experiment_already_active')
             if confirmed is not True: raise ValueError('experiment_confirmation_required')
             if not all(isinstance(x, str) and x.strip() for x in (goal, criteria)):
                 raise ValueError('task_and_completion_criteria_required')
             cameras = list(record_cameras or [])
-            if not all(isinstance(c, str) and c in self.runtime.adapter.cameras for c in cameras):
-                raise ValueError('unknown_camera_for_recording')
+            from .recording import recording_streams
+            recording_streams(cameras, self.runtime.adapter.cameras)
             speed = DEFAULT_SPEED if speed_factor is None else speed_factor
             if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
                 raise ValueError('speed_factor_must_be_above_0_and_at_most_1')
@@ -454,6 +474,8 @@ class ExperimentController:
                         or override.get('station_reference_sha256') != initial_position['sha256']):
                     raise ValueError('next_experiment_position_station_reference_changed')
                 initial_position = override
+            if expected_target_sha256 is not None and expected_target_sha256 != ((initial_position or {}).get('sha256') or ''):
+                raise ValueError('Starting pose changed. Inspect the saved pose and confirm again.')
             if initial_position:
                 opening = initial_position.get('gripper_positions', {}).get('primary')
                 if type(opening) not in (int, float) or not math.isfinite(opening) or not 0 <= opening <= 1:
@@ -613,7 +635,7 @@ class ExperimentController:
                 self._cycle()
             return self._launch(resume)
 
-    def replay_version(self, session_id, version, confirmed, expected_attempt, expected_replays, record_global=False):
+    def replay_version(self, session_id, version, confirmed, expected_attempt, expected_replays, record_global=False, record_global_depth=False):
         """A human-authorized single execution, independent of the learning budget."""
         with self.lock:
             if self.busy(): raise ValueError('experiment_busy')
@@ -622,20 +644,20 @@ class ExperimentController:
                 if self.active(): raise ValueError('end_current_experiment_before_replay')
                 self._known([session_id])
                 candidate = json.loads((self.directory / session_id / 'experiment.json').read_text())
-            if type(record_global) is not bool or confirmed is not True:
+            if type(record_global) is not bool or type(record_global_depth) is not bool or confirmed is not True:
                 raise ValueError('explicit_replay_confirmation_required')
-            if record_global and 'global' not in self.runtime.adapter.cameras:
+            if (record_global or record_global_depth) and 'global' not in self.runtime.adapter.cameras:
                 raise ValueError('global_camera_unavailable')
             # Validate candidate without selecting a different record on a rejected request.
             previous_state, previous_folder = self.state, self.folder
             self.state, self.folder = candidate, self.directory / session_id
             try:
-                return self._replay_current(session_id, version, expected_attempt, expected_replays, record_global, previous_state, previous_folder)
+                return self._replay_current(session_id, version, expected_attempt, expected_replays, record_global, record_global_depth, previous_state, previous_folder)
             except Exception:
                 self.state, self.folder = previous_state, previous_folder
                 raise
 
-    def _replay_current(self, session_id, version, expected_attempt, expected_replays, record_global, previous_state, previous_folder):
+    def _replay_current(self, session_id, version, expected_attempt, expected_replays, record_global, record_global_depth, previous_state, previous_folder):
         with self.lock:
             self.check_session(session_id)
             if self.busy() or self.state['status'] not in WAITING | TERMINAL:
@@ -669,7 +691,7 @@ class ExperimentController:
             acknowledged = self._acknowledge('human_confirmed_version_replay')
             replay = dict(id=uuid4().hex, version=version, source_sha256=digest, status='returning',
                           requested_s=time.time(), synthetic=self.runtime.adapter.synthetic,
-                          program_id=entry.get('program_id'), record_global=record_global)
+                          program_id=entry.get('program_id'), record_global=record_global, record_global_depth=record_global_depth)
             entry.setdefault('replays', []).append(replay)
             self.state['interventions'].append(dict(time=replay['requested_s'], kind='human_authorized_version_replay',
                 version=version, replay_id=replay['id'], acknowledged_robot_state=acknowledged))
@@ -710,7 +732,7 @@ class ExperimentController:
             update(status='executing')
             from .recording import AttemptRecording
             directory = self.folder / 'replays' / replay['id']
-            with AttemptRecording(self.runtime, self.folder, ['global'] if replay['record_global'] else [], name) as recording:
+            with AttemptRecording(self.runtime, self.folder, (['global'] if replay['record_global'] else []) + (['global:depth'] if replay.get('record_global_depth') else []), name) as recording:
                 feedback = self._executor().execute(source, directory,
                     should_stop=self.stop.is_set)
             self._revoke()
@@ -730,6 +752,8 @@ class ExperimentController:
             update(status='error', reason=error.code if isinstance(error, CameraUnavailable) else type(error).__name__)
         finally:
             with self.lock:
+                if replay.get('end_requested') and replay['status'] not in ('execution_failed','error','reset_failed'):
+                    replay.update(status='stopped', reason='operator_ended_replay')
                 self.replay = None
                 update(finished_s=time.time())
 
@@ -796,6 +820,20 @@ class ExperimentController:
         return 'c%03d' % (1 + len(entry.get('programs', [])))
 
     def _decide(self, model, observation, phase, *, request=None, retry_model=False):
+        if phase != 'review':
+            return self._model_decision(model, observation, phase, request=request, retry_model=retry_model)
+        try:
+            return self._model_decision(model, observation, phase, request=request, retry_model=retry_model)
+        finally:
+            with self.lock:
+                self.review_token = None
+            # An accepted action may still be restoring the hand. Finish it before
+            # applying the model verdict or revoking that action's authorization.
+            with self._review_action_lock:
+                if self._failed_call and self._failed_call['phase'] == 'review':
+                    self._failed_call['guard'] = self._scene_guard()
+
+    def _model_decision(self, model, observation, phase, *, request, retry_model):
         from .official_agent import OfficialCodingAgent
         from .review_input import review_request
         deadline = time.monotonic() + MODEL_RETRY_TIMEOUT_S if phase == 'review' or retry_model else None
@@ -820,6 +858,10 @@ class ExperimentController:
         self.save('reviewing' if phase == 'review' else 'generating',
                   gate=dict(phase=phase, rejected=0, last_error=None),
                   assistance_validation=dict(rejected=0, last_error=None))
+        if phase == 'review':
+            # Request construction and observation capture are complete.
+            with self.lock:
+                self.review_token = uuid4().hex
         if phase == 'generate':
             self.step('PLAN'); self.step('CODE')
         for retry in range(3):
@@ -853,7 +895,7 @@ class ExperimentController:
                     _ProgramValidator().visit(tree)
                     compile(tree, '<experiment-program>', 'exec')
                 if phase == 'generate' and value['kind'] == 'program': self.step('GATE')
-                if retry_model and call_guard != self._scene_guard():
+                if retry_model and phase != 'review' and call_guard != self._scene_guard():
                     raise RuntimeError('retry_scene_changed')
                 if retry_model and self.state.get('model_failure'):
                     self.state['model_failure'].update(status='resolved', resolved_s=time.time())
@@ -1238,18 +1280,20 @@ class ExperimentController:
             self.save()
             return self.snapshot()
 
-    def archive(self, session_id):
+    def archive(self, session_id, output=None):
         """Zip one experiment directory for download; built fresh, never cached."""
         import io, zipfile
         if Path(session_id).name != session_id: raise ValueError('invalid_experiment_id')
         folder = self.directory / session_id
         if not (folder / 'experiment.json').is_file(): raise ValueError('experiment_record_not_found')
-        buffer = io.BytesIO()
+        buffer = io.BytesIO() if output is None else output
         with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as bundle:
             for item in sorted(folder.rglob('*')):
-                if item.is_file():
-                    bundle.write(item, str(Path(session_id) / item.relative_to(folder)))
-        return buffer.getvalue()
+                if item.is_file() and not item.is_symlink():
+                    bundle.write(item, str(Path(session_id) / item.relative_to(folder)),
+                                 compress_type=zipfile.ZIP_STORED if item.suffix in ('.zip', '.mp4') else zipfile.ZIP_DEFLATED)
+        if output is None:
+            return buffer.getvalue()
 
     def tag_records(self, session_ids, tags, confirmed=True):
         """Replace the operator tags on one or more stored experiments."""
@@ -1358,18 +1402,108 @@ class ExperimentController:
                 'phase': phase, 'system_chars': len(request[0]['content']),
                 'context_chars': len(json.dumps(context, ensure_ascii=False))}
 
-    def _reset_receipt(self):
+    def review_action(self, session_id, review_token, action, request_id, confirmed, arguments=None, *, operator=None):
+        """An explicit operator action while the model reads a frozen review request."""
+        from ..calibration_lock import calibration_or_return
+        if confirmed is not True or action not in ('open-gripper', 'gripper', 'move', 'reset'):
+            raise ValueError('invalid_review_action')
+        arguments = {} if arguments is None else arguments
+        if not isinstance(arguments,dict): raise ValueError('invalid_review_action')
+        if action in ('reset','open-gripper') and arguments: raise ValueError('invalid_review_action')
+        if action == 'gripper':
+            if not isinstance(arguments, dict) or set(arguments) != {'position'} or type(arguments['position']) not in (int,float) or not 0 <= arguments['position'] <= 1:
+                raise ValueError('invalid_gripper_position')
+        move = operator.manual_invocation('move', arguments) if action == 'move' else None
+        def check():
+            if not self.state or self.state['session_id'] != session_id:
+                raise ValueError('experiment_session_changed')
+            if (not review_token or self.review_token != review_token or
+                    self.state['status'] != 'reviewing' or self.stop.is_set() or self.runtime.paused):
+                raise ValueError('review_ended_or_paused')
+        def invoke(_):
+            with self._review_action_lock, self.runtime.dispatch_boundary(self.stop.is_set):
+                with self.lock:
+                    check()
+                    entry = dict(kind='human_review_action', action=action, arguments=arguments, time=time.time(),
+                                 request_id=request_id, attempt=self.state['attempts'])
+                    self.state['interventions'].append(entry)
+                    self.save()
+                try:
+                    if action in ('open-gripper','gripper'):
+                        if not self.runtime.adapter.synthetic:
+                            desk = self.runtime.desk_operation('status')
+                            if not desk.get('ok') or (desk.get('state') or {}).get('operating_mode') != 'Execution':
+                                raise ValueError('Remote hand control requires Execution mode in Manual control.')
+                        if self.stop.is_set(): raise ValueError('review_ended_or_paused')
+                        movement = self.runtime.manual_hand_width(arguments.get('position', 1.0))
+                        result = dict(ok=movement.ok, execution=compact(movement), error=compact(movement.error))
+                    else:
+                        with calibration_or_return():
+                            if not self.runtime.adapter.synthetic:
+                                desk = self.runtime.desk_operation('status')
+                                state = desk.get('state') or {}
+                                if not desk.get('ok') or state.get('has_control') is not True or state.get('start_blocker', True):
+                                    raise ValueError('Check Studio control, Execution, brakes and FCI in Safety & recovery.')
+                            if self.stop.is_set(): raise ValueError('review_ended_or_paused')
+                            if move:
+                                result = move(arguments)
+                            else:
+                                self.check_session(session_id)
+                                result = self._reset_receipt(job_owned=True)
+                    return result
+                except Exception as error:
+                    result = dict(ok=False, error=str(error))
+                    raise
+                finally:
+                    with self.lock:
+                        entry['receipt'] = result
+                        self.save()
+        with self.lock:
+            check()
+            return self.runtime._submit(request_id, 'manual:review-'+action,
+                dict(session_id=session_id, review_token=review_token, arguments=arguments), invoke=invoke)
+
+    def idle_reset(self, operator, request_id, confirmed, target_sha256, reset_speed_factor):
+        from ..calibration_lock import calibration_or_return
+        with self.lock:
+            if self.active() or self.busy(): raise ValueError('Finish the current experiment before a standalone reset.')
+            operator.idle()
+            if confirmed is not True: raise ValueError('Explicit reset confirmation required.')
+            if type(reset_speed_factor) not in (float,int) or not 0 < reset_speed_factor <= 1:
+                raise ValueError('Set a reset speed factor above zero and at most one.')
+            def reference():
+                target = self.runtime.fixed_initial_position()
+                if not target or target['sha256'] != target_sha256:
+                    raise ValueError('The saved target changed. Inspect Hardware and confirm the new target.')
+                return target
+            reference()
+            def invoke(args):
+                with calibration_or_return():
+                    if self.runtime.paused or self.runtime.faulted or self.runtime.closed:
+                        raise ValueError('Reset blocked. Inspect Safety & recovery.')
+                    if not self.runtime.adapter.synthetic:
+                        desk = self.runtime.desk_operation('status')
+                        d = desk.get('state') or {}
+                        if not desk.get('ok') or d.get('has_control') is not True or 'start_blocker' not in d or d['start_blocker']:
+                            raise ValueError('Check Studio control, Execution, brakes and FCI in Safety & recovery.')
+                    station = dict(initial_position=reference(), reset_speed_factor=reset_speed_factor, record_schema=2)
+                    return self._reset_receipt(standalone=station, operator=operator)
+            return self.runtime._submit(request_id, 'manual:fixed-position-reset',
+                dict(target_sha256=target_sha256, reset_speed_factor=reset_speed_factor), invoke=invoke)
+
+    def _reset_receipt(self, *, standalone=None, operator=None, job_owned=False):
         """Authorized arm return, then gripper restore through the same Runtime."""
         receipt = dict(ok=False, error={'message': 'arm_return_not_completed'})
         stage = 'arm'
         try:
-            reference = self.state.get('initial_position')
-            if reference and self.state.get('record_schema') == 2:
+            state = self.state if standalone is None else standalone
+            reference = state.get('initial_position')
+            if reference and state.get('record_schema') == 2:
                 initial = reference
             else:
-                initial = self.state.get('registration_initial', self.state.get('initial'))['observation']['robot_state']
+                initial = state.get('registration_initial', state.get('initial'))['observation']['robot_state']
             if reference is not None:
-                if self.state.get('record_schema') != 2:
+                if state.get('record_schema') != 2:
                     current = self.runtime.fixed_initial_position()
                     if not current or current['sha256'] != reference['sha256']:
                         raise ValueError('experiment_initial_position_changed_start_new')
@@ -1384,18 +1518,32 @@ class ExperimentController:
                 raise ValueError('initial_gripper_position_invalid')
             receipt.update(target_joints=target, gripper_return=dict(
                 target_position=opening, position_tolerance=RESET_GRIPPER_TOLERANCE))
-            self._authorize()
-            executor = self._executor()
-            tools = executor.api.tools()
-            with self.runtime.program_lease():
+            if standalone is None:
+                self._authorize()
+                tools = self._executor().api.tools()
+                lease = self.runtime.lease if job_owned else self.runtime.program_lease
+            else:
+                # The standalone job already owns the same Runtime lease as manual operations.
+                from ..operator import MANUAL_TASK
+                if self.runtime.adapter.synthetic:
+                    self.runtime.allow_motion = True
+                else:
+                    from ..physical import authorize
+                    authorize(self.runtime, MANUAL_TASK.task_name, 'Human confirmed a standalone return to the saved station pose')
+                operator.api.environment.invalidate()
+                tools = operator.tools
+                lease = self.runtime.lease
+            def stopped():
+                return self.runtime.paused or self.runtime.closed or self.runtime.faulted or (standalone is None and self.stop.is_set())
+            with lease():
                 options = {}
-                if 'reset_speed_factor' in self.state:
+                if 'reset_speed_factor' in state:
                     from cap_harness.contracts import MotionStrategy
                     options['strategy'] = MotionStrategy(ik_solver='station', pose_planner='station',
-                                                        time_dilation_factor=self.state['reset_speed_factor'])
+                                                        time_dilation_factor=state['reset_speed_factor'])
                 plan = tools['plan_motion'](target, **options)
-                receipt['reset_speed_factor'] = self.state.get('reset_speed_factor')
-                if self.stop.is_set() or self.runtime.paused:
+                receipt['reset_speed_factor'] = state.get('reset_speed_factor')
+                if stopped():
                     receipt.update(ok=False, error={'message': 'arm_return_paused'})
                 else:
                     result = tools['execute_trajectory'](plan.trajectory) if plan.ok else plan
@@ -1410,7 +1558,7 @@ class ExperimentController:
                                        arrival_tolerance_rad=0.01)
                         if not arrived:
                             receipt['error'] = {'message': 'arm_return_position_not_reached'}
-                        elif self.stop.is_set() or self.runtime.paused:
+                        elif stopped():
                             receipt.update(ok=False, error={'message': 'arm_return_paused'})
                         else:
                             stage = 'gripper'
@@ -1432,7 +1580,7 @@ class ExperimentController:
                                         math.isfinite(float(a)) and abs(float(a)-float(b)) <= 0.01
                                         for a, b in zip(actual, target)):
                                     receipt['error'] = {'message': 'arm_return_position_not_reached'}
-                                elif self.stop.is_set() or self.runtime.paused:
+                                elif stopped():
                                     receipt['error'] = {'message': 'arm_return_paused'}
                                 else:
                                     receipt.update(ok=True, error=None)
@@ -1481,14 +1629,32 @@ class ExperimentController:
             self.state['interventions'].append(dict(time=time.time(), kind='pause_requested'))
             self.save()
 
-    def end(self, session_id):
+    def _finish_end(self):
+        self._failed_call = self._generation_resume = None
+        self.state.pop('end_requested', None)
+        self.step('END')
+        self.save('stopped', reason='operator_ended_experiment', pending=None)
+
+    def end(self, session_id, expected_replay_id=...):
         with self.lock:
             if not self.state or session_id != self.state['session_id']: raise ValueError('experiment_session_changed')
+            if expected_replay_id is not ... and expected_replay_id != (self.replay or {}).get('id'):
+                raise ValueError('experiment_session_changed')
+            if self.replay is not None:
+                self.stop.set()
+                if not self.replay.get('end_requested'):
+                    self.replay['end_requested'] = True
+                    self.state['interventions'].append(dict(time=time.time(), kind='human_ended_replay', replay_id=self.replay['id']))
+                    self.save()
+                return
+            if self.state.get('end_requested') or self.state['status']=='stopped': return
             if self.state['status'] in TERMINAL: raise ValueError('experiment_finished')
-            if self.busy(): raise ValueError('pause_and_wait_before_ending')
-            self.state['interventions'].append(dict(time=time.time(), kind='human_ended_experiment'))
-            self.step('END')
             self.stop.set()
-            self._failed_call = self._generation_resume = None
-            self.save('stopped', pending=None)
-            self._revoke()
+            self.state['interventions'].append(dict(time=time.time(), kind='human_ended_experiment',
+                                                    phase=self.state['status']))
+            if self.busy() and not self._worker_drained:
+                self.state['end_requested'] = True
+                self.save('ending', pending=None)
+            else:
+                self._revoke()
+                self._finish_end()

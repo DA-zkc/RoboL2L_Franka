@@ -4,10 +4,11 @@ from . import server as studio
 
 _CONTROLS = studio.ROOT / 'robol2l_deploy/web/studio-controls.html'
 _READS = {'/api/status','/api/activity','/api/setup','/api/history','/api/calibration',
-          '/api/frame','/api/record','/api/receipt','/api/video'}
+          '/api/frame','/api/record','/api/receipt','/api/video','/api/requests','/api/request','/api/initial-image','/api/playback'}
 
-def native_surface(base):
+def native_surface(base,record_root=None):
     class Native(base):
+        studio_record_root=record_root
         def do_GET(self):
             url = urlsplit(self.path)
             p = url.path

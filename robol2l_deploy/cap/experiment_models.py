@@ -177,7 +177,7 @@ class ModelProfiles:
         from .official_agent import OfficialCodingAgent
         model = OfficialCodingAgent(cfg)
         # Existing station proxy applies only to the official OpenAI origin.
-        if model.provider == 'openai' and urlparse(model.base_url).netloc in ('api.openai.com', 'api.openai.com:443'):
+        if model.provider == 'openai' and model.connection_mode == 'proxy' and urlparse(model.base_url).netloc in ('api.openai.com', 'api.openai.com:443'):
             return self.with_station_proxy(model)
         return model
 

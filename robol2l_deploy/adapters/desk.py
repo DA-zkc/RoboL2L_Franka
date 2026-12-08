@@ -263,17 +263,27 @@ class DeskControl:
                 current = self.recovery_descriptor(desk.send_api_request('/api/safety/recovery', method='GET').get('recovery'))
                 if current != view[2] or time.monotonic()-view[1] > 60:
                     return dict(receipt, error='desk_recovery_changed_refresh')
+                self.require_page()
                 receipt['command_sent'] = True
                 desk.send_control_api_request('/api/safety/recovery:confirm', content=current)
                 after = self.recovery_descriptor(desk.send_api_request('/api/safety/recovery', method='GET').get('recovery'))
                 receipt.update(ok=after is None, recovery=after, physical_evidence=True)
                 if after is not None: receipt['error'] = 'desk_recovery_still_required'
             elif action == 'enable_fci':
-                if not desk.has_control: self.request_control(desk)
                 before = self.status(desk)
-                if before['recovery'] or before['operating_mode'] != 'Execution' or before['brake_state'] != 'Unlocked':
+                def ready(state):
+                    return state['recovery'] is None and state['operating_mode']=='Execution' and state['brake_state']=='Unlocked'
+                if not ready(before):
                     return dict(receipt, error='desk_execution_not_ready', state=before)
+                if before['fci'] != 'Active' and not desk.has_control:
+                    self.request_control(desk)
+                    # The operator may have changed mode, brakes, or FCI while
+                    # the grant dialog was open. Discard the pre-grant sample.
+                    before = self.status(desk)
+                    if not ready(before):
+                        return dict(receipt, error='desk_execution_not_ready', state=before)
                 if before['fci'] != 'Active':
+                    self.require_page()
                     receipt['command_sent'] = True
                     desk.enable_fci()
                 # Activation may be acknowledged before the read endpoint changes.
@@ -305,7 +315,8 @@ class DeskControl:
         except Exception as error:
             code = getattr(error, 'http_code', None)
             receipt['rejection_details'] = rejection_details(error)
-            receipt.update(ok=False, error='desk_authentication_failed' if code in (401, 403) else
+            receipt.update(ok=False, error='live_control_page_required' if str(error)=='live_control_page_required' else
+                'desk_authentication_failed' if code in (401, 403) else
                 'desk_control_unavailable' if type(error).__name__ == 'TakeControlTimeoutError' else
                 'desk_action_rejected' if code in (400, 409, 424) else
                 'desk_action_outcome_unknown' if receipt['command_sent'] else 'desk_connection_or_status_failed')
@@ -347,6 +358,7 @@ class DeskControl:
             if before != target:
                 if not desk.has_control:
                     self.request_control(desk)
+                self.require_page()
                 receipt['command_sent'] = True
                 change()
                 deadline = time.monotonic() + 5
@@ -365,7 +377,8 @@ class DeskControl:
         except Exception as error:
             code = getattr(error, 'http_code', None)
             receipt['rejection_details'] = rejection_details(error)
-            receipt['error'] = ('desk_authentication_failed' if code in (401, 403) else
+            receipt['error'] = ('live_control_page_required' if str(error)=='live_control_page_required' else
+                'desk_authentication_failed' if code in (401, 403) else
                 'desk_control_unavailable' if type(error).__name__ == 'TakeControlTimeoutError' else
                 prefix + '_rejected' if code == 424 else
                 prefix + '_outcome_unknown' if receipt['command_sent'] else
@@ -394,6 +407,7 @@ def unlock_joints(address, *, control=None):
             # alone confers ownership. The library handles its own token validity.
             if not desk.has_control:
                 owner.request_control(desk)
+            owner.require_page()
             receipt['command_sent'] = True
             desk.unlock_brakes()
             deadline = time.monotonic() + 10
@@ -412,7 +426,8 @@ def unlock_joints(address, *, control=None):
     except Exception as error:
         code = getattr(error, 'http_code', None)
         receipt['rejection_details'] = rejection_details(error)
-        if code in (401, 403): reason = 'desk_authentication_failed'
+        if str(error)=='live_control_page_required': reason='live_control_page_required'
+        elif code in (401, 403): reason = 'desk_authentication_failed'
         elif type(error).__name__ == 'TakeControlTimeoutError': reason = 'desk_control_unavailable'
         elif receipt['command_sent']: reason = 'desk_unlock_outcome_unknown'
         else: reason = 'desk_connection_or_status_failed'

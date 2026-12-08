@@ -1,0 +1,1566 @@
+{
+  "timezone": "Asia/Shanghai",
+  "from_local": "2026-12-04 18:00:00",
+  "through_local": "2026-12-05 00:08:30",
+  "description": "Selected fields from existing hardware events, excluding device identifiers, tokens, trajectories and model content. Job tables and journal evidence are discussed separately.",
+  "events": [
+    {
+      "time": "2026-12-04T20:26:14.647+08:00",
+      "source": ".franka-player/panel/sessions/a21f4e41c0f14b35b072bd296443f068/hardware/events.jsonl",
+      "event": "session_close_failed",
+      "error": "device_cleanup_not_confirmed"
+    },
+    {
+      "time": "2026-12-04T20:55:06.614+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T20:55:18.221+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": false,
+      "error": "controller_status_unavailable",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T20:55:25.678+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": false,
+      "error": "controller_status_unavailable",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T20:55:57.027+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": false,
+      "error": "desk_control_unavailable",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T20:56:47.603+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": false,
+      "error": "desk_action_rejected",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T20:58:57.346+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T21:18:07.767+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T21:18:08.471+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T21:18:41.657+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T21:18:42.235+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T21:19:20.320+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T21:19:26.118+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T21:19:30.956+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T21:20:14.618+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_observation"
+    },
+    {
+      "time": "2026-12-04T21:23:19.007+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T21:23:19.762+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T21:23:47.310+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T21:24:00.383+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_observation"
+    },
+    {
+      "time": "2026-12-04T21:47:44.714+08:00",
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T21:52:48.938+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T21:53:25.505+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T21:56:13.017+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T21:57:27.839+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution",
+      "operation": "execute_trajectory",
+      "error": "Motion finished commanded, but the robot is still moving! [\"joint_motion_generator_velocity_discontinuity\", \"joint_motion_generator_acceleration_discontinuity\"]\ncontrol_command_success_rate: 1"
+    },
+    {
+      "time": "2026-12-04T21:57:54.538+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T21:58:03.279+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_control_release",
+      "ok": true
+    },
+    {
+      "time": "2026-12-04T21:59:30.733+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T21:59:31.386+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T21:59:41.435+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_observation"
+    },
+    {
+      "time": "2026-12-04T22:07:10.176+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T22:07:10.727+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T22:07:20.403+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_observation"
+    },
+    {
+      "time": "2026-12-04T22:09:36.014+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:09:46.436+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:10:02.129+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_control_release",
+      "ok": true
+    },
+    {
+      "time": "2026-12-04T22:11:00.108+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_read_reconnect",
+      "operation": "get_observation",
+      "motion_replayed": false
+    },
+    {
+      "time": "2026-12-04T22:11:00.969+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_observation"
+    },
+    {
+      "time": "2026-12-04T22:14:47.926+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution",
+      "operation": "close_gripper",
+      "error": "grasp_not_confirmed"
+    },
+    {
+      "time": "2026-12-04T22:14:54.237+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "idle",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:15:02.393+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": true,
+      "stage": "execution",
+      "error": null,
+      "mode": null
+    },
+    {
+      "time": "2026-12-04T22:15:04.583+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "idle",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:15:36.704+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": false,
+      "error": "desk_control_unavailable",
+      "fci": "unknown",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:21:30.265+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": false,
+      "error": "desk_control_unavailable",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:42:19.194+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": false,
+      "error": "desk_action_outcome_unknown",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:42:30.519+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "idle",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:43:57.793+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": false,
+      "error": "desk_connection_or_status_failed",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "unknown",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:45:13.427+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T22:45:14.315+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T22:45:27.979+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_observation"
+    },
+    {
+      "time": "2026-12-04T22:45:32.510+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-04T22:46:08.607+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T22:46:09.179+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T22:46:17.830+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_observation"
+    },
+    {
+      "time": "2026-12-04T22:48:13.082+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:48:17.340+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:48:20.070+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:48:31.175+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T22:49:08.556+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_read_reconnect",
+      "operation": "get_robot_state",
+      "motion_replayed": false
+    },
+    {
+      "time": "2026-12-04T22:49:08.575+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-04T22:59:17.510+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution",
+      "operation": "execute_trajectory",
+      "error": "libfranka: Move command aborted: motion aborted by reflex! [\"joint_motion_generator_velocity_discontinuity\", \"joint_motion_generator_acceleration_discontinuity\"]\ncontrol_command_success_rate: 1"
+    },
+    {
+      "time": "2026-12-04T22:59:18.096+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution_fault_handling_result",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T22:59:44.260+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:02:12.632+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution",
+      "operation": "execute_trajectory",
+      "error": "libfranka: Move command aborted: motion aborted by reflex! [\"joint_position_motion_generator_start_pose_invalid\", \"joint_motion_generator_velocity_discontinuity\", \"joint_motion_generator_acceleration_discontinuity\"]\ncontrol_command_success_rate: 1"
+    },
+    {
+      "time": "2026-12-04T23:02:13.392+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution_fault_handling_result",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:02:25.068+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": false,
+      "stage": "verification",
+      "error": "robot_not_idle",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:02:29.034+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": false,
+      "stage": "verification",
+      "error": "robot_not_idle",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:02:44.758+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": false,
+      "stage": "verification",
+      "error": "robot_not_idle",
+      "mode": "user_stopped"
+    },
+    {
+      "time": "2026-12-04T23:02:49.872+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:02:51.937+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "idle",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:02:56.223+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": true,
+      "stage": "execution",
+      "error": null,
+      "mode": null
+    },
+    {
+      "time": "2026-12-04T23:02:58.982+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "programming",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "Programming",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:03:12.487+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:05:33.375+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution",
+      "operation": "execute_trajectory",
+      "error": "libfranka: Move command aborted: motion aborted by reflex! [\"cartesian_reflex\"]\ncontrol_command_success_rate: 1"
+    },
+    {
+      "time": "2026-12-04T23:05:34.214+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution_fault_handling_result",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:05:42.009+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:05:49.029+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "idle",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:08:42.272+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution",
+      "operation": "execute_trajectory",
+      "error": "libfranka: Move command aborted: motion aborted by reflex! [\"joint_position_motion_generator_start_pose_invalid\", \"joint_motion_generator_velocity_discontinuity\", \"joint_motion_generator_acceleration_discontinuity\"]\ncontrol_command_success_rate: 1"
+    },
+    {
+      "time": "2026-12-04T23:08:43.276+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "execution_fault_handling_result",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:08:54.093+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:08:55.831+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": false,
+      "stage": "verification",
+      "error": "robot_not_idle",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:08:58.979+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": false,
+      "stage": "verification",
+      "error": "robot_not_idle",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:09:05.842+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:09:07.829+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": false,
+      "stage": "verification",
+      "error": "robot_not_idle",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:09:12.075+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": false,
+      "stage": "verification",
+      "error": "robot_not_idle",
+      "mode": "reflex"
+    },
+    {
+      "time": "2026-12-04T23:09:14.311+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "idle",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:09:20.516+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": true,
+      "stage": "execution",
+      "error": null,
+      "mode": null
+    },
+    {
+      "time": "2026-12-04T23:22:47.469+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "programming",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "Programming",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:24:23.811+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": false,
+      "error": "controller_recovery_not_confirmed",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "user_stopped",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:25:08.745+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:25:21.694+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "programming",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "Programming",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:25:23.757+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "programming",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "Programming",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:25:25.852+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_control_release",
+      "ok": true
+    },
+    {
+      "time": "2026-12-04T23:26:41.644+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:27:02.412+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_read_reconnect",
+      "operation": "get_robot_state",
+      "motion_replayed": false
+    },
+    {
+      "time": "2026-12-04T23:27:02.540+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-04T23:27:14.450+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:27:18.876+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:27:41.419+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:28:01.579+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_control_release",
+      "ok": true
+    },
+    {
+      "time": "2026-12-04T23:28:26.352+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:28:36.707+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:29:30.060+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_read_reconnect",
+      "operation": "get_robot_state",
+      "motion_replayed": false
+    },
+    {
+      "time": "2026-12-04T23:29:30.208+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-04T23:31:36.010+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:31:39.285+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_result"
+    },
+    {
+      "time": "2026-12-04T23:32:27.545+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "programming",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "Programming",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:33:49.336+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": false,
+      "error": "controller_recovery_requires_stopped_device",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:33:53.483+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": false,
+      "error": "controller_recovery_requires_stopped_device",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:33:57.610+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "programming",
+      "ok": false,
+      "error": "desk_programming_rejected",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "SafetyRecovery",
+      "rejection": [
+        "RecoverableSafetyErrorActive"
+      ]
+    },
+    {
+      "time": "2026-12-04T23:34:01.675+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": false,
+      "error": "controller_recovery_requires_stopped_device",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:34:12.040+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": false,
+      "error": "desk_execution_rejected",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": "SafetyRecovery",
+      "rejection": [
+        "RecoverableSafetyErrorActive"
+      ]
+    },
+    {
+      "time": "2026-12-04T23:34:14.995+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "controller_recover",
+      "ok": false,
+      "error": "controller_recovery_requires_stopped_device",
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:34:16.512+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_control_release",
+      "ok": true
+    },
+    {
+      "time": "2026-12-04T23:38:58.794+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:39:03.467+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-04T23:39:28.539+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:39:58.525+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:40:21.800+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:40:30.831+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:40:34.115+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:40:38.802+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "human_gripper_release_result",
+      "ok": false,
+      "stage": "verification",
+      "error": "Net Exception",
+      "mode": null
+    },
+    {
+      "time": "2026-12-04T23:40:52.300+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_read_reconnect",
+      "operation": "get_robot_state",
+      "motion_replayed": false
+    },
+    {
+      "time": "2026-12-04T23:40:52.423+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-04T23:43:08.586+08:00",
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/events.jsonl",
+      "event": "session_closed"
+    },
+    {
+      "time": "2026-12-04T23:43:49.635+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "session_open"
+    },
+    {
+      "time": "2026-12-04T23:44:58.906+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:45:12.061+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:45:16.291+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_result"
+    },
+    {
+      "time": "2026-12-04T23:45:16.411+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-04T23:45:17.152+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:45:21.306+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_result"
+    },
+    {
+      "time": "2026-12-04T23:45:21.530+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-04T23:45:26.403+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:45:30.091+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_result"
+    },
+    {
+      "time": "2026-12-04T23:45:30.320+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-04T23:45:35.352+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-04T23:45:35.747+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_result"
+    },
+    {
+      "time": "2026-12-04T23:45:35.882+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_result",
+      "operation": "get_robot_state"
+    },
+    {
+      "time": "2026-12-05T00:03:31.147+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-05T00:03:43.330+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-05T00:03:45.637+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-05T00:03:52.122+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-05T00:03:55.141+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-05T00:03:58.898+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": true,
+      "error": null,
+      "fci": "Active",
+      "fci_activation_sent": false,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-05T00:04:09.790+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_control_release",
+      "ok": true
+    },
+    {
+      "time": "2026-12-05T00:04:20.889+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-05T00:04:39.657+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-05T00:04:43.556+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-05T00:04:50.105+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_control_release",
+      "ok": true
+    },
+    {
+      "time": "2026-12-05T00:04:58.785+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-05T00:05:03.012+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "enable_fci",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-05T00:05:04.850+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-05T00:05:41.642+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    },
+    {
+      "time": "2026-12-05T00:06:31.229+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_control_release",
+      "ok": true
+    },
+    {
+      "time": "2026-12-05T00:08:09.439+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "acquire",
+      "ok": true,
+      "error": null,
+      "fci": null,
+      "fci_activation_sent": null,
+      "mode": null,
+      "rejection": []
+    },
+    {
+      "time": "2026-12-05T00:08:15.500+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "human_desk_action_result",
+      "action": "execution",
+      "ok": false,
+      "error": "desk_fci_not_confirmed",
+      "fci": "Inactive",
+      "fci_activation_sent": true,
+      "mode": "Execution",
+      "rejection": []
+    },
+    {
+      "time": "2026-12-05T00:08:19.727+08:00",
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/events.jsonl",
+      "event": "operator_manual_action",
+      "action": "gripper"
+    }
+  ],
+  "retained_failed_jobs": [
+    {
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/jobs.json",
+      "job_id": "startup-connect-8e77aba7051b4e2784e80105122a2de5",
+      "operation": "operator:get_observation",
+      "error": "libfranka: Connection to FCI refused. Please install FCI feature or enable FCI mode in Desk.",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/jobs.json",
+      "job_id": "preflight-read-f5886ac4e9c642da9c0518aca04ea751",
+      "operation": "operator:get_observation",
+      "error": "camera_stream_unavailable",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/jobs.json",
+      "job_id": "startup-connect-a959bfa7a97b4fec9a8e110d6a842029",
+      "operation": "operator:get_observation",
+      "error": "libfranka: Connection to FCI refused. Please install FCI feature or enable FCI mode in Desk.",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/jobs.json",
+      "job_id": "startup-connect-df6680c88dca4824aa42323ed8a8dfed",
+      "operation": "operator:get_observation",
+      "error": "libfranka: Connection to FCI refused. Please install FCI feature or enable FCI mode in Desk.",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/8e77aba7051b4e2784e80105122a2de5/hardware/jobs.json",
+      "job_id": "startup-connect-94cf163a2daf4a91adb3735ed66da67b",
+      "operation": "operator:get_observation",
+      "error": "libfranka: Connection to FCI refused. Please install FCI feature or enable FCI mode in Desk.",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "startup-connect-05746d38088045bd99cf1f37bab1963d",
+      "operation": "operator:get_observation",
+      "error": "libfranka: Connection to FCI refused. Please install FCI feature or enable FCI mode in Desk.",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "add71f77-15bf-4a3a-81e9-4cfddf258741",
+      "operation": "manual:release_gripper",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "3408c44d-d29d-4148-b669-77d2a987742c",
+      "operation": "manual:release_gripper",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "d70c38c1-b774-4604-af59-6ca51a4e06f1",
+      "operation": "manual:release_gripper",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "833898f8-67e6-40ed-9924-bd0fb2b7d521",
+      "operation": "manual:release_gripper",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "8177bcce-6bc2-4877-a4f3-818a2f2564ae",
+      "operation": "manual:release_gripper",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "f2e781cc-ef8c-421c-98fd-d1b56c7600ae",
+      "operation": "manual:release_gripper",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "e9048179-35de-4315-a411-438ff2139693",
+      "operation": "manual:release_gripper",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "ab5f820748974e9c8878359052b8721d",
+      "operation": "manual:gripper",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "037e1390be134e6281f40db7a93c08f7",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "42b7e02a-5311-46bf-8645-eaddc32e96f3",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "bf9835ff-6728-415f-9245-3158aee6886f",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "4820e065-c472-4a32-a4ee-5e2725e72f05",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "efd804d184c0432ba0eca55ae2667332",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "51e1beb4-7136-485a-ad81-8010e8092be9",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/05746d38088045bd99cf1f37bab1963d/hardware/jobs.json",
+      "job_id": "ec82a397-8df6-48b8-bfc7-f9d1f3963b9c",
+      "operation": "manual:release_gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "startup-connect-928d9f63cc1d4f7683579676738f0ab1",
+      "operation": "operator:get_observation",
+      "error": "libfranka: Connection to FCI refused. Please install FCI feature or enable FCI mode in Desk.",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "2443f21a-4c3e-4f81-a579-b4e6cfaef76e",
+      "operation": "manual:gripper",
+      "error": "libfranka: Connection to FCI refused. Please install FCI feature or enable FCI mode in Desk.",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "8124c7cb7a694e108000bb28f84613bb",
+      "operation": "operator:get_robot_state",
+      "error": "safety_interlock: robot_not_idle",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "afc026d8-6fdd-4e62-984d-329899903bbe",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "0db91888-b826-4fa8-a2bf-c7a473560149",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "c00bb956-b777-44eb-9e8d-7678f6c9f30c",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "05fa4585-8d78-41bb-89e3-3531aaebe4ff",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "c78880b4-bd0a-49d8-a3d7-e920e4b4030d",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "34e2d143-445f-437f-ac66-81827996ea36",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "31629802-9c53-4601-b685-0a1ae5677212",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    },
+    {
+      "source": ".franka-player/panel/sessions/928d9f63cc1d4f7683579676738f0ab1/hardware/jobs.json",
+      "job_id": "636a876a-05b9-448b-9b68-7a696d4655ec",
+      "operation": "manual:gripper",
+      "error": "Net Exception",
+      "dispatch": "not_sent"
+    }
+  ]
+}

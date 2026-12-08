@@ -4,12 +4,16 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import threading
+import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
 
 from robol2l_deploy.adapters.mock import MockAdapter
+from robol2l_deploy.operator import OperatorConsole
 from robol2l_deploy.runtime import StationRuntime, public
 from robol2l_deploy.cap.attempt_motion import AttemptMotion
 from robol2l_deploy.cap.experiment import ExperimentController
@@ -91,6 +95,170 @@ class MeasuredExperiments(unittest.TestCase):
         self.assertFalse(ps[0]['counted'])
         self.assertTrue(ps[1]['counted'])
         self.assertAlmostEqual(ps[1]['motion']['max_joint_travel_rad'], .022)
+
+    def test_frozen_review_manual_controls_preserve_evidence_and_drain_before_verdict(self):
+        reviewing, verdict, returning, restored = (threading.Event() for _ in range(4))
+        self.model = Model([code('result = set_gripper(0.3)'), code()])
+        decide = self.model.decide
+        def held(messages):
+            if self.model.requests:
+                reviewing.set()
+                if not verdict.wait(10): raise RuntimeError('fixture did not release review')
+            return decide(messages)
+        def job(key):
+            for _ in range(500):
+                j = self.runtime.jobs[key]
+                if j['status'] not in ('accepted','running'): return j
+                time.sleep(.01)
+            self.fail('missing manual action receipt')
+        self.model.decide = held
+        try:
+            self.c.start('fixture', 'criterion', True)
+            self.wait()
+            sid = self.c.state['session_id']
+            self.c.confirm_reset(sid, True, expected_attempt=0, return_authorized=True)
+            self.assertTrue(reviewing.wait(5))
+            token = self.c.snapshot()['review_token']
+            self.assertTrue(token)
+            after = copy.deepcopy(self.c.state['versions'][0]['after'])
+            operator = OperatorConsole(self.runtime,SimpleNamespace(thread=None))
+            def act(action, key, **overrides):
+                args = dict(session_id=sid, review_token=token, action=action, request_id=key, confirmed=True)
+                return self.c.review_action(operator=operator, **(args | overrides))
+            for overrides in [dict(confirmed=False), dict(review_token='stale'), dict(session_id='stale')]:
+                with self.assertRaises(ValueError): act('reset','rejected',**overrides)
+            for value in (True, -1, 1.01):
+                with self.assertRaises(ValueError): act('gripper','bad-width',arguments={'position':value})
+            with self.assertRaises(ValueError): act('move','bad-delta',arguments={'delta_m':[1,0]})
+            with self.assertRaises(ValueError): act('confirm-reset','continue')
+            with self.assertRaises(ValueError): self.c.confirm_reset(sid,True,expected_attempt=1,return_authorized=True)
+            with patch.object(self.runtime.adapter,'synthetic',False), patch.object(
+                    self.runtime,'desk_operation',return_value={'ok':True,'state':{
+                    'operating_mode':'Programming','has_control':False,'start_blocker':'desk_execution_required'}}):
+                for action in ('open-gripper','reset'):
+                    key = 'blocked-' + action
+                    act(action,key)
+                    rejected = job(key)
+                    self.assertEqual((rejected['status'],rejected['dispatch']),('failed','not_sent'))
+            act('open-gripper','open')
+            self.assertTrue(job('open')['result']['ok'])
+            self.assertEqual(self.runtime.adapter.gripper,1.0)
+            self.assertEqual(act('open-gripper','open')['status'],'completed')
+            for i, position in enumerate((0, .375)):
+                key = f'width-{i}'
+                act('gripper', key, arguments={'position':position})
+                self.assertTrue(job(key)['result']['ok'])
+                self.assertAlmostEqual(self.runtime.adapter.gripper, position)
+            act('move','offset',arguments={'delta_m':[.002,0,0]})
+            moved=job('offset')
+            self.assertTrue(moved['result']['ok'],moved)
+            with self.assertRaisesRegex(ValueError,'request_id_conflict'):
+                act('move','offset',arguments={'delta_m':[.003,0,0]})
+            plan = self.runtime.adapter.plan_motion
+            def slow_plan(*args, **kwargs):
+                returning.set()
+                if not restored.wait(5): raise RuntimeError('fixture did not release reset')
+                return plan(*args, **kwargs)
+            self.runtime.adapter.q[:] = .15
+            with patch.object(self.runtime.adapter,'plan_motion',side_effect=slow_plan):
+                act('reset','reset')
+                self.assertTrue(returning.wait(3))
+                with self.assertRaisesRegex(Exception,'station_busy'): act('open-gripper','overlap')
+                verdict.set()
+                for _ in range(200):
+                    if self.c.review_token is None: break
+                    time.sleep(.01)
+                self.assertIsNone(self.c.review_token)
+                self.assertTrue(self.c.busy())
+                self.assertTrue(self.runtime.allow_motion)
+                restored.set()
+                result = job('reset')['result']
+            self.assertTrue(result['ok'],result)
+            self.assertEqual(result['reset_speed_factor'],self.c.state['reset_speed_factor'])
+            np.testing.assert_allclose(self.runtime.adapter.q,result['target_joints'])
+            self.assertAlmostEqual(self.runtime.adapter.gripper,result['gripper_return']['target_position'])
+            state = self.wait()
+            self.assertEqual(state['status'],'waiting_reset')
+            self.assertEqual(state['attempts'],1)
+            self.assertEqual(state['versions'][0]['after'],after)
+            self.assertFalse(self.runtime.allow_motion)
+            rows = [r for r in state['interventions'] if r['kind']=='human_review_action']
+            self.assertEqual([(r['action'],r['receipt']['ok']) for r in rows],[
+                ('open-gripper',False),('reset',False),('open-gripper',True),('gripper',True),('gripper',True),('move',True),('reset',True)])
+            with self.assertRaises(ValueError): act('reset','late')
+        finally:
+            verdict.set()
+            restored.set()
+
+    def test_end_during_review_move_planning_prevents_manual_dispatch(self):
+        reviewing, planning, release, late = (threading.Event() for _ in range(4))
+        model = self.model = Model([code('result=set_gripper(0.3)'), finish()])
+        decide = model.decide
+        def wait_for_verdict(messages):
+            if model.requests:
+                reviewing.set()
+                if not late.wait(6): raise RuntimeError('fixture did not release verdict')
+            return decide(messages)
+        model.decide = wait_for_verdict
+        self.c.start('fixture','criterion',True)
+        sid=self.wait()['session_id']
+        self.c.confirm_reset(sid,True,expected_attempt=0)
+        try:
+            self.assertTrue(reviewing.wait(5))
+            token=self.c.snapshot()['review_token']
+            previous=self.runtime.motion_dispatch_count
+            plan=self.runtime.adapter.plan_motion
+            def slow_plan(*args,**kwargs):
+                planning.set()
+                if not release.wait(5): raise RuntimeError('fixture did not release plan')
+                return plan(*args,**kwargs)
+            with patch.object(self.runtime.adapter,'plan_motion',side_effect=slow_plan):
+                self.c.review_action(sid,token,'move','moving',True,{'delta_m':[.002,0,0]},
+                    operator=OperatorConsole(self.runtime,SimpleNamespace(thread=None)))
+                self.assertTrue(planning.wait(3))
+                self.c.end(sid)
+                self.assertIsNone(self.c.snapshot()['review_token'])
+                with self.assertRaises(ValueError): self.c.review_action(sid,token,'reset','late',True)
+                release.set()
+                state=self.wait()
+            self.assertEqual(state['status'],'stopped')
+            self.assertEqual(self.runtime.motion_dispatch_count,previous)
+            receipt=next(row['receipt'] for row in state['interventions'] if row.get('request_id')=='moving')
+            self.assertFalse(receipt['ok'])
+            self.assertEqual(state['attempts'],1)
+            self.assertFalse(self.runtime.allow_motion)
+        finally:
+            release.set(); late.set()
+
+    def test_end_during_execution_keeps_receipt_and_stops_subsequent_commands(self):
+        entered, release = threading.Event(), threading.Event()
+        move = self.runtime.adapter.set_gripper
+        widths = []
+        def held(position):
+            widths.append(position)
+            entered.set()
+            if not release.wait(5): raise RuntimeError('fixture did not release execution')
+            return move(position)
+        self.model = Model([code('a=set_gripper(0.3)\nb=set_gripper(0.7)')])
+        self.c.start('fixture','criterion',True)
+        sid = self.wait()['session_id']
+        with patch.object(self.runtime.adapter,'set_gripper',side_effect=held):
+            try:
+                self.c.confirm_reset(sid,True,expected_attempt=0)
+                self.assertTrue(entered.wait(5))
+                self.c.end(sid)
+                self.c.end(sid)
+                self.assertEqual(self.c.snapshot()['status'],'ending')
+                with self.assertRaises(ValueError): self.c.start('next','criterion',True)
+            finally:
+                release.set()
+            state = self.wait()
+        self.assertEqual(state['status'],'stopped')
+        self.assertEqual(widths,[.3])
+        self.assertEqual(len(self.model.requests),1)
+        self.assertIsNotNone(state['versions'][0]['programs'][0]['feedback'])
+        self.assertEqual(sum(i['kind']=='human_ended_experiment' for i in state['interventions']),1)
+        self.assertFalse(self.runtime.allow_motion)
 
     def test_counted_attempt_waits_for_new_reset_no_review_draft_dispatch(self):
         state = self.start([code('result = set_gripper(0.3)'), code('result = set_gripper(0.7)')])

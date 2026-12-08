@@ -374,7 +374,20 @@ class StationRuntime:
             path.write_text(json.dumps(public(dict(trajectory=trajectory,payload=plan['payload'],binding=plan['binding'])),allow_nan=False))
             self.event('public_plan_bound', plan_id=plan_id, trajectory=trajectory)
 
+    @contextmanager
+    def dispatch_boundary(self, stopped):
+        """Apply this experiment's cancellation to every dispatch in this worker."""
+        previous = getattr(self._local, 'dispatch_stopped', None)
+        self._local.dispatch_stopped = stopped
+        try:
+            yield
+        finally:
+            self._local.dispatch_stopped = previous
+
     def _dispatch(self, operation, function, *, manual_hand=False):
+        stopped = getattr(self._local, 'dispatch_stopped', None)
+        if stopped and stopped():
+            return failure(ErrorCode.SAFETY_INTERLOCK, 'experiment_dispatch_stopped')
         if manual_hand and operation != 'set_gripper': raise ValueError('invalid_manual_hand_operation')
         if self.paused or self.closed or (not manual_hand and (not self.allow_motion or self.faulted)):
             return failure(ErrorCode.SAFETY_INTERLOCK, 'motion_disabled_paused_or_faulted')

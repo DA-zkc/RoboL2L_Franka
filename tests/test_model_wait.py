@@ -123,6 +123,25 @@ class ModelWaitTests(unittest.TestCase):
             finally:
                 held.release.set();c.stop.set();c.thread.join(2);runtime.close()
 
+    def test_end_while_model_waits_discards_late_reply_without_pause(self):
+        with TemporaryDirectory() as tmp:
+            runtime = StationRuntime(MockAdapter(), Path(tmp))
+            held = self.held()
+            c = ExperimentController(runtime,lambda:held)
+            try:
+                c.start('test','criterion',True); c.thread.join(2)
+                sid = c.state['session_id']
+                c.confirm_reset(sid,True,expected_attempt=0)
+                self.assertTrue(held.entered.wait(2))
+                c.end(sid); c.thread.join(2)
+                self.assertEqual(c.state['status'],'stopped')
+                saved = (c.folder/'experiment.json').read_bytes()
+                held.release.set(); self.assertTrue(held.finished.wait(2))
+                self.assertEqual(saved,(c.folder/'experiment.json').read_bytes())
+                self.assertEqual(runtime.adapter.executions,0)
+            finally:
+                held.release.set(); runtime.close()
+
     def test_cap_pause_leaves_no_program_and_can_finish_while_provider_waits(self):
         with TemporaryDirectory() as tmp:
             runtime=StationRuntime(MockAdapter(),Path(tmp));c=CapController(runtime);held=self.held()

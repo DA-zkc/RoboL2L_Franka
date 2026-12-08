@@ -31,7 +31,7 @@ async function refresh(){
   if(lastRunning!==state.running){$('connection-form').open=!state.running;lastRunning=state.running;}
   $('active-session').hidden=!state.running;
   $('session-title').textContent=mock?'Software simulation':(state.session.backend||'')+' · Physical controls';
-  $('session-detail').textContent=mock?'To connect the robot, open Connection settings.':!state.runtime?'Process started. Waiting for status.':state.runtime.closed?'Disconnecting…':state.runtime?.busy?'Working…':'Open controls or select another library.';
+  $('session-detail').textContent=mock?'To connect the robot, open Connection settings.':!state.runtime?'Process started. Waiting for status.':state.runtime.closed?'Disconnecting…':state.runtime?.busy?'Working…':'The physical Runtime is connected. Open Studio to work with the robot.';
   $('open-session').href=(state.session.url||'')+'/studio';
   const busy=!!(state.running && !state.runtime)||!!state.runtime?.busy||!!state.runtime?.cap_running||!!state.runtime?.experiment_busy;
   $('stop-session').disabled=pending||busy;

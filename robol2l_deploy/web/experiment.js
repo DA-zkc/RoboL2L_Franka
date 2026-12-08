@@ -132,7 +132,7 @@
     observing: ["Reading a fresh observation of the scene you just confirmed.", 'Reading a fresh observation of the scene you just confirmed.'],
     generating: ["The agent is analysing and writing this version. Machine checks run before dispatch.", 'The agent is analysing and writing this version. Machine checks run before dispatch.'],
     executing: ["The runtime is executing this version.", 'The runtime is executing this version.'],
-    handling_fault: ["Attempt failed: device recovery first; switch controller faults to Programming.", 'Attempt failed: device recovery first; switch controller faults to Programming.'],
+    handling_fault: ["Attempt stopped. Inspect the fault in Safety & recovery.", 'Attempt stopped. Inspect the fault in Safety & recovery.'],
     feedback: ["Saving results, trajectory and images.", 'Saving results, trajectory and images.'],
     reviewing: ["The agent is reading the feedback and fresh images.", 'The agent is reading the feedback and fresh images.'],
     paused: ["Dispatch is paused. Pause is not an emergency stop. Confirm a reset to continue.", 'Dispatch is paused. Pause is not an emergency stop. Confirm a reset to continue.'],
@@ -309,12 +309,12 @@
     error:"Error"
   };
 
-  async function replayVersion(event, entry, sessionId, record = experiment, recordGlobal = false) {
+  async function replayVersion(event, entry, sessionId, record = experiment, recordGlobal = false, recordDepth = false) {
     event.preventDefault();
     event.stopPropagation();
     if (event.currentTarget.disabled || replaySubmitting) return;
     const body = {session_id:sessionId, version:entry.version, expected_attempt:record.attempts,
-      expected_replays:(entry.replays || []).length, confirmed:true, record_global:recordGlobal};
+      expected_replays:(entry.replays || []).length, confirmed:true, record_global:recordGlobal, ...(recordDepth && experiment.recording_channels?.includes("depth")?{record_global_depth:true}:{})};
     if (!window.confirm(`Reset arm and gripper and run archived ${entry.version} once? Restore the scene and clear held objects first.`)) return;
     replaySubmitting = true;
     renderControls();
@@ -415,7 +415,7 @@
       const summary = el('summary');
       const replayButton = el('button', 'exp-replay', `Rerun ${entry.program_id||""}`);
       const replayVideo = document.createElement('input'); replayVideo.type = 'checkbox';
-      const replayVideoLabel = el('label', 'exp-check', "Record");
+      const replayVideoLabel = el('label', 'exp-check', "Global color");
       replayVideoLabel.append(replayVideo);
       replayVideoLabel.onclick = event => event.stopPropagation();
       replayButton.type = 'button';
@@ -424,7 +424,13 @@
       const sessionId = experiment.session_id;
       replayButton.onclick = event => replayVersion(event, entry, sessionId, experiment, replayVideo.checked);
       const replayTools=el('span','exp-replay-tools');
-      replayTools.append(replayVideoLabel,replayButton);
+      replayTools.append(replayVideoLabel);
+      if(experiment.recording_channels?.includes("depth")){
+        const depth=document.createElement('input'), label=el('label','exp-check','Global depth');depth.type='checkbox';
+        label.append(depth);label.onclick=e=>e.stopPropagation();replayTools.append(label);
+        replayButton.onclick=e=>replayVersion(e,entry,sessionId,experiment,replayVideo.checked,depth.checked);
+      }
+      replayTools.append(replayButton);
       summary.append(el('span', 'exp-version-id', entry.version),
         el('span', `chat-tag ${['failed', 'crashed'].includes(outcome) ? 'error' : ''}`, VERDICTS[outcome][0]), replayTools,
         el('span', 'exp-version-sum', entry.reason || ''));
@@ -531,7 +537,10 @@
     if (!failure) return '';
     if (failure.kind === 'user_safety_stop') return "This run stopped. Check the cause in Desk and resolve the hazard on site. Status & recovery shows the current recovery item and joint brakes.";
     if (failure.kind === 'controller_fault') {
-      const mode = failure.programming || {};
+      if (failure.mode_change_requested === false) return "Controller reflex stopped this attempt. Studio did not request a mode change. Inspect the scene and Safety & recovery. Motion remains blocked until recovery is verified and you authorize the next step.";
+      if (!failure.programming) return "Controller reflex recorded. Inspect Safety & recovery for the current device state.";
+      // Older records can contain a real mode-change receipt. Preserve its historical meaning.
+      const mode = failure.programming;
       return "Attempt failed: controller reflex. " +
         (mode.ok ? "Programming verified. Resolve the fault and reset manually; restore Execution/FCI readiness in the device panel before the next authorization."
           : "Programming not confirmed; inspect and switch in the device panel. " + errorText_({message: mode.error || 'desk_programming_not_confirmed'})) +
@@ -695,7 +704,7 @@
     $('exp-pause').hidden = terminal || experiment.status==='paused';
     $('exp-end').hidden = terminal;
     $('exp-pause').disabled = terminal;
-    $('exp-end').disabled = terminal || experiment.busy;
+    $('exp-end').disabled = terminal || experiment.status==='ending';
     $('exp-reset-card').hidden = !experiment.session_id || terminal;
     renderStageFocus();
     const locked = !terminal || experiment.busy;
@@ -857,11 +866,11 @@
   let lastDeskState = null;
   let deskGrantPending = false;
   let deskReadPhase = 'waiting', deskReadError = '', deskReadAt = 0, deskAutoReadAttempted = false, deskLastAttempt = 0, deskReading = false, deskSynthetic = false;
-  let deskReadScope;
+  let deskReadScope, deskReadGeneration;
   function currentDeskReading() {
-    return !runtimePollStale && deskReadScope===state?.experiment_scope && Date.now()-deskReadAt<10000 ? deskState : null;
+    return !runtimePollStale && deskReadScope===state?.experiment_scope && deskReadGeneration===state?.job_generation && Date.now()-deskReadAt<10000 ? deskState : null;
   }
-  window.consoleDesk={current:currentDeskReading,read:readDeskStatus,updateButtons:renderRecoveryButtons};
+  window.consoleDesk={current:currentDeskReading,generation:()=>deskReadGeneration,sampledAt:()=>deskReadAt,checking:()=>unlockingJoints || deskReading,changing:()=>unlockingJoints,read:readDeskStatus,updateButtons:renderRecoveryButtons};
   function showDeskGrantPrompt() {
     deskGrantPending = true;
     const dialog = $('exp-desk-grant-dialog');
@@ -920,6 +929,8 @@
       return "Controller already idle and error-free. No recovery command was sent.";
     let text = (value.synthetic ? "Synthetic: " : '') + title + '：' +
       (value.ok ? "Device verified success" : "Not completed or unconfirmed");
+    if (action==='release' && value.ok && value.ownership_after==='unowned')
+      return "Released. Desk reports no holder. To use Franka Desk, take control in its open page.";
     if (action === 'execution' && value.mode_result) {
       text = (value.synthetic ? "Synthetic: " : '') +
         (value.mode_result.ok ? "Execution verified" : "Execution not confirmed") + '\n' +
@@ -935,23 +946,24 @@
   }
   // A button with no blocking reason is available. Use the same decision for painting
   // and dispatch, including after a blocking confirmation dialog.
-  function recoveryButtonState(checkingOwnRequest=false) {
-    const d=currentDeskReading(), caps=state?.capabilities;
+  function recoveryButtonState(checkingOwnRequest=false, runtime=state) {
+    const d=currentDeskReading(), caps=runtime?.capabilities;
     const mode=d?.operating_mode, brakes=d?.brake_state, fci=d?.fci;
     const control=d?.has_control===true?'release':'acquire';
     const execution=mode==='Execution' && fci==='Inactive'?'enable_fci':'execution';
     const waiting="Awaiting current device readings";
-    const busy="Device busy";
     const pending="Resolve the current Desk recovery first";
     const noMode="Unavailable in this operating mode";
     const common=!experimentLoaded || experimentStatusError || !experiment.desk_panel_supported || !caps ||
       runtimePollStale || Date.now()-lastRuntimePoll>=10000 || Date.now()-lastExperimentPoll>=10000 ? waiting :
-      (unlockingJoints && !checkingOwnRequest) || calling || deskBusy() || state.hand_busy || state.cap_running || caps.busy ? busy : null;
+      (unlockingJoints && !checkingOwnRequest) || calling || window.studioManualBusy?.() ? "Another console request is in progress" :
+      deskBusy() || runtime.hand_busy || runtime.cap_running ? "The experiment is using the station. Wait for it to finish." :
+      caps.busy ? "The Runtime is in use. Wait for the current operation to finish." : null;
     const sample=common || (monitorControlPage && !window.studioLeaseReady() && "Reconnecting the control page") || (!d && waiting);
     const change=sample || (caps?.motion_enabled && "Revoke motion authorization first");
     const ordinary=mode==='Programming' || mode==='Execution';
     const clear=d?.recovery===null;
-    const connection=state?.connection;
+    const connection=runtime?.connection;
     const native=connection?.status==='error' && connection.error_details?.message==='robot_not_idle' ?
       connection.error_details.details?.robot_state : null;
     const fresh=stamp=>Number.isFinite(stamp) && Date.now()-stamp*1000>=0 && Date.now()-stamp*1000<10000;
@@ -994,6 +1006,7 @@
       b.disabled=!!reason[action]; b.title=reason[action] || '';
     }
     const current=currentDeskReading(),owned=current?.has_control;
+    $('exp-desk-status').textContent=deskReading?'Reading Desk…':'Refresh device status';
     $('exp-desk-acquire').textContent=owned===true?'Release control':owned===false?'Acquire control':'Control';
     $('exp-desk-execution').textContent=execution==='enable_fci'?'Enable FCI':current?.operating_mode==='Execution' && current.fci==='Active'?'In Execution · FCI active':'Execution & enable FCI';
     $('exp-desk-control-hint').hidden=!!reason.acquire;
@@ -1017,7 +1030,7 @@
       detail = "This backend does not support device recovery. Reload after ending the experiment.";
     } else if (deskBusy() && experiment.status === 'handling_fault') {
       title = "Device recovery in progress"; badge = "Recovery first"; tone = 'busy';
-      detail = "Checking the stop cause. Controller faults request Programming before opening this panel. No post-execution image capture or model review runs in this phase.";
+      detail = "Studio is reading the stop cause. Motion stays blocked. No mode change or automatic recovery is requested.";
     } else if (deskBusy()) {
       const stage = NODES[STAGE[experiment.status]?.node];
       title = stage?.en ? stage.en : "Experiment running";
@@ -1034,7 +1047,10 @@
       detail = "An operation is in progress. Device status will refresh automatically.";
     } else if (deskReadPhase === 'sign-in') {
       title='Desk sign-in required'; badge='Sign in'; tone='waiting';
-      detail='Open Hardware and select Desk sign-in. Camera viewing stays available.';
+      detail=(deskReadError ? deskReadError+' ' : '')+'Open Manual control and select Sign in to Desk. Camera viewing stays available.';
+    } else if (deskReadPhase === 'session') {
+      title='Reconnecting to the Runtime'; badge='Retrying'; tone='busy';
+      detail='Studio will read Desk again when the current Runtime session is available. No device command was sent.';
     } else if (deskReadPhase === 'error') {
       title = "Device status unavailable"; badge = "Check connection"; tone = 'error';
       detail = deskReadError + " · Retrying the status read automatically. Device condition is unknown.";
@@ -1044,8 +1060,14 @@
     } else if (deskState && deskState.recovery) {
       title = "Desk recovery pending"; badge = "Your turn"; tone = 'busy';
       detail = deskState.confirmable
-        ? "Inspect the recovery below and resolve its physical cause before confirming it."
+        ? "Open Safety & recovery and resolve the physical cause before confirming the displayed recovery."
         : "This fault requires a dedicated recovery procedure, not a generic confirmation.";
+    } else if (deskState?.control_status === 'unowned' && deskState.has_control===false) {
+      title="No control holder"; badge="Available";
+      detail="Choose Acquire control here to use Studio, or take control in the open Franka Desk page. Releasing Studio control does not assign it to a Desk browser.";
+    } else if (deskState?.control_status === 'this_session' && deskState.has_control===true) {
+      title="Studio holds control"; badge=deskSynthetic?"Simulation":"Verified";
+      detail="Desk confirms this Runtime owns control. Operating mode and motion interlocks still apply.";
     } else if (deskState?.control_status === 'other_session') {
       title = "Another session holds control"; badge = "Transfer needed"; tone = 'busy';
       detail = "The holder name does not show whether that session is still open. Request control and confirm Grant in the holding Desk session.";
@@ -1054,7 +1076,13 @@
       detail = "Desk reading only. Motion requires a fresh, idle, error-free robot state.";
     } else {
       title = "Waiting for device status"; badge = "Pending"; tone = 'loading';
-      detail = "Status is read once when the service is idle; you can also refresh it manually.";
+      detail = "Studio automatically reads Desk status when the station is idle.";
+    }
+    const safetyRead=$('studio-recovery-read');
+    if(safetyRead){
+      const fresh=currentDeskReading();
+      safetyRead.textContent=tone==='ready' && fresh && !experimentStatusError && !unlockingJoints ?
+        "Joint brakes · "+(fresh.brake_state || "Not reported")+". No pending Desk recovery prompt." : title;
     }
     $('exp-desk-title').textContent = title;
     $('exp-desk-guidance').textContent = detail;
@@ -1116,23 +1144,27 @@
     // Use the backend reason. Other conflict responses can require operator attention.
     const busy = ['station_busy', 'safety_interlock: station_busy', 'experiment_busy', 'cap_session_busy',
       'cap_session_busy; pause and wait for completion', 'status_sample_busy'].includes(error.serverCode);
+    const code=error.serverCode || error.message;
+    const signIn=['desk_credentials_missing','desk_authentication_failed'].includes(code);
+    const session=['current_session_required','session_changed','experiment_session_changed','panel_lease_expired'].includes(code);
     deskState = null;
-    deskReadPhase = busy ? 'busy' : error.serverCode==='desk_credentials_missing' ? 'sign-in' : 'error';
-    deskReadError = busy ? '' : error.message;
+    deskReadPhase = busy ? 'busy' : signIn ? 'sign-in' : session ? 'session' : 'error';
+    deskReadError = code==='desk_authentication_failed' ? 'Desk rejected the account or password.' :
+      (busy || session || signIn) ? '' : error.message;
   }
   async function readDeskStatus() {
     const sequence = ++deskSequence;
-    const scope = state?.experiment_scope;
+    const scope = state?.experiment_scope, generation=state?.job_generation;
     deskReading = true; deskLastAttempt = Date.now();
     if (!deskState && deskReadPhase !== 'busy') deskReadPhase = 'loading';
     deskReadError = ''; deskAutoReadAttempted = true;
     renderControls();
     try {
       const value = await request('desk-operation', {action: 'status'});
-      if (sequence !== deskSequence || scope!==state?.experiment_scope) return false;
+      if (sequence !== deskSequence || scope!==state?.experiment_scope || generation!==state?.job_generation) return false;
       if (!value.ok) throw Object.assign(Error(errorText_({message: value.error || 'desk_connection_or_status_failed'})), {serverCode: value.error});
       if (Date.now()-deskLastAttempt>=10000) throw Error("Device sample expired. Reading again.");
-      deskState = value.state; deskReadAt = deskLastAttempt; deskReadScope=scope; deskSynthetic = !!value.synthetic;
+      deskState = value.state; deskReadAt = deskLastAttempt; deskReadScope=scope; deskReadGeneration=generation; deskSynthetic = !!value.synthetic;
       lastDeskState = deskState;
       deskReadPhase = 'ready';
       return {state:deskState};
@@ -1143,7 +1175,9 @@
     } finally { if (sequence === deskSequence) deskReading = false; renderControls(); updateControls(); }
   }
   async function deskAction(action) {
-    const owner = experiment.session_id;
+    const label=DESK_ACTIONS[action]?.[0] || (action==='release' ? 'Release control' : 'Desk operation');
+    const noCommand=label+" was not sent · ";
+    const owner = experiment.session_id, scope=state?.experiment_scope, generation=jobGeneration;
     if (recoveryButtonState().reason[action]) return;
     if (action === 'status') return readDeskStatus();
     const view = deskState;
@@ -1151,13 +1185,28 @@
       (action === 'confirm_recovery' ? '\n' + JSON.stringify(view.recovery, null, 2) : ''))) return;
     unlockingJoints = true;
     const output = $('exp-unlock-result');
+    output.dataset.surface=['unlock','controller_recover','confirm_recovery'].includes(action)?'safety':'connection';
     output.textContent = "Checking current device status";
     try {
       const checked=await readDeskStatus();
       if (owner!==experiment.session_id) return;
-      const why=recoveryButtonState(true).reason[action];
-      if (!checked?.state || why || (action==='confirm_recovery' && view.recovery_view_id!==checked.state.recovery_view_id)) {
-        output.textContent="No command sent · "+(why || "Device state changed");
+      if (!checked?.state) {
+        const detail=deskReadPhase==='busy' ? "Desk status is busy. Wait for the next reading." :
+          deskReadError || "Desk status changed. Check the current reading.";
+        output.textContent=noCommand+detail;
+        return;
+      }
+      // A polling snapshot taken during the status read can include that read's own Runtime lease.
+      // Sample again after it returns. Never replay a command or reuse confirmation in a new session.
+      const latest=await request('state');
+      if (owner!==experiment.session_id || scope!==latest.experiment_scope || generation!==latest.job_generation ||
+          scope!==state?.experiment_scope || generation!==jobGeneration) {
+        output.textContent=noCommand+"The experiment changed. Check the current session.";
+        return;
+      }
+      const why=recoveryButtonState(true,latest).reason[action];
+      if (why || (action==='confirm_recovery' && view.recovery_view_id!==checked.state.recovery_view_id)) {
+        output.textContent=noCommand+(why || "Device state changed. Review the new reading.");
         return;
       }
       deskState=null;
@@ -1175,7 +1224,10 @@
       await readDeskStatus();
     } catch (error) {
       if (owner!==experiment.session_id) return;
-      setDeskReadIssue(error); output.textContent=error.message;
+      const busy=["experiment_busy","station_busy","safety_interlock: station_busy","cap_session_busy; pause and wait for completion"].includes(error.serverCode);
+      output.textContent=busy ? noCommand+"Station busy. Wait for the current operation to finish." :
+        label+" was not confirmed. "+errorText_({message:error.serverCode || error.message})+" Check the current Desk reading before another request.";
+      await readDeskStatus();
       if (action==='acquire' && deskGrantPending) finishDeskGrantPrompt(false,error.message);
     } finally { unlockingJoints=false; renderControls(); }
   }
@@ -1197,7 +1249,7 @@
     await request('experiment/return', {session_id: experiment.session_id, confirmed: true});
   });
   bind('exp-pause', () => request('experiment/pause', {session_id: experiment.session_id}));
-  bind('exp-end', () => request('experiment/end', {session_id: experiment.session_id}));
+  bind('exp-end', () => request('experiment/end', {session_id: experiment.session_id, expected_replay_id: experiment.active_replay_id}));
 
   /* ------------------------------------------------------------ model settings */
   const PROVIDERS = {openai: 'ChatGPT / OpenAI-compatible', claude: 'Claude Messages'};
@@ -1217,7 +1269,7 @@
       model_proxy_failed: "Proxy connection failed",
       model_tls_failed: "TLS or certificate verification failed",
       model_transport_failed: "Request transport failed",
-      model_configuration_error_key_missing: "API key missing",
+      model_configuration_error_key_missing: "Set the API key in the Runtime environment before testing this profile",
       model_configuration_error_key_format: "Invalid API key format",
       model_configuration_error_model_missing: "Model name missing",
       model_configuration_error_request_header: "Invalid request header configuration",
@@ -1225,14 +1277,14 @@
       model_configuration_error_http_403: "Access denied (HTTP 403)",
       invalid_model_json: "Service responded with an invalid format",
       unexpected_model_response: "Model response did not match the test",
-      agent_codex_not_installed: "Official Codex is missing",
-      agent_claude_not_installed: "Official Claude Code is missing",
-      agent_auth_failed: "Agent authentication failed",
-      agent_rate_limited: "Provider quota or rate limit",
-      agent_endpoint_incompatible: "Endpoint incompatible with the selected CLI",
+      agent_codex_not_installed: "Install the official Codex CLI on the Runtime host and run the test again",
+      agent_claude_not_installed: "Install Claude Code on the Runtime host and run the test again",
+      agent_auth_failed: "Check the API key configured on the Runtime host and its provider access",
+      agent_rate_limited: "Check provider quota or wait for the rate limit to clear",
+      agent_endpoint_incompatible: "Check the endpoint and model against the selected provider CLI",
       agent_request_timeout: "Agent deadline exceeded",
-      agent_request_failed: "Agent request failed",
-      agent_incomplete: "Agent did not complete",
+      agent_request_failed: "Check the profile endpoint, model access and provider availability before retrying",
+      agent_incomplete: "Check the CLI connection and retry the profile test",
       model_test_failed: "Test failed"
     };
     try {
@@ -1248,6 +1300,7 @@
     }
   };
 
+  let confirmingProfile = null;
   function renderSettings() {
     if (!settings) return;
     $('exp-agent-capability').textContent = settings.coding_agents
@@ -1280,8 +1333,16 @@
       row.append(edit);
       const remove = el('button', 'danger', "Delete");
       remove.type = 'button';
-      remove.onclick = () => deleteProfile(id, profile.name);
-      row.append(remove);
+      remove.disabled = Object.keys(settings.profiles).length < 2;
+      remove.title = remove.disabled ? "Keep at least one profile." : "Review before deleting this profile.";
+      remove.onclick = () => {confirmingProfile=id;renderSettings();};
+      if(confirmingProfile===id){
+        const confirmButton=el('button','danger','Confirm deletion'), cancel=el('button','','Cancel');
+        confirmButton.type=cancel.type='button';
+        confirmButton.onclick=()=>{confirmButton.disabled=true;confirmingProfile=null;deleteProfile(id);};
+        cancel.onclick=()=>{confirmingProfile=null;renderSettings();};
+        row.append(el('span','', 'Delete '+profile.name+'? The server environment stays unchanged.'),confirmButton,cancel);
+      }else row.append(remove);
       host.append(row);
     }
     $('exp-form').hidden = !draft;
@@ -1313,10 +1374,9 @@
     else renderSettings();
   }
 
-  async function deleteProfile(id, name) {
+  async function deleteProfile(id) {
     const others = Object.keys(settings.profiles).filter(key => key !== id);
     if (!others.length) return notice("Keep at least one profile");
-    if (!confirm(`Delete the profile "${name}"? This removes the saved profile. The server environment is unchanged.`)) return;
     notice('');
     try {
       settings = await request('experiment/delete-profile',
@@ -1324,7 +1384,7 @@
       if (draft && draft.id === id) draft = null;
       await loadSettings();
       notice("Profile deleted");
-    } catch (error) { notice(error.message); }
+    } catch (error) { renderSettings();notice(error.message); }
   }
 
   $('exp-mode').onchange = () => {
@@ -1732,7 +1792,8 @@
       host.append(el('p', 'exp-trail-hint', "No cameras reported"));
       return;
     }
-    for (const name of cameraNames) {
+    for(const camera of cameraNames) for(const depth of (experiment.recording_channels?.includes("depth")?[false,true]:[false])){
+      const name=depth?camera+":depth":camera;
       const label = el('label', 'exp-check');
       const box = document.createElement('input');
       box.type = 'checkbox';
@@ -1742,7 +1803,7 @@
         if (box.checked) recordWanted.add(name); else recordWanted.delete(name);
         renderPresets();
       };
-      label.append(box, document.createTextNode(name));
+      label.append(box, document.createTextNode(camera+(depth?" depth":" color")));
       host.append(label);
     }
   }
@@ -1842,11 +1903,15 @@
           for (const version of full.versions || []) {
             const replay = el('button', '', `Rerun ${version.version} ${version.program_id || ''}`);
             const video = document.createElement('input'); video.type = 'checkbox';
-            const label = el('label', 'exp-check', "Record"); label.append(video);
+            const label = el('label', 'exp-check', "Global color"); label.append(video);
             replay.disabled = version.status !== 'finished' || experiment.busy ||
               (experiment.session_id !== row.session_id && !['idle','completed','exhausted','stopped'].includes(experiment.status));
             replay.onclick = event => replayVersion(event, version, row.session_id, full, video.checked);
             body.append(replay, label);
+            if(experiment.recording_channels?.includes("depth")){
+              const depth=document.createElement('input'), dl=el('label','exp-check','Global depth');depth.type='checkbox';dl.append(depth);body.append(dl);
+              replay.onclick=e=>replayVersion(e,version,row.session_id,full,video.checked,depth.checked);
+            }
             for (const program of version.programs || []) appendProgramVideos(body, program, row.session_id);
             for (const replay of version.replays || []) appendProgramVideos(body, replay, row.session_id);
             for (const [camera, video] of Object.entries(version.programs ? {} : (version.videos || {}))) {
@@ -1969,7 +2034,7 @@
       render();
       // A finished run is a new archive entry; refresh the list once, not per poll.
       if ((changed || settled) && !$('history-panel').hidden && $('exp-records-card').open) loadRecords();
-      if (!$('station-widgets').hidden && !deskBusy(next) && next.desk_panel_supported && !unlockingJoints && (!deskAutoReadAttempted || !deskReading && Date.now()-deskLastAttempt >= 3000) && (!$('experiment-panel').hidden || !$('recovery-panel').hidden)) {
+      if (!$('station-widgets').hidden && !deskBusy(next) && next.desk_panel_supported && !unlockingJoints && !window.studioManualBusy?.() && (!deskAutoReadAttempted || !deskReading && Date.now()-deskLastAttempt >= 3000) && (!$('experiment-panel').hidden || !$('recovery-panel').hidden)) {
         deskAutoReadAttempted = true;
         readDeskStatus().catch(() => {});
       }
@@ -1994,7 +2059,7 @@
     if (document.hidden || $('station-widgets').hidden) return;
     if (['experiment-panel','recovery-panel','setup-panel','history-panel','cap-panel','run-evidence','preset-editor'].some(id=>!$(id).hidden)) refresh().catch(error => { $('exp-now-detail').textContent = error.message; });
     else if (experiment.desk_panel_supported && state && !runtimePollStale && !state.hand_busy && !state.cap_running &&
-        !state.capabilities.busy && !calling && !unlockingJoints && !deskReading && Date.now()-deskLastAttempt>=3000)
+        !state.capabilities.busy && !calling && !unlockingJoints && !window.studioManualBusy?.() && !deskReading && Date.now()-deskLastAttempt>=3000)
       readDeskStatus().catch(()=>{});
   }, 1200);
 })();

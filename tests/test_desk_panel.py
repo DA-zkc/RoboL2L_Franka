@@ -198,6 +198,35 @@ class DeskPanelTests(unittest.TestCase):
         self.assertTrue(result['ok']);self.assertEqual(result['fci'],'Active')
         self.assertEqual(self.desk.posts,[('/api/fci:activate',None)])
 
+    def test_enable_fci_never_requests_control_for_blocked_or_completed_action(self):
+        self.desk.has_control=False
+        for mode,brakes,recovery,fci,ok in [
+            ('Programming','Unlocked',None,'Inactive',False),
+            ('Execution','Locked',None,'Inactive',False),
+            ('Execution','Unlocked',{'type':'SafetyError','safetyErrors':['EmergencyStopError']},'Inactive',False),
+            ('Execution','Unlocked',None,'Active',True)]:
+            with self.subTest(mode=mode,brakes=brakes,recovery=recovery,fci=fci):
+                self.desk.mode,self.desk.brakes,self.desk.recovery,self.desk.fci=mode,brakes,recovery,fci
+                result=self.owner.operate('enable_fci')
+                self.assertEqual(result['ok'],ok)
+                self.assertFalse(result['command_sent'])
+                self.desk.take_control.assert_not_called()
+                self.assertEqual(self.desk.posts,[])
+
+    def test_fci_rechecks_after_desk_grant(self):
+        for changed in ('mode','fci','brakes'):
+            with self.subTest(changed=changed):
+                self.desk.mode,self.desk.brakes,self.desk.recovery,self.desk.fci='Execution','Unlocked',None,'Inactive'
+                self.desk.has_control=False
+                def grant(**_):
+                    self.desk.has_control=True
+                    setattr(self.desk,changed,{'mode':'Programming','fci':'Active','brakes':'Locked'}[changed])
+                self.desk.take_control=Mock(side_effect=grant)
+                result=self.owner.operate('enable_fci')
+                self.assertEqual(result['ok'],changed=='fci')
+                self.desk.take_control.assert_called_once()
+                self.assertEqual(self.desk.posts,[])
+
     def test_acquire_does_not_force_or_perform_other_actions(self):
         self.desk.has_control=False
         self.assertTrue(self.owner.operate('acquire')['ok'])

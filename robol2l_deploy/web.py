@@ -89,8 +89,12 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
     from .panel_presence import PanelPresence
     presence = PanelPresence()
     desk = getattr(runtime.adapter, '_desk_control', None)
+    desk_caller = threading.local()
     if desk is not None:
-        desk.panel_present = presence.present
+        def caller_present():
+            key=getattr(desk_caller,'page',None)
+            return presence.contains(key) if key is not None else presence.present()
+        desk.panel_present = caller_present
 
     def watch_pages():
         paused = False
@@ -100,13 +104,16 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 continue
             with control_lock:
                 if runtime.closed or not presence.cleanup_pending: continue
+                if desk is None:
+                    presence.cleaned()
+                    continue
                 if not paused:
                     if experiment.busy(): experiment.stop.set()
                     if cap.thread and cap.thread.is_alive(): cap.pause()
                     if runtime.allow_motion or runtime.describe()['busy'] or experiment.busy():
                         runtime.pause(True)
                         operator.revoke()
-                    runtime.event('last_control_page_closed')
+                    runtime.event('last_control_page_closed', reason=presence.cleanup_reason)
                     paused = True
                 try:
                     if desk is not None and desk.desk is not None:
@@ -118,8 +125,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     # The current operation may still own the Runtime lease.
                     # Keep cleanup pending until a remote release can be verified.
                     pass
-    if desk is not None:
-        threading.Thread(target=watch_pages, daemon=True, name='desk-panel-ownership').start()
+    threading.Thread(target=watch_pages, daemon=True, name='desk-panel-ownership').start()
     class Handler(base):
         def end_headers(self):
             if hasattr(self, '_status_started'):
@@ -172,7 +178,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             if select.select([self.connection],[],[],2)[0]: break
                     except (BrokenPipeError, ConnectionResetError, OSError):
                         pass
-                    finally: presence.update('close',key)
+                    finally: presence.disconnected(key)
                     return
                 if route=='/api/hardware/agent-activity' and parsed.query=='scope=cap':
                     with cap.lock:
@@ -198,6 +204,11 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 if route=='/api/hardware/experiment/records':return self.send(200,{'records':experiment.records()})
                 if route=='/api/hardware/experiment/record':
                     return self.send(200,experiment.record(parse_qs(parsed.query)['id'][0]))
+                if route in ('/api/hardware/experiment/requests','/api/hardware/experiment/request','/api/hardware/experiment/initial-image'):
+                    from studio_preview.evidence import evidence
+                    query=parse_qs(parsed.query)
+                    value,mime=evidence(experiment.directory,query['id'][0],route.rsplit('/',1)[-1],query.get('file',[None])[0])
+                    return self.send(200,value,mime)
                 if route=='/api/hardware/experiment/video':
                     query=parse_qs(parsed.query)
                     session=query['session'][0];name=query['file'][0]
@@ -209,7 +220,23 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     return self.send(200,path.read_bytes(),'video/mp4')
                 if route=='/api/hardware/experiment/export':
                     name=parse_qs(parsed.query)['id'][0]
-                    return self.send(200,experiment.archive(name),'application/zip')
+                    import shutil, tempfile
+                    with tempfile.TemporaryFile() as archive:
+                        experiment.archive(name, output=archive)
+                        size = archive.tell()
+                        archive.seek(0)
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/zip')
+                        self.send_header('X-Content-Type-Options', 'nosniff')
+                        self.send_header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+                        self.send_header('Content-Length', str(size))
+                        self.send_header('Cache-Control', 'no-store')
+                        self.end_headers()
+                        try:
+                            shutil.copyfileobj(archive, self.wfile, 256 * 1024)
+                        except (BrokenPipeError, ConnectionResetError):
+                            pass
+                    return
                 if route=='/api/hardware/experiment/image':
                     query=parse_qs(parsed.query)
                     session=query['session'][0];name=query['file'][0]
@@ -238,7 +265,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     return self.send(200,dict(perception=services,selected_model=model_choice(),codex=availability(),model=dict(model=cfg.get('model'),base_url=cfg.get('base_url'),reasoning=cfg.get('reasoning'),key_loaded=bool(os.environ.get(cfg.get('api_key_env','ROBOT_MODEL_API_KEY'))))))
                 if route=='/api/hardware/session':return self.send(200,dict(
                     session_id=os.environ.get('ROBOL2L_MANAGED_SESSION'),
-                    monitor_control_page=desk is not None, preview_single_frame=True, launcher_url=os.environ.get('ROBOL2L_LAUNCHER_URL','http://127.0.0.1:8770'),
+                    monitor_control_page=desk is not None, page_handoff=True, page_registration_retry=True, fault_mode_policy="operator_only", preview_single_frame=True, launcher_url=os.environ.get('ROBOL2L_LAUNCHER_URL','http://127.0.0.1:8770'),
                     backend=runtime.adapter.describe().get('robot_backend','mock'),
                     busy=runtime.describe()['busy'],closed=runtime.closed,
                     cap_running=bool((cap.thread and cap.thread.is_alive()) or experiment.active())))
@@ -296,8 +323,19 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     data = json.loads(self.rfile.read(size))
                     if self.headers.get('X-Runtime-Id') != instance_id: raise ValueError('session_changed')
                     action = route.rsplit('/',1)[1]
-                    if set(data) != (set() if action == 'open' else {'page'}): raise ValueError('invalid_page_request')
-                    value = presence.update(action, data.get('page'))
+                    fields = {'open': set(), 'attach': set(), 'resume': {'handoff'}, 'pulse': {'page'}, 'close': {'page'}}
+                    if not isinstance(data, dict) or action not in fields:
+                        raise ValueError('invalid_page_request')
+                    shape=set(data)
+                    if action in ('attach','resume') and 'request_id' in shape:
+                        if not isinstance(data['request_id'],str): raise ValueError('invalid_page_request')
+                        shape.remove('request_id')
+                    if shape != fields[action]:
+                        raise ValueError('invalid_page_request')
+                    key = data.get('handoff') if action == 'resume' else data.get('page')
+                    if fields[action] and (not isinstance(key, str) or not key):
+                        raise ValueError('invalid_page_request')
+                    value = presence.update(action, key, request_id=data.get('request_id'))
                     if desk is None and presence.cleanup_pending: presence.cleaned()
                     return self.send(200,value)
                 except (TypeError,ValueError) as error:
@@ -339,8 +377,11 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 if length<=0:raise ValueError('invalid_body_size')
                 body=json.loads(self.rfile.read(length))
                 page_id = self.headers.get('X-Control-Page')
-                if desk is not None and (page_id or route in ('/api/hardware/unlock','/api/hardware/desk-operation') and body.get('action') != 'status'):
+                needs_control_page = (route in ('/api/hardware/unlock','/api/hardware/desk-control/release')
+                                      or route == '/api/hardware/desk-operation' and body.get('action') != 'status')
+                if desk is not None and (page_id or needs_control_page):
                     if not presence.contains(page_id): raise ValueError('live_control_page_required')
+                    desk_caller.page=page_id
                 generation = self.headers.get('X-Job-Generation')
                 if generation is not None and generation != str(runtime.job_generation):
                     raise ValueError('experiment_session_changed')
@@ -349,12 +390,29 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                                             '/api/hardware/unlock') and not experiment.desk_busy()
                 if route == '/api/hardware/manual/action' and body.get('action') == 'gripper':
                     recovery_access = not experiment.desk_busy()
-                if experiment.busy() and not recovery_access and route not in ('/api/hardware/experiment/pause','/api/hardware/pause'):
+                review_read = (route == '/api/hardware/desk-operation' and body == {'action':'status'}
+                               and bool(experiment.review_token))
+                review_action = route == '/api/hardware/experiment/review-action'
+                if experiment.busy() and not (recovery_access or review_read or review_action) and route not in ('/api/hardware/experiment/pause','/api/hardware/experiment/end','/api/hardware/pause'):
                     raise ValueError('experiment_busy')
                 if route.startswith('/api/hardware/experiment/'):
                     action=route.rsplit('/',1)[-1]
                     with control_lock:
+                        if action=='end' and set(body) in ({'session_id'}, {'session_id','expected_replay_id'}):
+                            experiment.end(**body);return self.send(200,experiment.snapshot())
                         operator.idle()
+                        if action=='review-action' and set(body)-{'arguments'}=={'session_id','review_token','action','request_id','confirmed'}:
+                            if (not presence.contains(page_id) or self.headers.get('X-Runtime-Id')!=instance_id
+                                    or generation!=str(runtime.job_generation)
+                                    or self.headers.get('X-Experiment-Id')!=body['session_id']):
+                                raise ValueError('live_control_page_required')
+                            return self.send(202,experiment.review_action(operator=operator, **body))
+                        if action=='idle-reset' and set(body)=={'request_id','confirmed','target_sha256','reset_speed_factor'}:
+                            if (not presence.contains(page_id) or self.headers.get('X-Runtime-Id')!=instance_id
+                                    or generation!=str(runtime.job_generation)
+                                    or self.headers.get('X-Experiment-Id')!=(experiment.state or {}).get('session_id','')):
+                                raise ValueError('Reopen the current Studio control tab and confirm the reset again.')
+                            return self.send(202,experiment.idle_reset(operator, **body))
                         if action=='capture-next-position' and {'confirmed'} <= set(body) <= {'confirmed','use_current_gripper'}:
                             return self.send(200,experiment.capture_next_position(**body))
                         if action=='settings':
@@ -409,7 +467,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             return self.send(200,presets.delete(body))
                         if action=='preview' and set(body)<={'phase','goal','criteria'}:
                             return self.send(200,experiment.preview(**body))
-                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras','reset_speed_factor','reference_library'} and {'goal','criteria','confirmed'}<=set(body):
+                        if action=='start' and set(body)<={'goal','criteria','confirmed','speed_factor','record_cameras','reset_speed_factor','reference_library','expected_target_sha256'} and {'goal','criteria','confirmed'}<=set(body):
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             expected = self.headers.get('X-Experiment-Id', '')
                             if expected != (experiment.state or {}).get('session_id',''):
@@ -425,7 +483,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                                 operator.references.clear()
                                 operator.api.environment.invalidate()
                             return self.send(202,accepted)
-                        if action=='replay' and {'session_id','version','confirmed','expected_attempt','expected_replays'}<=set(body)<={'session_id','version','confirmed','expected_attempt','expected_replays','record_global'}:
+                        if action=='replay' and {'session_id','version','confirmed','expected_attempt','expected_replays'}<=set(body)<={'session_id','version','confirmed','expected_attempt','expected_replays','record_global','record_global_depth'}:
                             if runtime.describe()['busy']:raise ValueError('station_busy')
                             return self.send(202,experiment.replay_version(**body))
                         if action=='confirm-reset' and {'session_id','confirmed','note','expected_attempt'}<=set(body)<={'session_id','confirmed','note','expected_attempt','return_authorized'}:
@@ -446,8 +504,6 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             return self.send(200,experiment.operator_note(**body))
                         if action=='pause' and set(body)=={'session_id'}:
                             experiment.pause(**body);return self.send(200,experiment.snapshot())
-                        if action=='end' and set(body)=={'session_id'}:
-                            experiment.end(**body);return self.send(200,experiment.snapshot())
                         raise ValueError('invalid_experiment_request')
                 if route=='/api/hardware/cap/model' and set(body)=={'mode'}:
                     if body['mode'] not in ('codex','configured','fixture'):raise ValueError('model_not_configured')
@@ -460,7 +516,9 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     owner = (experiment.state or {}).get('session_id')
                     return self.send(202,operator.manual_action(**body, record_result=lambda receipt:
                         experiment.record_manual_gripper(owner, body['request_id'], receipt)))
-                if route=='/api/hardware/operator/call' and set(body)=={'request_id','operation','arguments'}:
+                if route=='/api/hardware/operator/call' and set(body) in ({'request_id','operation','arguments'},{'request_id','operation','arguments','confirmed'}):
+                    if 'confirmed' in body and (body['confirmed'] is not True or not presence.contains(page_id)):
+                        raise ValueError('live_control_page_required')
                     with control_lock:return self.send(202,operator.submit(**body))
                 if route=='/api/hardware/operator/authorize' and set(body)=={'reason','probe_distance_m','confirmed'} and body['confirmed'] is True:
                     with control_lock:return self.send(200,operator.authorize(body['reason'],body['probe_distance_m']))
@@ -544,7 +602,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         return self.send(200, {'configured':True})
                 if route=='/api/hardware/desk-operation' and isinstance(body,dict) and {'action'} <= set(body) <= {'action','confirmed','recovery_view_id'}:
                     with control_lock:
-                        if experiment.desk_busy(): raise ValueError('experiment_busy')
+                        if experiment.desk_busy() and not review_read: raise ValueError('experiment_busy')
                         operator.idle()
                         receipt = runtime.desk_operation(**body)
                         if body['action'] != 'status': experiment.record_desk_action(body['action'], receipt)
@@ -575,6 +633,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 from .localization import chinese_error
                 return self.send(409,{'error':str(error),'message_zh':chinese_error(error)})
             finally:
+                desk_caller.page=None
                 control_lock.release()
     from studio_preview.native_ui import native_surface
-    return native_surface(Handler)
+    return native_surface(Handler,experiment.directory)

@@ -60,11 +60,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.fr-actions button:disabled {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 12px;
-}
 .fr-list summary,
 .logarea summary {
   cursor: pointer;
@@ -202,28 +197,13 @@
   max-width: 100%;
   max-height: 45vh;
 }
-.deskline.running-desk:has(.workform) {
-  align-items: start;
-}
-.running-desk .camera {
-  height: auto;
-}
-.running-desk .screen {
-  aspect-ratio: 1.52;
-  flex: none;
-}
-.running-desk .workform h2 {
-  white-space: normal;
-}
 /* Station instruments share the Experiment desk typography, spacing and focus states. */
 #station-widgets {min-width:0;margin:18px 0 32px;overflow-wrap:anywhere}
 #station-widgets [hidden],#station-widgets[hidden]{display:none!important}
 #station-widgets :is(.card,.section-heading,.status-strip,.desk-notice,.desk-metrics,.gripper-control){margin:12px 0;padding:12px 0;border:0;border-bottom:1px solid var(--line)}
 #station-widgets :is(p,summary,h3){margin:6px 0}
 #station-widgets :is(.actions,.field-grid,.desk-buttons,.gripper-control,.status-strip){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#station-widgets :is(button,input,textarea,select){border:1px solid var(--line);padding:8px 12px;border-radius:8px;background:#fff;max-width:100%;min-width:0}
-#station-widgets button:not(:disabled):hover{border-color:var(--forest);background:var(--soft)}
-#station-widgets button.primary{background:var(--forest);color:white}
+#station-widgets :is(input,textarea,select){border:1px solid var(--line);padding:8px 12px;border-radius:8px;background:#fff;max-width:100%;min-width:0}
 #station-widgets :is(input[type=number],input[type=checkbox]){width:auto}
 #station-widgets textarea{display:block;width:100%;margin:6px 0}
 #station-widgets label{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 8px 4px 0}
@@ -249,3 +229,93 @@
 #station-widgets .desk-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:12px}
 #station-widgets .desk-metrics>div{min-width:0}
 @media(max-width:840px){#station-widgets .recovery-grid{grid-template-columns:1fr;gap:0}#station-widgets .exp-monitor-device{order:-1}}
+.agent-activity[data-warn=true]{color:var(--amber)}
+.camtools{flex-wrap:wrap}
+#log{scroll-margin-top:5rem}
+.record-content{min-width:0;overflow-wrap:anywhere}
+.record-content .fr-line{padding:8px 0}
+.record-content pre{max-width:100%}
+.fr-events{padding-inline-start:1.5rem}
+.fr-events time{font-variant-numeric:tabular-nums;color:var(--muted)}
+dialog#details:has(#mosaic){max-width:min(1050px,94vw)}
+#details .calibration-views{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:590px){#details .calibration-views{grid-template-columns:minmax(0,1fr)}}
+#params{container-type:inline-size}
+.run-setup .speed-unit{display:inline}
+.runrow button{min-width:0;overflow-wrap:anywhere}
+.record-content select{max-width:100%}
+.frozen-frame{max-width:100%;height:auto}
+#task-scene:not([hidden]){border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
+#task-scene .fr-list>section{padding:8px 0}
+/* Both pages use the same live Desk state, interlocks and action handlers. */
+#station-widgets[data-route="manual"] [data-surface="safety"],
+#station-widgets[data-route="safety"] [data-surface="connection"]{display:none!important}
+#station-widgets[data-route="safety"] .recovery-grid{grid-template-columns:minmax(0,1fr)}
+
+.manual-tools{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;margin:0 0 18px}
+.manual-tools .desk-account{display:grid;justify-items:start;gap:6px;max-width:100%}
+.manual-tools .desk-account[hidden]{display:none}
+.manual-tools .desk-account small{color:var(--muted)}
+
+/* Commands share one shape across Studio and the embedded Runtime controls.
+   Navigation, camera switches, record rows and tabs keep their own semantics. */
+:is(.action, #station-widgets button) {
+  --command-bg: var(--paper);
+  --command-fg: var(--ink);
+  --command-border: #c9d4c9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 41px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--command-border);
+  border-radius: 8px;
+  background: var(--command-bg);
+  color: var(--command-fg);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.action, #station-widgets button):is(.primary, [data-run-action="start"]) {
+  --command-bg: var(--forest);
+  --command-fg: white;
+  --command-border: var(--forest);
+}
+:is(.action, #station-widgets button):is(.danger, [data-run-action="end"]) {
+  --command-fg: #882b23;
+  --command-border: #d99a91;
+}
+:is(.action, #station-widgets button):hover:not(:disabled) {
+  border-color: var(--command-fg);
+  filter: brightness(.96);
+}
+:is(.action, #station-widgets button):disabled {
+  --command-bg: #f2f4ef;
+  --command-fg: #657167;
+  --command-border: #d8dfd7;
+  opacity: 1;
+}
+.draft-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 8.5rem),1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.workform {container: draft / inline-size}
+@container draft (min-width: 28rem) {
+  .draft-actions {grid-template-columns: repeat(3,minmax(0,1fr))}
+}
+.draft-notes {display: grid;gap: 4px;margin-top: 10px;color: var(--muted)}
+.draft-notes small {line-height: 1.45}
+.draft-notes :empty {display: none}
+.runlinks, .experiment-stops, .fr-actions, .formfoot {gap: 8px}
+#station-widgets .status-strip > div {display:flex;flex-wrap:wrap;gap:8px}

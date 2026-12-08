@@ -47,3 +47,15 @@ for (const override of [{calling:true},{runtimePollStale:true},{experimentLoaded
   {lastExperimentPoll:now-10000},{lastRuntimePoll:now-10000},{unlockingJoints:true},{deskBusy:()=>true},
   {state:{cap_running:true}},{state:{hand_busy:true}},{state:{capabilities:{busy:true}}}])verify(policy({},override));
 console.log(checks+' recovery button scenarios passed, including stale, unavailable and future samples.');
+const classify=source.slice(source.indexOf('  function setDeskReadIssue('),source.indexOf('  async function readDeskStatus('));
+for(const [error,phase] of [
+  [{message:'current_session_required'},'session'],[{serverCode:'experiment_session_changed'},'session'],
+  [{serverCode:'desk_credentials_missing'},'sign-in'],[{serverCode:'desk_authentication_failed'},'sign-in'],
+  [{serverCode:'station_busy'},'busy'],[{message:'Desk unreachable'},'error']
+]){
+  const ctx={error,deskState:{},deskReadPhase:'ready',deskReadError:''};
+  vm.runInNewContext(classify+'\nsetDeskReadIssue(error)',ctx);
+  assert.equal(ctx.deskReadPhase,phase); assert.equal(ctx.deskState,null);
+  if(error.serverCode==='desk_authentication_failed')assert.match(ctx.deskReadError,/account or password/);
+}
+console.log('Desk status distinguishes account, session, busy and connection issues.');

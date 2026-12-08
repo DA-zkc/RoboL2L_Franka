@@ -4,6 +4,7 @@ No eval, source execution, user-selected imports, or separate device owner.
 Manual references live only here and are never injected into autonomous CaP.
 """
 from collections.abc import Mapping
+from contextlib import contextmanager
 from dataclasses import fields, is_dataclass
 import inspect
 import threading
@@ -71,19 +72,44 @@ class OperatorConsole:
             return np.asarray(value['$array'], dtype=float)
         return {key:self.decode(item) for key, item in value.items()}
 
-    def submit(self, request_id, operation, arguments):
+    @contextmanager
+    def _manual_permission(self, needed, confirmed, operation):
+        rt = self.runtime
+        if not needed:
+            yield
+            return
+        policy = rt.physical_session
+        if rt.allow_motion:
+            if not rt.adapter.synthetic and not (policy and policy.permits(MANUAL_TASK.task_name)):
+                raise ValueError('manual_motion_authorization_required')
+            yield
+            return
+        if not confirmed:
+            if not rt.adapter.synthetic:
+                raise ValueError('manual_motion_authorization_required')
+            yield  # The simulated Runtime returns its normal motion-disabled receipt.
+            return
+        if rt.paused or rt.faulted:
+            raise ValueError('station_faulted_or_paused')
+        try:
+            if rt.adapter.synthetic:
+                rt.allow_motion = True
+            else:
+                from .physical import authorize
+                authorize(rt, MANUAL_TASK.task_name, 'Human confirmed '+operation, require_probe=False)
+                if not (rt.allow_motion and rt.physical_session and rt.physical_session.permits(MANUAL_TASK.task_name)):
+                    raise ValueError('manual_motion_authorization_required')
+            yield
+        finally:
+            self.revoke()
+
+    def submit(self, request_id, operation, arguments, *, confirmed=False):
         self.idle()
         if operation not in self.tools or not isinstance(arguments, dict):
             raise ValueError('unsupported_operator_operation')
         def invoke(args):
             started = time.time()
-            with self.lock:
-                if operation in MOTION and not self.runtime.adapter.synthetic:
-                    policy = self.runtime.physical_session
-                    if not policy or not policy.permits(MANUAL_TASK.task_name):
-                        from .physical import authorize
-                        authorize(self.runtime,MANUAL_TASK.task_name,'Human invoked '+operation+' in the API panel')
-                elif operation in MOTION:self.runtime.allow_motion=True
+            with self.lock, self._manual_permission(operation in MOTION, confirmed is True, operation):
                 inputs = self.decode(args)
                 inspect.signature(self.tools[operation]).bind(**inputs)
                 self.runtime.event('operator_call', operation=operation, inputs=compact(inputs),
@@ -142,6 +168,12 @@ class OperatorConsole:
     def manual_action(self, request_id, action, arguments, *, record_result=None):
         """One explicit human click, using the same public API as CaP."""
         self.idle()
+        invoke = self.manual_invocation(action, arguments, record_result=record_result)
+        return self.runtime._submit(request_id, 'manual:'+action, arguments, invoke=invoke)
+
+    def manual_invocation(self, action, arguments, *, record_result=None):
+        """Prepare a typed manual call for a job holding the station lease."""
+        if not isinstance(arguments, dict): raise ValueError('invalid_manual_action')
         if action == 'move':
             if set(arguments) == {'delta_m'}:
                 delta=np.asarray(arguments['delta_m'],dtype=float)
@@ -158,7 +190,7 @@ class OperatorConsole:
         else:raise ValueError('invalid_manual_action')
 
         def invoke(args):
-            with self.lock:
+            with self.lock, self._manual_permission(action == 'move', True, action):
                 if action == 'gripper':
                     self.runtime.event('operator_manual_action', action=action, arguments=args, autonomy_evidence=False)
                     result = dict(ok=False, target_width_mm=position*80, manual=True,
@@ -177,14 +209,6 @@ class OperatorConsole:
                         if record_result: record_result(result)
                 if self.runtime.paused or self.runtime.faulted:raise ValueError('station_faulted_or_paused')
                 self.runtime.event('operator_manual_action',action=action,arguments=args,autonomy_evidence=False)
-                if self.runtime.adapter.synthetic:
-                    self.runtime.allow_motion=True
-                else:
-                    policy=self.runtime.physical_session
-                    if not policy or not policy.permits(MANUAL_TASK.task_name):
-                        from .physical import authorize
-                        authorize(self.runtime,MANUAL_TASK.task_name,
-                            'Human clicked '+action+' in the manual panel',require_probe=False)
                 self.api.environment.invalidate()
                 goal=target
                 if goal is None:
@@ -203,7 +227,7 @@ class OperatorConsole:
                 result.update(synthetic=self.runtime.adapter.synthetic,manual=True)
                 self.runtime.event('operator_manual_result',action=action,result=result,autonomy_evidence=False)
                 return result
-        return self.runtime._submit(request_id,'manual:'+action,arguments,invoke=invoke)
+        return invoke
 
     def revoke(self):
         # Can close the dispatch gate during a call; does not interrupt an arm.

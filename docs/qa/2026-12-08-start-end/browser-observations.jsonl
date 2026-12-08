@@ -1,0 +1,108 @@
+{"round":1,"name":"healthy","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":1,"name":"healthy","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":1,"name":"fci-off","action":"start","button":"disabled","writes":0,"hint":"Enable FCI in Manual control."}
+{"round":1,"name":"fci-off","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":1,"name":"programming","action":"start","button":"disabled","writes":0,"hint":"Switch to Execution in Manual control."}
+{"round":1,"name":"programming","action":"end","button":"enabled","writes":1,"hint":"Gripper: Use the wrist Pilot-Mode button to select the hand. Hold left to open or right to close."}
+{"round":1,"name":"brakes","action":"start","button":"disabled","writes":0,"hint":"Inspect the joint brakes in Safety & recovery."}
+{"round":1,"name":"brakes","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":1,"name":"recovery","action":"start","button":"disabled","writes":0,"hint":"Resolve the reported recovery in Desk."}
+{"round":1,"name":"recovery","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":1,"name":"no-login","action":"start","button":"disabled","writes":0,"hint":"This Runtime session has no Desk credentials. Sign in to read the operating mode."}
+{"round":1,"name":"no-login","action":"end","button":"enabled","writes":1,"hint":"Gripper: This Runtime session has no Desk credentials. Sign in to read the operating mode."}
+{"round":1,"name":"bad-login","action":"start","button":"disabled","writes":0,"hint":"Desk rejected the sign-in. Check the username, password and account access."}
+{"round":1,"name":"bad-login","action":"end","button":"enabled","writes":1,"hint":"Gripper: Desk rejected the sign-in. Check the username, password and account access."}
+{"round":1,"name":"desk-outage","action":"start","button":"disabled","writes":0,"hint":"Desk state unverified. Check Manual control."}
+{"round":1,"name":"desk-outage","action":"end","button":"enabled","writes":1,"hint":"Gripper: Waiting for Desk mode."}
+{"round":1,"name":"page-disconnected","action":"start","button":"disabled","writes":0,"hint":"Waiting for the control page to reconnect."}
+{"round":1,"name":"page-disconnected","action":"end","button":"enabled","writes":1,"hint":"Gripper: Waiting for a current Runtime connection."}
+{"round":1,"name":"other-holder","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":1,"name":"other-holder","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":1,"name":"busy","action":"start","button":"disabled","writes":0,"hint":"Station busy. Wait for the current receipt."}
+{"round":1,"name":"busy","action":"end","button":"enabled","writes":1,"hint":"Gripper: Station busy."}
+{"round":1,"name":"runtime-offline","action":"start","button":"absent","writes":0,"hint":"Experiment status unavailable\n\nWait for a current Runtime reading before starting or continuing.\n\nInspect hardware →","recoveredWithoutCommand":true}
+{"round":1,"name":"runtime-offline","action":"end","button":"absent","writes":0,"hint":"Experiment status unavailable\n\nWait for a current Runtime reading before starting or continuing.\n\nInspect hardware →","recoveredWithoutCommand":true}
+{"round":1,"name":"start-receipt-lost","action":"start","button":"enabled","writes":1,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":1,"name":"start-receipt-lost","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":1,"name":"preflight-connection-lost","action":"start","button":"enabled","writes":0,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":1,"name":"preflight-connection-lost","action":"end","button":"enabled","writes":0,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":1,"name":"end-receipt-lost","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":1,"name":"end-receipt-lost","action":"end","button":"enabled","writes":1,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":1,"name":"legacy-busy","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":1,"name":"legacy-busy","action":"end","button":"enabled","writes":1,"hint":"Station busy\n\nWait for the current operation to finish. Status updates automatically.\n\nRuntime detail\nexperiment_busy\nExperiment desk →"}
+{"round":1,"name":"end-stale-session","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":1,"name":"end-stale-session","action":"end","button":"enabled","writes":1,"hint":"Review experiment setup\n\nThe experiment changed. Check the current task before confirming another operation.\n\nRuntime detail\nexperiment_session_changed\nExperiment desk →"}
+{"round":1,"name":"fci-changes-on-confirm","action":"start","button":"enabled","writes":0,"hint":"Check Franka Desk\n\nInspect the control holder, mode and FCI in Manual control. Confirm Grant in Franka Desk if requested.\n\nRuntime detail\nEnable FCI in Manual control.\nManual control →"}
+{"round":1,"name":"fci-changes-on-confirm","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":2,"name":"healthy","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":2,"name":"healthy","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":2,"name":"fci-off","action":"start","button":"disabled","writes":0,"hint":"Enable FCI in Manual control."}
+{"round":2,"name":"fci-off","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":2,"name":"programming","action":"start","button":"disabled","writes":0,"hint":"Switch to Execution in Manual control."}
+{"round":2,"name":"programming","action":"end","button":"enabled","writes":1,"hint":"Gripper: Use the wrist Pilot-Mode button to select the hand. Hold left to open or right to close."}
+{"round":2,"name":"brakes","action":"start","button":"disabled","writes":0,"hint":"Inspect the joint brakes in Safety & recovery."}
+{"round":2,"name":"brakes","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":2,"name":"recovery","action":"start","button":"disabled","writes":0,"hint":"Resolve the reported recovery in Desk."}
+{"round":2,"name":"recovery","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":2,"name":"no-login","action":"start","button":"disabled","writes":0,"hint":"This Runtime session has no Desk credentials. Sign in to read the operating mode."}
+{"round":2,"name":"no-login","action":"end","button":"enabled","writes":1,"hint":"Gripper: This Runtime session has no Desk credentials. Sign in to read the operating mode."}
+{"round":2,"name":"bad-login","action":"start","button":"disabled","writes":0,"hint":"Desk rejected the sign-in. Check the username, password and account access."}
+{"round":2,"name":"bad-login","action":"end","button":"enabled","writes":1,"hint":"Gripper: Desk rejected the sign-in. Check the username, password and account access."}
+{"round":2,"name":"desk-outage","action":"start","button":"disabled","writes":0,"hint":"Desk state unverified. Check Manual control."}
+{"round":2,"name":"desk-outage","action":"end","button":"enabled","writes":1,"hint":"Gripper: Waiting for Desk mode."}
+{"round":2,"name":"page-disconnected","action":"start","button":"disabled","writes":0,"hint":"Waiting for the control page to reconnect."}
+{"round":2,"name":"page-disconnected","action":"end","button":"enabled","writes":1,"hint":"Gripper: Waiting for a current Runtime connection."}
+{"round":2,"name":"other-holder","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":2,"name":"other-holder","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":2,"name":"busy","action":"start","button":"disabled","writes":0,"hint":"Station busy. Wait for the current receipt."}
+{"round":2,"name":"busy","action":"end","button":"enabled","writes":1,"hint":"Gripper: Station busy."}
+{"round":2,"name":"runtime-offline","action":"start","button":"absent","writes":0,"hint":"Experiment status unavailable\n\nWait for a current Runtime reading before starting or continuing.\n\nInspect hardware →","recoveredWithoutCommand":true}
+{"round":2,"name":"runtime-offline","action":"end","button":"absent","writes":0,"hint":"Experiment status unavailable\n\nWait for a current Runtime reading before starting or continuing.\n\nInspect hardware →","recoveredWithoutCommand":true}
+{"round":2,"name":"start-receipt-lost","action":"start","button":"enabled","writes":1,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":2,"name":"start-receipt-lost","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":2,"name":"preflight-connection-lost","action":"start","button":"enabled","writes":0,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":2,"name":"preflight-connection-lost","action":"end","button":"enabled","writes":0,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":2,"name":"end-receipt-lost","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":2,"name":"end-receipt-lost","action":"end","button":"enabled","writes":1,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":2,"name":"legacy-busy","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":2,"name":"legacy-busy","action":"end","button":"enabled","writes":1,"hint":"Station busy\n\nWait for the current operation to finish. Status updates automatically.\n\nRuntime detail\nexperiment_busy\nExperiment desk →"}
+{"round":2,"name":"end-stale-session","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":2,"name":"end-stale-session","action":"end","button":"enabled","writes":1,"hint":"Review experiment setup\n\nThe experiment changed. Check the current task before confirming another operation.\n\nRuntime detail\nexperiment_session_changed\nExperiment desk →"}
+{"round":2,"name":"fci-changes-on-confirm","action":"start","button":"enabled","writes":0,"hint":"Check Franka Desk\n\nInspect the control holder, mode and FCI in Manual control. Confirm Grant in Franka Desk if requested.\n\nRuntime detail\nEnable FCI in Manual control.\nManual control →"}
+{"round":2,"name":"fci-changes-on-confirm","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":3,"name":"healthy","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":3,"name":"healthy","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":3,"name":"fci-off","action":"start","button":"disabled","writes":0,"hint":"Enable FCI in Manual control."}
+{"round":3,"name":"fci-off","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":3,"name":"programming","action":"start","button":"disabled","writes":0,"hint":"Switch to Execution in Manual control."}
+{"round":3,"name":"programming","action":"end","button":"enabled","writes":1,"hint":"Gripper: Use the wrist Pilot-Mode button to select the hand. Hold left to open or right to close."}
+{"round":3,"name":"brakes","action":"start","button":"disabled","writes":0,"hint":"Inspect the joint brakes in Safety & recovery."}
+{"round":3,"name":"brakes","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":3,"name":"recovery","action":"start","button":"disabled","writes":0,"hint":"Resolve the reported recovery in Desk."}
+{"round":3,"name":"recovery","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":3,"name":"no-login","action":"start","button":"disabled","writes":0,"hint":"This Runtime session has no Desk credentials. Sign in to read the operating mode."}
+{"round":3,"name":"no-login","action":"end","button":"enabled","writes":1,"hint":"Gripper: This Runtime session has no Desk credentials. Sign in to read the operating mode."}
+{"round":3,"name":"bad-login","action":"start","button":"disabled","writes":0,"hint":"Desk rejected the sign-in. Check the username, password and account access."}
+{"round":3,"name":"bad-login","action":"end","button":"enabled","writes":1,"hint":"Gripper: Desk rejected the sign-in. Check the username, password and account access."}
+{"round":3,"name":"desk-outage","action":"start","button":"disabled","writes":0,"hint":"Desk state unverified. Check Manual control."}
+{"round":3,"name":"desk-outage","action":"end","button":"enabled","writes":1,"hint":"Gripper: Waiting for Desk mode."}
+{"round":3,"name":"page-disconnected","action":"start","button":"disabled","writes":0,"hint":"Waiting for the control page to reconnect."}
+{"round":3,"name":"page-disconnected","action":"end","button":"enabled","writes":1,"hint":"Gripper: Waiting for a current Runtime connection."}
+{"round":3,"name":"other-holder","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":3,"name":"other-holder","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":3,"name":"busy","action":"start","button":"disabled","writes":0,"hint":"Station busy. Wait for the current receipt."}
+{"round":3,"name":"busy","action":"end","button":"enabled","writes":1,"hint":"Gripper: Station busy."}
+{"round":3,"name":"runtime-offline","action":"start","button":"absent","writes":0,"hint":"Experiment status unavailable\n\nWait for a current Runtime reading before starting or continuing.\n\nInspect hardware →","recoveredWithoutCommand":true}
+{"round":3,"name":"runtime-offline","action":"end","button":"absent","writes":0,"hint":"Experiment status unavailable\n\nWait for a current Runtime reading before starting or continuing.\n\nInspect hardware →","recoveredWithoutCommand":true}
+{"round":3,"name":"start-receipt-lost","action":"start","button":"enabled","writes":1,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":3,"name":"start-receipt-lost","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}
+{"round":3,"name":"preflight-connection-lost","action":"start","button":"enabled","writes":0,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":3,"name":"preflight-connection-lost","action":"end","button":"enabled","writes":0,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":3,"name":"end-receipt-lost","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":3,"name":"end-receipt-lost","action":"end","button":"enabled","writes":1,"hint":"Outcome unconfirmed\n\nCheck the scene and the last job receipt in Diagnostics before another command. Studio has not retried it.\n\nRuntime detail\nFailed to fetch\nInspect details →"}
+{"round":3,"name":"legacy-busy","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":3,"name":"legacy-busy","action":"end","button":"enabled","writes":1,"hint":"Station busy\n\nWait for the current operation to finish. Status updates automatically.\n\nRuntime detail\nexperiment_busy\nExperiment desk →"}
+{"round":3,"name":"end-stale-session","action":"start","button":"enabled","writes":1,"hint":"Ready for the final station check."}
+{"round":3,"name":"end-stale-session","action":"end","button":"enabled","writes":1,"hint":"Review experiment setup\n\nThe experiment changed. Check the current task before confirming another operation.\n\nRuntime detail\nexperiment_session_changed\nExperiment desk →"}
+{"round":3,"name":"fci-changes-on-confirm","action":"start","button":"enabled","writes":0,"hint":"Check Franka Desk\n\nInspect the control holder, mode and FCI in Manual control. Confirm Grant in Franka Desk if requested.\n\nRuntime detail\nEnable FCI in Manual control.\nManual control →"}
+{"round":3,"name":"fci-changes-on-confirm","action":"end","button":"enabled","writes":1,"hint":"Support the object before opening the gripper."}

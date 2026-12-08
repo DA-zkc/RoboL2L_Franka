@@ -41,6 +41,41 @@ class InitialPositionTests(unittest.TestCase):
         self.controller.thread.join(10)
         self.assertFalse(self.controller.busy())
 
+    def test_standalone_reset_uses_fixed_reference_and_never_starts_an_experiment(self):
+        import time
+        from robol2l_deploy.operator import OperatorConsole
+        from robol2l_deploy.calibration_lock import calibration_or_return
+        c=self.make_controller()
+        operator=OperatorConsole(self.runtime, Mock(thread=None))
+        ref=self.runtime.capture_initial_position(True)['reference']
+        def reset(key, **kw):
+            args=dict(confirmed=True,target_sha256=ref['sha256'],reset_speed_factor=.3)
+            args.update(kw)
+            c.idle_reset(operator,key,**args)
+            for _ in range(500):
+                job=self.runtime.jobs[key]
+                if job['status'] not in ('accepted','running'):return job
+                time.sleep(.01)
+            self.fail('reset timed out')
+        for kwargs in [dict(confirmed=False),dict(reset_speed_factor=True),dict(reset_speed_factor=0),dict(target_sha256='old')]:
+            with self.assertRaises(ValueError):reset('reject',**kwargs)
+        with calibration_or_return():
+            self.assertIn('busy',reset('capture-busy')['error'])
+        self.runtime.faulted=True
+        self.assertEqual(reset('faulted')['status'],'failed')
+        self.runtime.faulted=False
+        self.assertEqual(self.runtime.adapter.executions,0)
+        self.runtime.adapter.q[:]=.12
+        self.runtime.adapter.gripper=.7
+        receipt=reset('return')['result']
+        self.assertTrue(receipt['ok'],receipt)
+        self.assertEqual(receipt['initial_position_sha256'],ref['sha256'])
+        self.assertEqual(receipt['reset_speed_factor'],.3)
+        self.assertEqual(receipt['gripper_return']['actual_position'],ref['gripper_positions']['primary'])
+        self.assertFalse(self.runtime.allow_motion)
+        self.assertIsNone(c.state)
+        self.assertFalse(list(c.directory.glob('*/experiment.json')))
+
     def test_next_position_can_freeze_measured_gripper_without_changing_station(self):
         self.runtime.adapter.gripper = .75
         self.runtime.capture_initial_position(True)

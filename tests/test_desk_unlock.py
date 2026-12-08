@@ -206,12 +206,11 @@ class DeskUnlockTests(unittest.TestCase):
 
 
 class FaultHandlingTests(unittest.TestCase):
-    def test_native_modes_are_distinguished_and_unknown_never_changes_mode(self):
+    def test_fault_classification_is_read_only_in_every_native_mode(self):
         from robol2l_deploy.adapters.fr3 import FR3Adapter
         adapter = FR3Adapter.__new__(FR3Adapter)
         adapter.driver = Mock()
         adapter._desk_control = Mock()
-        adapter._desk_control.programming.return_value = dict(ok=True, operating_mode='Programming')
         for mode, expected in [('reflex', 'controller_fault'), ('user_stopped', 'user_safety_stop'),
                                ('idle', 'unknown'), ('other', 'unknown'), ('move', 'unknown')]:
             with self.subTest(mode=mode):
@@ -219,7 +218,8 @@ class FaultHandlingTests(unittest.TestCase):
                 adapter.driver.read.return_value = dict(mode_name=mode, has_errors=True, timestamp_s=123)
                 result = adapter.handle_execution_fault()
                 self.assertEqual(result['kind'], expected)
-                self.assertEqual(adapter._desk_control.programming.call_count, int(mode == 'reflex'))
+                self.assertEqual(adapter._desk_control.mock_calls, [])
+                if mode == 'reflex': self.assertIs(result['mode_change_requested'], False)
                 adapter._desk_control.unlock.assert_not_called()
                 adapter.driver.recover.assert_not_called()
 

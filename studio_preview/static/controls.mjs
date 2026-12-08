@@ -8,6 +8,7 @@ export const destinations = Object.freeze({
 });
 const routes = {
   'desk/evidence':['run-evidence','Run evidence & summary'], safety:['recovery-panel','Device recovery'],
+  manual:['recovery-panel','Manual control'],
   'manual/position':['observe-panel','Position & measure'], 'history/records':['history-panel','Manage saved records'],
   'hardware/poses':['exp-fixed-initial','Starting poses'], 'library/profiles':['exp-settings','Model profiles'],
   'library/references':['exp-skills-card','Reference libraries'], 'library/presets':['preset-editor','Task presets'],
@@ -18,9 +19,10 @@ const routes = {
 export const toolTitle = path => routes[path]?.[1];
 const script = src => new Promise((resolve,reject)=>{
   const tag=document.createElement('script');tag.src=src;tag.onload=resolve;
-  tag.onerror=()=>reject(Error('Station controls could not load. Reload Studio.'));document.body.append(tag);
+  tag.onerror=()=>reject(Error('Station controls could not load. Open the page again to retry.'));document.body.append(tag);
 });
 let loading, revision=0;
+const loadedScripts=new Set();
 export async function mountControls(path){
   const root=document.getElementById('station-widgets'); if(!root)return;
   const ticket=++revision, target=routes[path]?.[0];
@@ -34,16 +36,16 @@ export async function mountControls(path){
     const fixed=document.querySelector('#exp-fixed-initial .exp-fold-body');
     for(const id of ['exp-next-position-save','exp-next-position'])fixed.append(document.getElementById(id));
 
-    for(const src of ['/cap-chat.js','/hardware.js','/experiment.js']) await script(src);
+    for(const src of ['/cap-chat.js','/hardware.js','/experiment.js']) if(!loadedScripts.has(src)){await script(src);loadedScripts.add(src);}
   })();
   try {await loading;}catch(e){
+    loading=null;
     if(ticket===revision){root.hidden=false;document.getElementById('station-load-error').textContent=e.message;}return;
   }
   if(ticket!==revision)return;
+  document.getElementById('station-load-error').textContent='';
   root.hidden=false;root.dataset.route=path;
   const el=document.getElementById(target), panel=el.closest('.page-panel');
-  const hand=document.getElementById('studio-hand');
-  hand.hidden=target!=='gripper-control';hand.open=!hand.hidden;
   if(panel)panel.hidden=false;
   const setup=document.getElementById('setup-panel');
   for(const child of setup.children) if(child.tagName==='DETAILS'){

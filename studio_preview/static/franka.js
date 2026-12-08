@@ -1,5 +1,8 @@
-import { operator, stationRequest, openLease, leaseReady, controlHeaders } from "./native.mjs";
-import { activity, diagnosis } from "./adapt.mjs";
+import {ownershipView} from "./ownership.mjs";
+import { operator, stationRequest, endDisplayedExperiment, openLease, leaseReady, controlHeaders, controlPageHint, reconnectControlPage, readDesk } from "./native.mjs";
+import { activity, diagnosis, actionIssue } from "./adapt.mjs";
+// Restore this tab before optional widgets load. No hardware action is requested.
+if (operator) openLease().catch(e=>console.warn("Control page connection unavailable",e.name));
 // A running Runtime can serve updated JS with the previous HTML shell and asset list.
 const hasWidgets = !!document.getElementById("station-widgets");
 const controls = (hasWidgets || !operator)
@@ -37,6 +40,7 @@ const icon = (k) =>
     k +
     '"></use></svg>',
   link = (p, l) => '<a class="fr-link" href="#' + p + '">' + E(l) + " →</a>",
+  actionLink = (p, label) => '<a class="action" href="#' + p + '">' + E(label) + "</a>",
   line = (k, v) =>
     '<div class="fr-line"><span>' +
     E(k) +
@@ -111,6 +115,8 @@ const get = async (path) => {
 };
 const modal = (t, html) => {
   const el = $("#details");
+  dialogSeq++;
+  el.dataset.evidenceRun="";
   $("#modal-body").innerHTML =
     '<h2 id="detail-heading">' + E(t) + "</h2>" + html;
   if (!el.open) el.showModal();
@@ -131,43 +137,50 @@ const mode = () =>
     : setup?.mode === "api"
       ? setup.profiles?.[setup.profile]?.model || "API profile"
       : setup?.codex_model || setup?.mode || "Unknown";
-let deskSample = null, deskIssue="";
-function gateDesk() {
-  if (!operator || s?.capabilities.synthetic) return "";
-  if (
-    !deskSample ||
-    deskSample.owner !== s?.owner ||
-    Date.now() - deskSample.at >= 10000
-  )
-    return deskIssue==="desk_credentials_missing" ? "Desk sign-in required. Open Hardware to enter this session’s Desk credentials." : "Desk state unverified. Inspect Safety & recovery.";
-  const d = deskSample.data;
+let deskSample = null, deskIssue="", deskTicket=0;
+const sameScope=(a,b)=>!!a && !!b && a.owner===b.owner && a.generation===b.generation && a.experiment?.session_id===b.experiment?.session_id;
+const deskReading=(x,at,data)=>({owner:x.owner,generation:x.generation,session:x.experiment?.session_id,at,data});
+const freshDesk=(x=s)=>deskSample && x && deskSample.owner===x.owner && deskSample.generation===x.generation &&
+  deskSample.session===x.experiment?.session_id && Date.now()>=deskSample.at && Date.now()-deskSample.at<10000 ? deskSample.data : null;
+let loginPending = false;
+function showDeskLogin() {
+  if (loginPending) return;
+  modal("Sign in to Franka Desk",
+    note("Sign in to read Desk status. To transfer control, choose Acquire control in Desk access.") +
+    note("Credentials stay in Runtime memory. Changing accounts releases any control held by the previous account. Signing in does not change operating mode or move the robot.") +
+    '<form id="desk-sign-in" autocomplete="off"><label>Desk username<input name="username" required autocomplete="off"></label><label>Desk password<input name="password" type="password" required autocomplete="off"></label><button class="action primary" type="submit">Sign in</button><p role="status" id="desk-login-result"></p></form>');
+}
+function gateDesk(snapshot=s, d=freshDesk(snapshot)) {
+  if (!operator || snapshot?.capabilities.synthetic) return "";
+  if(!d)return deskLoginHint(deskIssue) || "Desk state unverified. Check Manual control.";
+  if(!Object.hasOwn(d,"start_blocker"))return "Waiting for verified Desk start conditions in Manual control.";
   return (
     {
-      desk_execution_required: "Switch to Execution in Safety & recovery.",
+      desk_execution_required: "Switch to Execution in Manual control.",
       desk_brakes_locked: "Inspect the joint brakes in Safety & recovery.",
-      desk_fci_inactive: "Enable FCI in Safety & recovery.",
+      desk_fci_inactive: "Enable FCI in Manual control.",
       desk_recovery_pending: "Resolve the reported recovery in Desk.",
     }[d.start_blocker] ||
     (d.start_blocker ? "Inspect the Desk recovery prompt." : "")
   );
 }
-async function sampleDesk(x) {
+async function sampleDesk(x,checkingStart=false) {
   if (
     !operator ||
-    (x?.capabilities.synthetic && page !== "manual") ||
-    !leaseReady() ||
-    (x.hand_busy ?? x.experiment.busy)
+    loginPending || manualPending || (deskMovePending && !checkingStart) || (x?.capabilities.synthetic && page!=="desk" && !manualVisible()) ||
+    ((x.hand_busy ?? x.experiment.busy) && !x.experiment.review_token)
   )
     return;
+  const ticket=++deskTicket, started=Date.now();
   try {
-    const v = await stationRequest("desk-operation", { action: "status" }, x);
+    const v = await readDesk(x);
+    if(ticket!==deskTicket || !sameScope(s,x))return false;
     deskIssue=v.ok ? "" : v.error || "";
-    deskSample =
-      v.ok && v.state && s?.owner === x.owner
-        ? { owner: x.owner, at: Date.now(), data: v.state }
-        : null;
+    deskSample=v.ok && v.state ? deskReading(x,started,v.state) : null;
+    return !!freshDesk(x);
   } catch (e) {
-    deskIssue=e.message;deskSample = null;
+    if(ticket===deskTicket && sameScope(s,x)){deskIssue=e.message;deskSample=null;}
+    return false;
   }
 }
 const currentModel = () =>
@@ -176,7 +189,7 @@ const modelOptions = () => [
   ...(setup?.codex_model ? [["codex", setup.codex_model]] : []),
   ...Object.entries(setup?.profiles || {}).map(([k, v]) => [
     k,
-    v.name + " · " + v.model,
+    [String(v.name||k).replace("默认 / Default","Default"),v.model].filter(Boolean).join(" · "),
   ]),
 ];
 const parameter = () =>
@@ -196,7 +209,7 @@ const parameter = () =>
         "</button>",
     )
     .join("") +
-  '</div></fieldset><label title="FR3 experiment speed factor">Recommended experiment speed <span class="speed-unit">FR3 factor · (0, 1]</span><input data-draft="speed" type="number" step="any" max="1" value="' +
+  '</div></fieldset><label title="FR3 experiment speed factor"><span class="speed-prefix">Recommended </span><span class="speed-caption">experiment speed <span class="speed-unit">(0 &lt; s ≤ 1) · FR3 factor</span></span><input data-draft="speed" type="number" step="any" max="1" value="' +
   E(draft.speed) +
   '"></label>' +
   (draft.meta === "with"
@@ -209,7 +222,7 @@ const parameter = () =>
     : "") +
   "</div>";
 const cam = () =>
-  '<section class="camera"><div class="camtools"><h2>Workcell view</h2><label>Channel <select id="channel">' +
+  '<section class="camera"><div class="camtools"><h2>Workcell view</h2><button class="viewall" data-all-views aria-label="View all cameras">' + icon("grid-2x2") + ' All views</button><label>Channel <select id="channel">' +
   opt("rgb", "Color", channel) +
   opt("depth", "Depth", channel) +
   '</select></label></div><div class="screen"><img id="frame" hidden alt="Selected Franka camera"><span id="frame-note">Waiting for a camera frame</span><button class="expand" data-full title="Enlarge camera view">' +
@@ -227,18 +240,55 @@ const cam = () =>
         "</button>",
     )
     .join("") +
-  "</div><small>FR3 · RGB-D</small></div></section>";
+  '</div><small id="camMeta"></small></div></section>';
 const cameraRoles = ["global", "wrist"];
-function calibrationViews() {
+let calBand="rgb",calPane="results",libraryTab="tasks";
+function calibrationViews(prefix="frame") {
   return '<div class="calibration-views">' + cameraRoles.map(role => {
     const label = role === "global" ? "Global camera" : "Wrist camera";
-    const id = "frame-" + role;
+    const id = prefix+"-" + role;
     return '<section class="camera"><div class="camtools"><h2>' + label +
-      '</h2><small>Live · RGB</small></div><div class="screen"><img id="' + id +
+      '</h2><small data-view-channel>'+E((prefix==='grid'?channel:calBand)==='depth'?'Depth':'Color')+'</small></div><div class="screen"><img id="' + id +
       '" hidden alt="' + label + ' color view"><span id="' + id +
       '-note">Waiting for a camera frame</span></div></section>';
   }).join("") + '</div>';
 }
+const depthRecording = () => s?.experiment?.recording_channels?.includes("depth") === true;
+const recordingChoices = () => ["Global","Wrist"].flatMap(x=>[
+  [x,x.toLowerCase(),x+" color"], ...(depthRecording()?[[x+"Depth",x.toLowerCase()+":depth",x+" depth"]]:[])
+]);
+const startTarget = x => x?.experiment?.next_experiment_initial_position?.reference || x?.experiment?.initial_position_config?.reference;
+const describeTarget = ref => {
+  if(!ref)return "No saved target is configured.";
+  const joints=ref.joint_positions?.primary, opening=ref.gripper_positions?.primary;
+  return (ref.scope==="next_experiment"?"One-time experiment target":"Saved station target")+" · "+
+    (Array.isArray(joints)?joints.map(v=>Number(v).toFixed(2)).join(", ")+" rad":"unavailable joints")+" · "+
+    (Number.isFinite(opening)?(8*opening).toFixed(1)+" cm opening":"unverified gripper target");
+};
+const startBinding = x => JSON.stringify([x?.owner,x?.experiment.session_id,
+  x?.experiment.next_experiment_initial_position?.reference?.sha256,
+  x?.experiment.initial_position_config?.reference?.sha256,currentModel(),mode()]);
+let pendingReturn=null;
+const resetFactor = () => page==="calibration" ? 0.3 : Number(draft.reset);
+function resetReason(){
+  if(manualPending || deskMovePending)return "Wait for the current station request.";
+  if(pendingReturn?.owner && pendingReturn.owner===s?.owner && pendingReturn.generation===s?.generation)return "A reset receipt is pending. Inspect the current job in Hardware before another return.";
+  if(!operator||!leaseReady())return "Open the operator console to reset.";
+  if(!s?.experiment?.idle_reset_supported)return "Standalone reset is unavailable in this Runtime.";
+  if(isRun()||s?.experiment?.busy||s?.capabilities?.busy)return "Wait for the station to become idle.";
+  if(!s?.experiment?.initial_position_config?.reference?.sha256)return "Record a fixed start in Hardware first.";
+  if(!(resetFactor()>0&&resetFactor()<=1))return "Set a reset speed above zero and at most one in Review setup.";
+  // The preparation shortcut checks device readiness on click. Calibration keeps its live gate.
+  return page==="desk" ? "" : resetSafetyReason(s,freshDesk());
+}
+function resetSafetyReason(current,desk){
+  if(current.capabilities.paused||current.capabilities.faulted)return "Inspect Safety & recovery before resetting.";
+  if(!current.capabilities.synthetic && desk?.has_control!==true)return "Verify Studio control in Manual control.";
+  return gateDesk(current,desk);
+}
+const openHandButton=()=>'<button type="button" class="action" data-task-open aria-describedby="task-hand-status" disabled>Open gripper</button>';
+const openHandStatus=()=>'<small id="task-hand-status" role="status"></small>';
+function resetButton(){return '<button type="button" class="action" data-idle-reset disabled>Reset</button>';}
 function form() {
   return (
     '<div class="workform"><div class="kicker">Experiment preparation</div><h2>New experiment</h2><label title="Task goal">Task goal<textarea data-draft="goal" rows="2" placeholder="What should the robot do?">' +
@@ -247,29 +297,31 @@ function form() {
     E(draft.criteria) +
     '</textarea></label><div id="params">' +
     parameter() +
-    '</div><div class="prepstrip" id="preflight"></div><div class="draft-actions"><button class="action" data-review data-action="review">Review setup →</button>' +
-    link("library", "Load a saved task") +
-    link("manual", "Correct the scene") +
-    "</div><small>" +
+    '</div><div class="prepstrip" id="preflight"></div><div class="draft-actions">' + command("start","Start experiment",false) + openHandButton() + resetButton() + '<button type="button" class="action" data-review>Review setup</button>' +
+    actionLink("library", "Load a saved task") +
+    actionLink("manual", "Correct the scene") +
+    '</div><div class="draft-notes"><small id="start-hint" role="status"></small>'+openHandStatus()+'<small data-reset-hint></small><small>' +
     (operator
       ? "Draft stays in this tab until you start."
       : "Draft stays in this tab. Starting a run is locked in preview.") +
-    "</small></div>"
+    "</small></div></div>"
   );
 }
 const command = (k, l, ok = true) =>
   '<button class="action" data-run-action="' +
   k +
   '" ' +
-  (operator && leaseReady() && ok ? "" : "disabled") +
+  (operator && (k==="end" || leaseReady()) && ok ? "" : "disabled") +
   ">" +
   E(l) +
   "</button>";
-function reviewBlockers(){
+function reviewBlockers(checkingOwnMove=false,current=s){
   const num = (x) => Number.isFinite(+x) && +x > 0 && +x <= 1,
     missing = [
-      gateDesk(),
-      isRun() && "Finish the current experiment first.",
+      operator && !leaseReady() && "Waiting for the control page to reconnect.",
+      gateDesk(current),
+      (manualPending || (deskMovePending && !checkingOwnMove)) && "Wait for the current station request.",
+      current?.experiment?.session_id && !["idle","completed","stopped","exhausted"].includes(current.experiment.status) && "Finish the current experiment first.",
       draft.model && draft.model!==currentModel() && "Apply this model in Tasks & models before starting.",
       !setup && "Waiting for current model and reference settings.",
       !draft.goal.trim() && "Enter a task goal.",
@@ -278,17 +330,19 @@ function reviewBlockers(){
       !num(draft.reset) && "Reset speed must be above 0 and at most 1.",
       !draft.meta && "Choose a Meta condition.",
       draft.meta === "with" && !draft.lib && "Select a named library.",
-      !s && "Runtime status is unavailable.",
-      s?.experiment?.initial_position_config?.required &&
-        !s.experiment.initial_position_config.configured &&
+      !current && "Runtime status is unavailable.",
+      startTarget(current) && !Number.isFinite(startTarget(current).gripper_positions?.primary) &&
+        "The starting pose has no gripper opening. Record it again in Hardware → Starting poses.",
+      current?.experiment?.initial_position_config?.required &&
+        !current.experiment.initial_position_config.configured &&
         "Starting pose is unverified.",
-      s?.capabilities?.busy && "Station busy. Wait for the current receipt.",
-      s?.experiment?.busy && "An experiment operation is in progress.",
+      current?.capabilities?.busy && "Station busy. Wait for the current receipt.",
+      current?.experiment?.busy && "An experiment operation is in progress.",
     ].filter(Boolean);
   return missing;
 }
 function review() {
-  reviewed = {owner:s?.owner, run:s?.experiment.session_id, pose:s?.experiment.initial_position_config?.reference?.sha256, model:currentModel()};
+
   const missing=reviewBlockers();
   return modal(
     "Review experiment setup",
@@ -296,6 +350,7 @@ function review() {
       note(
         "Start can return the arm and gripper to the recorded target before capturing the initial scene.",
       ) +
+      line("Return target",describeTarget(startTarget(s))) +
       line("Task goal", draft.goal || "Missing") +
       line("Success criteria", draft.criteria || "Missing") +
       line(
@@ -324,29 +379,13 @@ function review() {
       ) +
       fold(
         "Record camera video",
-        ["Global", "Wrist"]
-          .map(
-            (x) =>
-              '<label><input type="checkbox" data-check="record' +
-              x +
-              '" ' +
-              (draft["record" + x] ? "checked" : "") +
-              "> " +
-              x +
-              "</label>",
-          )
-          .join(" "),
+        recordingChoices().map(([field,key,label])=>'<label><input type="checkbox" data-check="record'+field+'" '+(draft["record"+field]?"checked":"")+'> '+label+'</label>').join(" ") +
+        note(depthRecording()?"Depth includes a preview video and metric frames in the run export.":"This Runtime supports color recording only."),
       ) +
       '<div class="fr-line"><span>Preflight</span><b id="preflight-feedback">'+E(missing.join(" ") || "Ready for the final station check.")+'</b></div>' +
       '<div class="fr-actions">' +
-      command(
-        "start",
-        "Start experiment",
-        !missing.length &&
-          (!draft.model || draft.model === currentModel()) &&
-          !isRun(),
-      ) +
-      link("hardware", "Inspect hardware") +
+      '<button class="action" data-close>Done</button>' +
+      actionLink("hardware", "Inspect hardware") + actionLink("manual","Manual control") +
       "</div></div>",
   );
 }
@@ -365,7 +404,7 @@ function rail() {
         s?.capabilities?.motion_enabled === true
           ? "Enabled in Runtime"
           : s?.capabilities?.motion_enabled === false
-            ? "Disabled in Runtime"
+            ? (["generating","reviewing"].includes(s?.experiment?.status)?"Held during "+(s.experiment.status==="generating"?"generation":"review"):"Disabled in Runtime")
             : "Unknown",
       ],
     ]
@@ -377,43 +416,37 @@ function rail() {
 }
 function desk(force) {
   const key = "desk/" + (isRun() ? s.experiment.session_id : "draft");
-  if (force || part !== key) {
-    part = key;
-    $("#body").innerHTML =
-      '<div id="rail"></div><div class="deskline ' +
-      (isRun() ? "running-desk" : "") +
-      '">' +
-      cam() +
-      '<section class="taskarea" id="task">' +
-      (isRun() ? "" : form()) +
-      '</section></div><section class="logarea"><div class="sectionhead"><h2>Experiment record</h2>' + (embeddedTools ? link("desk/evidence","Run evidence & summary") : "") + '</div><div id="log"></div></section>';
+  if (!$("#body .deskline")) {
+    $("#body").innerHTML = '<div id="rail"></div><div class="deskline">'+cam()+
+      '<section class="taskarea"><div id="task"></div><div id="task-scene" hidden></div></section></div><section class="logarea"><div class="sectionhead"><h2>Experiment record</h2>' +
+      "" + '</div><div id="log"></div></section>';
     resetFrame();
+    part = "";
   }
+  const scene=$("#task-scene");
+  if(scene && part!==key){scene.hidden=true;scene.replaceChildren();manualMessage="";}
+  if(!s?.experiment){
+    part="unverified";sub("rail",rail());
+    const busy=err==="busy",loading=err==="loading";
+    sub("task","<h2>"+(busy?"Station busy":loading?"Reading Runtime…":"Experiment status unavailable")+"</h2>"+
+      note(busy?"Another operation is using the station. Status will refresh automatically.":"Wait for a current Runtime reading before starting or continuing.")+link("hardware","Inspect hardware"));
+    sub("log",note("Waiting for the current experiment record."));return;
+  }
+  if(part!==key && !isRun()) sub("task",form());
+  part=key;
   sub("rail", rail());
   const e = s?.experiment || {};
-  if (isRun())
-    sub(
-      "task",
-      '<div class="workform"><div class="kicker">Current experiment</div><h2>' +
-        E(e.goal?.length > 160 ? e.goal.slice(0, 157) + "…" : e.goal) +
-        "</h2>" +
-        ((e.goal || "").length > 160 || (e.criteria || "").length > 220
-          ? fold(
-              "Full task and success criteria",
-              note(e.goal) + note(e.criteria || ""),
-            )
-          : note(e.criteria || "")) +
-        line("Phase", title(e.status)) +
-        line("Counted versions", e.attempts) +
-        line("Next step", title(e.reason || e.status)) +
-        '<div id="activity" role="status"></div>' +
-        (e.error_category || e.status === "waiting_operator"
-          ? note(diagnosis(s, err)[1]) +
-            link(diagnosis(s, err)[2], rooms[diagnosis(s, err)[2]][0])
-          : "") +
-        stageActions(e) +
-        "</div>",
-    );
+  if(!isRun() && $("#run-controls") && $("#details").open)$("#details").close();
+  $("#task").closest(".deskline").classList.toggle("running-desk",!!isRun());
+  cameraInfo();
+  if (isRun()){
+    sub("task", timeline(e));
+    paintManual();
+    if($("#run-controls") && $("#details").open){
+      if($("#run-controls").dataset.session===e.session_id) sub("run-controls",runControls(e));
+      else $("#details").close();
+    }
+  }
   else
     sub(
       "preflight",
@@ -442,11 +475,13 @@ function desk(force) {
           : "No active experiment.",
       ) + link("history", "View run history"),
     );
+    refreshPreflight();
+    paintManual();
     return;
   }
   if (!chosen || chosen !== e.session_id) {
     record = null;
-    chosen = e.session_id || "";
+    discardArchive();chosen = e.session_id || "";
     lastRecord = 0;
     recordTicket++;
     recordBusy = false;
@@ -463,211 +498,197 @@ function desk(force) {
     loadRecord(chosen);
   paintActivity();
 }
+const waitingStates=["waiting_reset","paused","interrupted","waiting_operator","error"];
 function stageActions(e) {
-  const n = e.status;
-  let a = [];
-  if (["waiting_reset", "paused", "interrupted"].includes(n))
-    a = ["Authorize reset and continue"];
-  else if (n === "waiting_operator")
-    a = ["Record intervention", "Confirm scene and continue"];
-  else if (e.initialization_retry_available) a = ["Retry initial capture"];
-  else if (e.model_retry_supported || e.review_retry_supported)
-    a = [e.review_retry_supported ? "Retry review" : "Retry model request"];
-  else if (n === "error")
-    a = ["Record intervention", "Confirm scene and continue"];
-  else if (e.busy) a = ["Pause dispatch"];
-  return (
-    (n === "paused"
-      ? note(
-          "Inspect the scene before authorizing a reset. Opening the desk never resumes motion.",
-        )
-      : "") +
-    '<div class="fr-actions">' +
-    a
-      .map((label) =>
-        command(
-          {
-            "Authorize reset and continue": "confirm-reset",
-            "Confirm scene and continue": "confirm-reset",
-            "Record intervention": "note",
-            "Retry initial capture": "retry-initialization",
-            "Retry model request": "retry-model",
-            "Retry review": "retry-review",
-            "Pause dispatch": "pause",
-          }[label],
-          label,
-          label === "Pause dispatch" || !e.busy,
-        ),
-      )
-      .join("") +
-    command("end", "End experiment", !e.busy) +
-    "</div>" +
-    link("safety", "Inspect blocker")
-  );
+  const waiting=waitingStates.includes(e.status);
+  const reset=((waiting && !e.busy) || (e.review_token && !s?.capabilities?.busy)) && !manualPending && !deskMovePending && !s?.capabilities?.paused && !s?.capabilities?.faulted && !gateDesk();
+  const retry=e.initialization_retry_available?"retry-initialization":e.review_retry_supported?"retry-review":e.model_retry_supported?"retry-model":null;
+  const extra=retry?command(retry,{"retry-initialization":"Retry initial capture","retry-review":"Retry review","retry-model":"Retry model request"}[retry],!e.busy):
+    waiting?command("confirm-reset",e.attempts>=(e.maximum_attempts??8)?"Continue to final assessment":"Reset and continue",!manualPending && !deskMovePending && !e.busy && !e.model_failure_blocks_reset && !gateDesk()):"";
+  return '<div class="experiment-stops">'+openHandButton()+command("return","Reset",reset)+extra+command("pause","Stop next dispatch",e.busy && !["paused","ending"].includes(e.status) && !s?.capabilities?.paused)+
+    command("end",e.status==="ending"?"Ending…":"End experiment",e.status!=="ending")+'</div>'+openHandStatus();
+}
+function runControls(e){
+  return line("Phase",phaseLabel(e))+note("Reset restores the saved pose. Reset and continue also authorizes the next experiment step.")+
+    (e.review_token?note("You can adjust the hand, move the arm, or reset while the model reviews the saved observation."):e.busy?note("You can end the experiment now. Any command already sent may finish."):"")+
+    (e.reason?line("Last recorded event",title(e.reason)):"")+
+    (e.assistance_request?fold("Assistance request",pre(e.assistance_request)):"")+
+    '<div class="fr-actions">'+(["waiting_operator","error"].includes(e.status)?command("note","Record intervention",!e.busy):"")+
+    actionLink("safety","Safety & recovery")+"</div>";
+}
+function phaseLabel(e){
+  return ({waiting_reset:"Awaiting reset",waiting_operator:"Operator attention needed",error:"Run error"})[e.status]||heading(e.status);
+}
+function timeline(e){
+  const attention=waitingStates.includes(e.status);
+  return '<div class="runhead"><span class="runlabel">Current experiment</span><span class="attempts">Attempts <b>'+E(e.attempts??"—")+' / '+E(e.maximum_attempts??8)+'</b></span></div>'+
+    '<h2 class="runstate '+(attention?'attention':'')+'">'+E(phaseLabel(e))+'</h2>'+stageActions(e)+
+    '<p class="note">'+(e.status==='ending'?'End requested. Waiting for outstanding receipts.':e.busy?'End experiment stops further dispatch and saves the run.':'Stopping the next dispatch lets the current action finish. Ending the experiment keeps its record.')+'</p>'+
+    (e.error_category||e.status==="error"||e.status==="waiting_operator"?
+      (e.reason?line("Recorded reason",title(e.reason)):"")+note(diagnosis(s,err)[1])+link(diagnosis(s,err)[2],rooms[diagnosis(s,err)[2]][0]):
+      attention && gateDesk()?note(gateDesk())+link(deskSample?.data?.start_blocker==="desk_brakes_locked"||deskSample?.data?.start_blocker==="desk_recovery_pending"?"safety":"manual","Inspect Desk status"):
+      e.status==="waiting_reset"?note("Review the scene before authorizing the next attempt."):
+      e.status==="reviewing"?note(e.review_token?"Review uses the saved observation. Manual adjustments and reset do not start the next attempt.":"Review uses the saved observation."):"")+
+    '<p id="activity" class="agent-activity" role="status"></p>'+
+    '<div class="brief"><div class="brieftop"><span>Task</span>'+btn("data-brief","Full brief →")+'</div><p class="task-excerpt" dir="auto">'+E(e.goal||"No goal recorded.")+'</p></div>'+
+    '<div class="runlinks">'+btn("data-inspect-versions","Inspect versions →")+btn("data-controls","Run controls →")+btn('data-scene aria-controls="task-scene"',"Correct the scene")+'</div>';
 }
 function paintActivity() {
   const el = $("#activity");
   if (!el) return;
   const v = activity(s, act);
-  el.className = "fr-watch";
+  el.className = "agent-activity";
+  el.hidden = !v;
   el.dataset.warn = String(v?.[1] || false);
-  el.textContent = v?.[0] || "";
+  const html=v?"<strong>Coding agent</strong> · "+E(v[0]):"";
+  if(el.innerHTML!==html)el.innerHTML=html;
+}
+function videoEvidence(session, videos){
+  return Object.entries(videos||{}).map(([key,v])=>{
+    const label=key.includes(":depth")?key.replace(":depth"," depth"):key+" color";
+    if(!v.written||!v.file)return note(label+" recording unavailable. "+(v.error||"No frames were recorded.")+" Check Hardware before the next run.");
+    const q=new URLSearchParams({id:session,file:v.file});
+    const playback="/api/playback?"+q, original="/api/video?"+q;
+    const legacy=operator && record?.view_schema!==2 && location.origin==="http://127.0.0.1:8771";
+    const play=legacy?'<a class="action" href="http://127.0.0.1:8785'+E(playback)+'" target="_blank" rel="noopener">Play recording ↗</a>':
+      '<button class="action" data-play-recording>Play recording</button>';
+    return '<figure><figcaption>'+E(heading(label))+' · '+E(v.frames??"—")+' frames</figcaption><video hidden controls playsinline preload="none" data-play-url="'+E(playback)+'" aria-label="'+E(label)+'"></video>'+
+      '<div class="fr-actions">'+play+'<a class="action" download="'+E(v.file)+'" href="'+E(original)+'">Download original MP4</a></div><span role="status"></span></figure>'+
+      (v.depth_data_file?line("Metric frames in evidence ZIP",v.depth_data_file):"");
+  }).join("");
+}
+const tabs = [["versions","Versions & code"],["events","Timeline"],["initial","Initial scene"],["inputs","Agent input"],["result","Outcome & export"]];
+const segments = (key, options, active) => '<div class="switches" role="group" aria-label="'+E(key)+'">'+options.map(([k,label])=>
+  '<button data-'+key+'="'+E(k)+'" aria-pressed="'+(k===active)+'">'+E(label)+'</button>').join("")+'</div>';
+const btn = (attr,label) => '<button type="button" class="action" '+attr+'>'+E(label)+'</button>';
+const heading = value => title(value).replace(/^./, c=>c.toUpperCase());
+const archive = rid => '<a class="action" download href="/api/export?id='+encodeURIComponent(rid)+'">Export evidence ZIP ↓</a>';
+let selection = {}, dialogSeq = 0, archiveCache=null,archiveRead=null;
+function recordSelection(r){
+  if(selection.id!==r.session_id) selection={id:r.session_id,tab:"versions"};
+  const vs=r.versions||[], v=vs.find(x=>x.version===selection.version)||vs.at(-1);
+  const ps=v?.programs||[], p=ps.find(x=>x.program_id===selection.revision)||ps.at(-1);
+  return {vs,v,ps,p};
+}
+function replaySection(r,v){
+  const ready=operator && leaseReady() && v.status==="finished" && !!s && !s.experiment?.busy && (!isRun()||s.experiment.session_id===r.session_id);
+  return fold("Independent replay",line("Replay target",v.programs?.at(-1)?.program_id || "Original program")+
+    (v.replays||[]).map((x,i)=>fold("Rerun "+(i+1)+" · "+title(x.status),line("Program",x.program_id)+line("Receipt",x.id)+note(x.reason||"")+videoEvidence(r.session_id,x.videos))).join("")+
+    '<div class="fr-actions"><label><input type="checkbox" data-rerun-record '+(ready?'':'disabled')+'> Global color</label>'+
+    (depthRecording()?'<label><input type="checkbox" data-rerun-depth '+(ready?'':'disabled')+'> Global depth</label>':'')+
+    '<button class="action" data-rerun="'+E(v.version)+'" '+(ready?'':'disabled')+'>Reset &amp; rerun</button></div>');
+}
+function eventList(events) {
+  return events?.length ? '<ol class="fr-events">'+events.map(x=>'<li><time>'+E(Number.isFinite(x.time)?new Date(x.time*1000).toLocaleTimeString():"")+
+    '</time> <b>'+E(heading(x.status||x.node||x.kind||x.event||"Event"))+'</b> '+E(x.note||x.reason||x.detail||"")+'</li>').join("")+'</ol>' : note("No entries recorded.");
 }
 function renderRecord(r) {
-  if (!r) return note("Record unavailable.");
-  const m = r.reference_material;
-  const refs = m
-    ? m.status === "present"
-      ? "With Meta · " + (m.names || []).join(", ")
-      : m.status === "absent"
-        ? "Without Meta"
-        : "Unknown"
-    : "Not recorded";
-  return (
-    '<div class="fr-list">' +
-    line("Run", r.session_id) +
-    line("Result", title(r.outcome || r.status)) +
-    line(
-      "Independent physical success",
-      r.physical_task_success === true ? "Verified" : "Not verified",
-    ) +
-    line("Meta guidance", refs) +
-    (m?.sha256
-      ? line("Reference SHA-256", m.sha256)
-      : m?.status === "present"
-        ? note(
-            "This older record has no frozen reference digest. See its recorded model inputs in the export.",
-          )
-        : "") +
-    (r.reason ? line("Recorded reason", r.reason) : "") +
-    fold(
-      "Run details and review",
-      pre({
-        goal: r.goal,
-        criteria: r.criteria,
-        model: r.model,
-        completion: r.completion_report,
-        summary: r.operator_summary,
-        interventions: r.interventions,
-        steps: r.steps,
-      }),
-    ) +
-    (r.versions || [])
-      .map((v) =>
-        fold(
-          v.version + " · " + title(v.outcome || v.status),
-          line("Reason", v.reason) +
-            line("Review", obj(v.post)) +
-            (v.failure ? pre(v.failure) : "") +
-            (v.programs || [])
-              .map((p) =>
-                fold(
-                  (p.program_id || "Revision") +
-                    " · " +
-                    title(p.outcome || p.status),
-                  line("Source SHA-256", p.source_sha256) +
-                    line("Reason", p.reason) +
-                    (p.error ? pre(p.error) : "") +
-                    (p.rejected?.length
-                      ? fold("Machine checks", pre(p.rejected))
-                      : "") +
-                    fold(
-                      "Source code",
-                      pre(
-                        (p.source || "No source recorded")
-                          .split("\n")
-                          .map((l, i) => String(i + 1).padStart(3) + "  " + l)
-                          .join("\n"),
-                      ),
-                    ) +
-                    fold(
-                      "Execution trace · " + p.calls.length + " calls",
-                      p.calls.length
-                        ? p.calls
-                            .map(
-                              (c) =>
-                                '<button class="receipt" data-call="' +
-                                E(c.id) +
-                                '" data-prog="' +
-                                E(p.program_id) +
-                                '" data-ver="' +
-                                E(v.version) +
-                                '"><b>L' +
-                                E(c.line ?? "—") +
-                                "</b> " +
-                                E(c.tool) +
-                                " · " +
-                                (c.ok === true
-                                  ? "OK"
-                                  : c.ok === false
-                                    ? "Failed"
-                                    : "Unknown") +
-                                " →</button>",
-                            )
-                            .join("")
-                        : note("No calls recorded."),
-                    ) +
-                    fold(
-                      "PRE-A / PRE-B / POST",
-                      pre({ pre_a: p.pre_a, pre_b: p.pre_b, post: p.post }),
-                    ),
-                ),
-              )
-              .join("") +
-            Object.entries(v.videos || {})
-              .map(([k, x]) =>
-                x.written && x.file
-                  ? '<video controls preload="none" aria-label="' +
-                    E(k) +
-                    ' recording" src="/api/video?' +
-                    new URLSearchParams({ id: r.session_id, file: x.file }) +
-                    '"></video>'
-                  : "",
-              )
-              .join("") +
-            '<div class="fr-actions"><label><input type="checkbox" data-rerun-record ' +
-            (operator ? "" : "disabled") +
-            '> Record rerun</label><button class="action" data-rerun="' +
-            E(v.version) +
-            '" ' +
-            (operator &&
-            leaseReady() &&
-            v.status === "finished" &&
-            !s?.experiment?.busy &&
-            (!isRun() || s.experiment.session_id === r.session_id)
-              ? ""
-              : "disabled") +
-            ">Reset &amp; rerun</button></div>",
-        ),
-      )
-      .join("") +
-
-    '<a class="fr-link" download href="/api/export?id=' +
-    encodeURIComponent(r.session_id) +
-    '">Export evidence ZIP ↓</a></div>'
-  );
+  if(!r)return note("Reading experiment evidence…");
+  const {vs,v,ps,p}=recordSelection(r), tab=selection.tab;
+  let body="";
+  if(tab==="versions" && !v)body=note(r.status==="generating"?"Generating v"+String(r.attempts??0).padStart(2,"0")+". Source and execution feedback appear here when the Runtime records them.":"No program versions recorded yet.");
+  if(tab==="versions" && v){
+    const counted=v.counted??p?.counted;
+    body=segments("version",vs.map(x=>[x.version,x.version]),v.version)+
+      '<div class="revision"><div>'+line("Version outcome",heading(v.outcome||v.status))+line("Counted attempt",counted===true?"Yes":counted===false?"No":"Not recorded")+
+      '</div><label>Program revision <select id="revision" '+(!ps.length?'disabled':'')+'>'+ps.map((x,i)=>opt(String(i),(x.program_id||"Original program")+" · "+heading(x.status||v.status),String(ps.indexOf(p)))).join("")+'</select></label></div>'+
+      '<div class="trace-entry"><div><h3>Code execution</h3><span>'+(p?.calls?.length??0)+' recorded calls</span></div>'+
+      (p?.calls?.length?btn('data-trace="0"','View execution trace'):"")+'</div>'+
+      fold("Program source",(p?.source_sha256?line("Source SHA-256",p.source_sha256):"")+pre(p?.source?p.source.split("\n").map((x,i)=>String(i+1).padStart(3)+"  "+x).join("\n"):"Source not recorded yet."))+
+      fold("PRE-A · analysis and PRE-B · prediction",pre(p?.player_pre||{analysis:p?.pre_a??null,prediction:p?.pre_b??null}))+
+      fold("Execution feedback and measured motion",pre({reason:p?.reason||v.reason, failure:v.failure, error:p?.error,feedback:p?.feedback,motion:p?.motion||v.motion,machine_checks:p?.rejected}))+
+      fold("POST · review",pre(p?.player_post||p?.post||v.post||"Awaiting review"))+
+      fold("Observation references",pre({before:p?.before||v.before,after:p?.after||v.after}))+videoEvidence(r.session_id,p?.videos||v.videos)+replaySection(r,v);
+  }
+  if(tab==="events")body=section("Stage history",eventList(r.events))+fold("Pipeline steps",pre(r.steps||[]))+section("Human interventions",eventList(r.interventions))+
+    fold("Model progress and failures",pre(r.model_failures||r.model_failure))+fold("Independent replays",pre(r.replays||[]));
+  if(tab==="initial"){
+    const i=r.initial;
+    body=(i?line("Initial observation",i.observation_id)+(Number.isFinite(i.time)?line("Captured",new Date(i.time*1000).toLocaleString()):"")+
+      '<div class="thumbs">'+(i.images||[]).map(x=>{
+        // The original Runtime image read is restricted to the current session.
+        const current=operator && r.session_id===s?.experiment?.session_id;
+        if(operator && !current && r.view_schema!==2)
+          return '<figure><button class="action" data-archived-frame="'+E(x.file)+'">View '+E(x.camera)+' initial frame</button></figure>';
+        const url=current?"/api/hardware/experiment/image?"+new URLSearchParams({session:r.session_id,file:x.file}):"/api/initial-image?"+new URLSearchParams({id:r.session_id,file:x.file});
+        return '<figure><img data-frozen loading="lazy" alt="'+E(x.camera)+' initial frame" src="'+E(url)+'"><figcaption>'+E(heading(x.camera))+'</figcaption></figure>';
+      }).join("")+'</div>'+fold("Initial observation and device binding",pre(i)):note("No frozen initial observation is available in this record."))+
+      fold("Frozen reset target",pre(r.initial_position))+archive(r.session_id);
+  }
+  if(tab==="inputs")body=section("Archived agent input",note("Inspect the messages saved for each model request. Images are represented by recorded references and hashes.")+
+    btn("data-requests","Browse recorded requests"))+archive(r.session_id);
+  if(tab==="result"){
+    const m=r.reference_material;
+    body=line("Model outcome",heading(r.outcome||r.status))+line("Independent physical success",r.physical_task_success===true?"Verified":"Not verified")+
+      line("Meta guidance",m?.status==="present"?"With Meta · "+(m.names||[]).join(", "):m?.status==="absent"?"Without Meta":"Not recorded")+
+      (m?.sha256?line("Reference SHA-256",m.sha256):"")+line("Run",r.session_id)+(r.reason?line("Recorded reason",title(r.reason)):"")+
+      fold("Run details and review",pre({goal:r.goal,criteria:r.criteria,model:r.model,completion:r.completion_report,summary:r.operator_summary}))+
+      '<div class="fr-actions">'+(embeddedTools && r.session_id===s?.experiment?.session_id?actionLink("desk/evidence","Run evidence & summary"):"")+archive(r.session_id)+"</div>";
+  }
+  return (page==="history"?"<h2>Selected run</h2>":"")+segments("record-tab",tabs,tab)+'<div class="record-content">'+body+'</div>'+(page==="history"?btn('data-reuse '+(isRun()?'disabled':''),'Use task in a new draft'):'');
 }
+function drawRecord(){
+  const el=$("#log");
+  if(!el||!record||record.session_id!==chosen)return;
+  const html=renderRecord(record);
+  if(el._lastMarkup===html)return;
+  const opened=[...el.querySelectorAll("details[open]")].map(x=>x.firstElementChild.textContent);
+  const playing=[...el.querySelectorAll("video[data-play-url][src]")];
+  const checks=[...el.querySelectorAll(".fr-actions input:checked")].map(x=>({...x.dataset}));
+  const selected=recordSelection(record), scope=JSON.stringify([chosen,selection.tab,selected.v?.version,selected.p?.program_id]);
+  const preserve=el.dataset.scope===scope;
+  sub("log",html);
+  el.dataset.scope=scope;
+  if(preserve){
+    for(const old of playing){const fresh=[...el.querySelectorAll("video[data-play-url]")].find(x=>x.dataset.playUrl===old.dataset.playUrl);if(fresh){fresh.replaceWith(old);old.parentElement.querySelector("[data-play-recording]").hidden=true;}}
+    for(const d of el.querySelectorAll("details"))d.open=opened.includes(d.firstElementChild.textContent);
+    for(const c of el.querySelectorAll(".fr-actions input"))if(!c.disabled)c.checked=checks.some(x=>Object.keys(x)[0] in c.dataset);
+  }
+}
+const evidenceModal=(name,html)=>{modal(name,html);$("#details").dataset.evidenceRun=chosen;};
+function showTrace(offset){
+  if(!record||record.session_id!==chosen)return;
+  const {v,p}=recordSelection(record),calls=p?.calls||[],start=Math.max(0,Math.min(Math.floor((calls.length-1)/25)*25,offset));
+  if(!v||!p||!calls.length)return;
+  selection.version=v.version;selection.revision=p.program_id;
+  const pager='<div class="trace-pager"><span>Calls '+(start+1)+'–'+Math.min(start+25,calls.length)+' of '+calls.length+'</span>'+
+    (start?btn('data-trace="'+(start-25)+'"',"Previous"):"")+(start+25<calls.length?btn('data-trace="'+(start+25)+'"',"Next"):"")+'</div>';
+  evidenceModal("Execution trace",line("Program",v.version+" · "+(p.program_id||"Original program"))+pager+
+    calls.slice(start,start+25).map((c,i)=>'<button class="receipt" data-call="'+E(c.id)+'" data-prog="'+E(p.program_id||"")+'" data-ver="'+E(v.version)+'" data-offset="'+start+'"><b>#'+(start+i+1)+' · L'+E(c.line??"—")+'</b> '+E(c.tool)+' · '+(c.ok===true?"OK":c.ok===false?"Failed":"Unknown")+' →</button>').join(""));
+}
+let legacyDetail=null;
 async function loadRecord(id) {
   const token = ++recordTicket;
   recordBusy = true;
   lastRecord = Date.now();
+  let received=null;
   try {
     const r = await get("record?id=" + encodeURIComponent(id));
     if (token !== recordTicket || id !== chosen) return;
-    record = r;
-    const key = JSON.stringify(r);
-    const el = $("#log");
-    if (el && el._content !== key) {
-      const open = [...el.querySelectorAll("details[open]")].map(
-        (d) => d.querySelector("summary").textContent,
-      );
-      el.innerHTML = renderRecord(r);
-      el._content = key;
-      for (const d of el.querySelectorAll("details"))
-        d.open = open.includes(d.querySelector("summary").textContent);
+    if(r.session_id !== id) throw Error("record_session_changed");
+    received=r;
+    if(operator && !r.view_schema){
+      const k=JSON.stringify([s?.owner,id,r.status,r.attempts,r.versions?.map(v=>[v.version,v.status,v.programs?.map(p=>[p.program_id,p.status,p.calls?.length])])]);
+      if(legacyDetail?.key!==k){
+        const raw=await get("hardware/experiment/record?id="+encodeURIComponent(id));
+        if(token!==recordTicket || chosen!==id || raw.session_id!==id)return;
+        const fields=(o,ks)=>Object.fromEntries(ks.filter(k=>o && k in o).map(k=>[k,o[k]]));
+        const detail=fields(raw,["initial","initial_position","events","model_failures","replays"]);
+        const versions=(raw.versions||[]).map(v=>({...fields(v,["version","before","after","motion","counted"]),programs:(v.programs||[v]).map(p=>({
+          ...fields(p,["program_id","before","after","motion","counted","player_pre","player_post"]),feedback:fields(p.feedback,["result","stdout","error"])}))}));
+        legacyDetail={key:k,detail,versions};
+      }
+      Object.assign(r,legacyDetail.detail);
+      for(const v of r.versions||[]){
+        const extra=legacyDetail.versions.find(x=>x.version===v.version);if(!extra)continue;
+        const {programs,...meta}=extra;Object.assign(v,meta);
+        for(const p of v.programs||[])Object.assign(p,programs.find(x=>x.program_id===p.program_id));
+      }
     }
+    record=r;drawRecord();
   } catch {
     if (token === recordTicket) {
+      if(received?.session_id===id && !received.view_schema && operator){record=received;drawRecord();return;}
       record = null;
       sub("log", note("Record unavailable. Reopen this run to retry."));
     }
@@ -703,84 +724,100 @@ const guidance = [
   ],
 ];
 // The Manual page also works with the lightweight shell of an already-running Runtime.
-let manualPending = false, manualMessage = "";
+let manualPending = false, deskMovePending = false, manualMessage = "";
+function manualVisible(){
+  return page==="manual" || (page==="desk" && isRun() && $("#task-scene")?.hidden===false);
+}
 function manualPage() {
-  return section("Desk mode", '<p id="manual-mode"></p>' +
-    '<button class="action" type="button" id="switch-programming" disabled>Switch to Programming</button>' +
-    '<p class="fr-note" id="manual-mode-hint"></p>') +
-    section("Gripper opening", '<form id="studio-width-form" class="fr-actions">' +
+  return section("Gripper opening", '<form id="studio-width-form" class="fr-actions">' +
     '<label>Target opening (cm) <input id="studio-width" type="number" min="0" max="8" step="any" required placeholder="0–8"></label>' +
     '<button class="action" type="submit" disabled>Set</button>' +
-    '<button type="button" data-hand-cm="8" disabled>Open</button>' +
-    '<button type="button" data-hand-cm="0" disabled>Close</button></form>' +
+    '<button type="button" class="action" data-hand-cm="8" disabled>Open</button>' +
+    '<button type="button" class="action" data-hand-cm="0" disabled>Close</button></form>' +
     '<p class="fr-note" id="manual-hand-hint"></p><p role="status" id="manual-receipt"></p>');
 }
-function manualReasons() {
-  const mode = deskSample?.owner === s?.owner && deskSample &&
-    Date.now() - deskSample.at < 10000 ? deskSample.data.operating_mode : null;
+function deskLoginHint(issue) {
+  if (issue === "desk_credentials_missing") return "This Runtime session has no Desk credentials. Sign in to read the operating mode.";
+  if (issue === "desk_authentication_failed") return "Desk rejected the sign-in. Check the username, password and account access.";
+  return "";
+}
+function manualReasons(current=s) {
+  const mode=freshDesk(current)?.operating_mode;
   const common = !operator ? "Read-only preview." :
-    !s || !leaseReady() || !(Date.now()/1000 - s.sampled < 10) ? "Waiting for a current Runtime connection." :
-    manualPending ? "Waiting for the current request." :
-    s.capabilities.busy || (s.hand_busy ?? s.experiment.busy) ? "Station busy." :
-    !mode ? (deskIssue === "desk_credentials_missing" ? "Sign in to Desk on the Hardware page." : "Waiting for Desk mode.") : "";
-  return {mode, programming: common || (mode === "Programming" ? "Already in Programming." :
-    mode !== "Execution" ? "Check the operating mode in Desk." :
-    s.capabilities.motion_enabled ? "Revoke motion authorization first." :
-    ["move","guiding","automatic_error_recovery"].includes(s.device?.robot_mode) ? "Wait for the robot to stop." : ""),
-    hand: mode === "Programming" ? "Use the wrist Pilot-Mode button to select the hand. Hold left to open or right to close." :
-    common || (mode !== "Execution" ? "Remote opening requires Execution mode." : s.capabilities.paused ? "Runtime dispatch is paused." : "")};
+    !current || !leaseReady() || !(Date.now()/1000 - current.sampled < 10) ? "Waiting for a current Runtime connection." :
+    manualPending || deskMovePending || loginPending || window.consoleDesk?.changing?.() ? "Waiting for the current request." :
+    current.capabilities.busy || ((current.hand_busy ?? current.experiment.busy) && !current.experiment.review_token) ? "Station busy." :
+    !mode ? deskLoginHint(deskIssue) || "Waiting for Desk mode." : "";
+  return {mode,
+    hand: common || (mode === "Programming" ? "Use the wrist Pilot-Mode button to select the hand. Hold left to open or right to close." :
+    mode !== "Execution" ? "Remote hand control requires Execution mode." :
+    current.capabilities.paused ? "Runtime dispatch is paused. Inspect Safety & recovery." :
+    current.device?.robot_mode && !["idle","reflex"].includes(current.device.robot_mode) ?
+      "Remote hand control requires a stationary arm. Check the reported mode in Safety & recovery." : "")};
 }
 function paintManual() {
+  const shortcut=$("[data-task-open]");
+  if(shortcut){
+    const reason=manualReasons(s).hand;
+    shortcut.disabled=!!reason;
+    shortcut.title=reason || "Fully open the gripper (8 cm). Support the object and keep fingers clear.";
+    $("#task-hand-status").textContent=[manualMessage,reason && "Gripper: "+reason].filter(Boolean).join(" ") || "Support the object before opening the gripper.";
+  }
   if (!$("#studio-width-form")) return;
-  const {mode, programming, hand} = manualReasons();
-  $("#manual-mode").textContent = mode || "Mode unverified";
-  $("#switch-programming").disabled = !!programming;
-  $("#manual-mode-hint").textContent = programming || "Switch when the robot is stationary.";
+  const hand = manualReasons().hand;
   $("#studio-width-form").querySelectorAll("input,button").forEach(el => el.disabled = !!hand);
   $("#manual-hand-hint").textContent = hand || "Support any held object and keep fingers clear.";
   $("#manual-receipt").textContent = manualMessage;
 }
-async function manualCommand(kind, cm) {
-  if (page !== "manual" || manualReasons()[kind]) return;
-  if (kind === "hand" && (!Number.isFinite(cm) || cm < 0 || cm > 8)) return;
-  if (kind === "programming" && !confirm("Switch the stationary robot to Programming for local hand guiding?")) return;
-  const snapshot = s;
+async function manualHand(cm, shortcut=null) {
+  const surface=shortcut?.closest("#task");
+  const visible=()=>shortcut ? page==="desk" && surface?.isConnected && !!surface.querySelector("[data-task-open]") && cm===8 : manualVisible();
+  if (!visible() || manualReasons(s).hand) return;
+  if (!Number.isFinite(cm) || cm < 0 || cm > 8) return;
+  const snapshot = s, form=$("#studio-width-form"), readAt=Date.now();
+  let submitted=false;
+  const sameRun=()=>s?.owner===snapshot.owner && s?.generation===snapshot.generation && s?.experiment?.session_id===snapshot.experiment.session_id;
   manualPending = true;
   manualMessage = "Checking Desk mode…";
-  paintManual();
+  refresh();paintManual();
   try {
     const checked = await stationRequest("desk-operation", {action:"status"}, snapshot);
     if (!checked.ok || !checked.state) throw Error(checked.error || "Desk mode unverified");
-    if (page !== "manual" || s?.owner !== snapshot.owner || s?.generation !== snapshot.generation ||
+    const fresh=await get("status");
+    if (!visible() || (!shortcut && form!==$("#studio-width-form")) ||
+        fresh.owner!==snapshot.owner || fresh.generation!==snapshot.generation ||
+        fresh.experiment.session_id!==snapshot.experiment.session_id || fresh.experiment.attempts!==snapshot.experiment.attempts ||
+        fresh.experiment.status!==snapshot.experiment.status || s?.owner !== snapshot.owner || s?.generation !== snapshot.generation ||
         s?.experiment?.session_id !== snapshot.experiment.session_id) throw Error("Session changed. Recheck the station.");
-    deskSample = {owner:snapshot.owner, at:Date.now(), data:checked.state};
+    deskSample = deskReading(snapshot,readAt,checked.state);
     manualPending = false;
-    const reason = manualReasons()[kind];
+    if (fresh.experiment.review_token !== snapshot.experiment.review_token) throw Error("experiment_session_changed");
+    const reason = manualReasons(fresh).hand;
     manualPending = true;
     if (reason) throw Error(reason);
-    if (kind === "programming") {
-      const r = await stationRequest("desk-operation", {action:"programming", confirmed:true}, snapshot);
-      deskSample = null;
-      if (!r.ok || (r.operating_mode || r.state?.operating_mode) !== "Programming")
-        throw Error(r.error || "Desk did not confirm Programming.");
-      manualMessage = "Programming confirmed by Desk.";
-    } else {
-      const id = crypto.randomUUID();
-      const job = await stationRequest("manual/action", {request_id:id, action:"gripper", arguments:{position:cm/8}}, snapshot);
-      manualMessage = "Gripper request accepted. Waiting for its receipt…";
-      paintManual();
-      const done = await handReceipt(job, id, snapshot.owner);
-      if (done.status !== "completed" || !done.result?.ok)
-        throw Error(done.error || done.result?.error?.message || done.status);
-      const actual = done.result.execution?.diagnostics?.actual_width_mm;
-      manualMessage = "Gripper command completed." + (Number.isFinite(actual) ? " Measured opening " + (actual/10).toFixed(2) + " cm." : "");
-    }
+    const id = crypto.randomUUID();
+    submitted=true;
+    const job = fresh.experiment.review_token
+      ? await sendReviewAction(shortcut?"open-gripper":"gripper",id,fresh,shortcut?undefined:{position:cm/8})
+      : await stationRequest("manual/action", {request_id:id, action:"gripper", arguments:{position:cm/8}}, fresh);
+    manualMessage = "Gripper request accepted. Waiting for its receipt…";
+    paintManual();
+    const done = await handReceipt(job, id, snapshot.owner);
+    if (done.status !== "completed" || !done.result?.ok)
+      throw Object.assign(Error(done.error?.message || done.error || done.result?.error?.message || done.result?.error || done.status),{dispatch:done.dispatch,status:done.status});
+    if(!sameRun())return;
+    const actual = done.result.execution?.diagnostics?.actual_width_mm;
+    manualMessage = "Gripper command completed." + (Number.isFinite(actual) ? " Measured opening " + (actual/10).toFixed(2) + " cm." : "");
   } catch (error) {
-    manualMessage = "Request not confirmed. " + error.message;
+    if(sameRun()){
+      const [heading,hint]=actionIssue(error.status==="outcome_unknown"?"outcome_unknown":error);
+      manualMessage=(!submitted || error.dispatch==="not_sent" ? "Gripper command was not sent. " : "")+
+        (!submitted && heading==="Outcome unconfirmed" ? "The preflight reading did not complete. Check the connection in Manual control." : heading+". "+hint);
+    }
   } finally {
     await poll();
     manualPending = false;
-    paintManual();
+    refresh();paintManual();
   }
 }
 async function handReceipt(job, id, owner) {
@@ -818,7 +855,7 @@ function station() {
           note(
             "Opening this page does not connect the hardware or acquire Desk ownership.",
           ) +
-          (operator && s && !s.capabilities.synthetic ? '<button class="action" data-desk-login>Desk sign-in</button> ' : '') +
+          link("manual","Manual control") +
           '<a class="fr-link" href="http://127.0.0.1:8770/">Station connection →</a>',
       ) +
       section(
@@ -854,18 +891,33 @@ function station() {
               ? deskSample?.data.operating_mode
               : "Not independently sampled by preview",
           ) +
-          line("FCI", deskSample?.data.fci) +
+
           line("Joint brakes", deskSample?.data.brake_state) +
           line("Physical emergency stop", "Confirm on site"),
       ) +
       guidance.map(([k, v]) => fold(k, note(v))).join("") +
       (operator ? "" : note("Device controls are available in the operator console."));
   if (page==="safety" && operator) body=note("Confirm physical emergency stops on site. Recovery and control handover never resume an experiment.")+
-    (deskIssue==="desk_credentials_missing"?link("hardware","Sign in to Desk"):"");
-  if (page === "manual") body = manualPage();
+    link("manual","Manual control");
+  if (page === "manual") {
+    body = (!embeddedTools ? note(operator ? "Desk controls could not load. Reopen Manual control once the Runtime is available." : "Read-only preview. Use the operator console for Desk sign-in, ownership, mode and FCI.") : "") + manualPage();
+    const signIn=$("[data-desk-login]");
+    if(signIn){
+      const account=$("[data-desk-account]"), hint=$("[data-desk-login-hint]");
+      account.hidden=s?.capabilities?.synthetic===true;
+      const verified=!!freshDesk()?.operating_mode;
+      const waiting=s?.capabilities?.synthetic!==false;
+      const busy=manualPending || deskMovePending || !!window.consoleDesk?.changing?.() || !!(s?.hand_busy ?? s?.experiment?.busy);
+      signIn.classList.toggle("primary",!verified);
+      signIn.querySelector("span").textContent=verified ? "Switch Desk account" : "Sign in to Desk";
+      signIn.disabled=waiting || loginPending || busy;
+      hint.textContent=waiting ? "Waiting for the Runtime connection." : loginPending ? "Checking Desk sign-in…" :
+        busy ? "Finish the current operation before changing Desk credentials." : !leaseReady() ? (verified?"Signed in to Desk. ":"")+controlPageHint() : verified ? "Signed in to Desk." :
+        "Sign in to read Desk status. Request control separately.";
+    }
+  }
   if (page === "calibration")
-    body =
-      section(
+    body = '<div class="formfoot">'+resetButton()+'<small data-reset-hint></small></div>'+segments("cal-pane",[["results","Samples & results"],["board","Board & capture"]],calPane)+(calPane==="results"?section(
         "Camera calibration",
         note(
           "The digest identifies the configured camera baseline. Verify the physical mounting after any change.",
@@ -896,56 +948,23 @@ function station() {
               ),
             )
             .join("")
-        : note("Calibration evidence unavailable.")) +
+        : note("Calibration evidence unavailable."))+note("Open Board & capture to inspect a camera’s samples or start a capture batch.") :
       section(
         "Capture and validation",
+        note("Reset returns the arm and gripper to the saved station pose at reset factor 0.3. Finish hand guiding first. Capture and reset cannot run together.")+
         note("Finish active work and release the cameras before using a maintenance service. Capturing or solving a candidate does not deploy a baseline.") +
         (operator && hasWidgets ? '<div class="fr-actions"><button class="action" data-calibration="global">Global camera</button><button class="action" data-calibration="wrist">Wrist camera</button></div><div id="maintenance-area"></div>' : note(operator ? "Embedded calibration tools are unavailable in this Runtime version." : "Calibration tools are unavailable in read-only preview.")),
-      );
-  if (page === "library")
-    body =
-      section(
-        "Saved tasks",
-        (setup?.tasks || [])
-          .map(
-            (t, i) =>
-              '<button class="fr-action" data-preset="' +
-              i +
-              '">' +
-              E(t.name || t.goal) +
-              " →</button>",
-          )
-          .join("") ||
-          note(setup ? "No saved tasks." : "Task list unavailable."),
-      ) +
-      section(
-        "Models",
-        line("Station selection", mode()) +
-          modelOptions()
-            .map(
-              ([k, l]) =>
-                '<button class="fr-action" data-model="' +
-                E(k) +
-                '">Use ' +
-                E(l) +
-                " in draft →</button>",
-            )
-            .join("") +
-          note(
-            operator
-              ? "Applying a model updates the idle station after confirmation."
-              : "Preview selections only affect this draft. Credentials and active station settings stay unchanged.",
-          ) +
-          native("exp-settings", "Manage model profiles") + (embeddedTools ? link("library/presets","Manage task presets") : ""),
-      ) +
-      section(
-        "Meta reference libraries",
-        (setup?.libraries || [])
-          .map((x) => line(x.name, x.file_count + " files"))
-          .join("") ||
-          note("No library available."),
-      );
-  if(page==="library" && embeddedTools) body+=link("library/references","Manage reference libraries");
+      ));
+  if (page === "library"){
+    const panels=[["tasks","Task presets"],["models","Model profiles"],["refs","Reference material"]];
+    const suffix=location.hash.split("/")[1], tab=({profiles:"models",references:"refs",presets:"tasks"})[suffix] || libraryTab;
+    body=segments("library-tab",panels,tab);
+    if(tab==="tasks") body+=section("Task presets",(setup?.tasks||[]).map((t,i)=>'<div class="preset"><div><b>'+E(t.name||t.goal)+'</b>'+note(t.goal)+'</div>'+btn('data-preset="'+i+'" '+(isRun()?'disabled':''),"Use in draft →")+'</div>').join("")||note("No saved tasks."))+(embeddedTools && !suffix?link("library/presets","Manage task presets"):"");
+    if(tab==="models")body+=section("Model profiles",line("Station selection",mode())+
+      '<div class="fr-actions">'+modelOptions().map(([k,l])=>btn('data-model="'+E(k)+'" '+(isRun()?'disabled':''),"Use "+l+" in draft")).join("")+"</div>"+
+      note("Apply a model while the station is idle."))+(embeddedTools && !suffix?link("library/profiles","Manage model profiles"):"");
+    if(tab==="refs")body+=section("Reference material",(setup?.libraries||[]).map(x=>line(x.name,x.file_count+" files")).join("")||note("No reference libraries available."))+(embeddedTools && !suffix?link("library/references","Manage reference libraries"):"");
+  }
   if (page === "tools")
     body = section(
       "Station tools",
@@ -970,7 +989,7 @@ function station() {
           "Prepare a task and success criteria, choose Meta guidance and experiment speed, then Review setup. Inspect execution, review and recorded tool receipts in the Experiment record. Export evidence from Run history.",
         ) +
           Object.entries(rooms)
-            .slice(0, 8)
+            .filter(([k])=>k!=="guide")
             .map(([k, r]) => "<div>" + link(k, r[0]) + "</div>")
             .join(""),
       ) +
@@ -980,7 +999,7 @@ function station() {
           "Use local guidance in Programming. Check the emergency stop on site. Releasing ownership, unlocking brakes, recovering a fault, resetting and continuing are distinct decisions.",
         ),
       );
-  if (operator && location.hash.includes("/") && toolTitle(location.hash.slice(1))) body=link(page,"Back to "+rooms[page][0]);
+  if (page!=="library" && operator && location.hash.includes("/") && toolTitle(location.hash.slice(1))) body=link(page,"Back to "+rooms[page][0]);
   const el = $("#body");
   if (body && el.dataset.value !== body) {
     const opened = [...el.querySelectorAll("details[open]")].map(
@@ -992,6 +1011,7 @@ function station() {
       x.open = opened.includes(x.firstChild.textContent);
   }
   if (page === "manual") paintManual();
+  if (page === "calibration") refreshPreflight();
 }
 async function loadHistory() {
   const t = ++historyTicket;
@@ -1011,33 +1031,23 @@ async function loadHistory() {
 function listHistory() {
   const query = ($("#search")?.value || "").toLowerCase();
   const items = (history || []).filter((r) =>
-    [r.goal, r.session_id, ...(r.tags || [])]
+    [r.goal, r.status, r.session_id, obj(r.operator_summary),obj(r.record_summary), ...(r.tags || [])]
       .join(" ")
       .toLowerCase()
       .includes(query),
   );
   sub(
     "runs",
-    items
-      .map(
-        (r) =>
-          '<button data-run="' +
-          E(r.session_id) +
-          '"><b>' +
-          E(r.goal || r.session_id) +
-          "</b><small>" +
-          E(title(r.status)) +
-          " · " +
-          E(r.attempts) +
-          " tries · " +
-          E(r.session_id) +
-          "</small></button>",
-      )
-      .join("") || note("No matching runs."),
+    items.length?'<div class="runs">'+items.map(r=>'<div class="runrow"><button data-run="'+E(r.session_id)+'" aria-pressed="'+(chosen===r.session_id)+'"><b>'+E(r.goal||r.session_id)+'</b><small>'+E([r.updated_s?new Date(r.updated_s*1000).toLocaleString():r.session_id,...(r.tags||[])].join(" · "))+'</small></button><span>'+E(heading(r.status))+'</span><span>'+E(r.attempts??"—")+' tries</span></div>').join("")+'</div>':note(query?"No matching runs.":"No experiments have been recorded."),
   );
 }
 function route() {
+  discardArchive();
   let path=location.hash.slice(1)||"desk";
+  const sharedRoutes={"desk-connection":"manual","library/tasks":"library/presets","library/models":"library/profiles","library/refs":"library/references"};
+  if(Object.hasOwn(sharedRoutes,path)){path=sharedRoutes[path];window.history.replaceState(null,"","#"+path);}
+  if(path==="calibration/board")calPane="board";
+  if(path==="calibration/status")calPane="results";
   if(Object.hasOwn(destinations,path)){path=destinations[path];window.history.replaceState(null,"","#"+path);}
   const key=path.split("/")[0];
   const widgets=$("#station-widgets");
@@ -1086,8 +1096,14 @@ function route() {
     '">' +
     r[0] +
     '</h1><span id="connection" role="status"></span></div><div id="body"></div>';
+  if(path==="manual"){
+    $("#body").insertAdjacentHTML("beforebegin",'<div class="fr-actions manual-tools">'+
+      (operator ? '<div class="desk-account" data-desk-account><button class="action primary" type="button" data-desk-login disabled aria-haspopup="dialog" aria-describedby="desk-login-hint">'+icon("plug")+'<span>Sign in to Desk</span></button><small id="desk-login-hint" data-desk-login-hint>Waiting for the Runtime connection.</small></div>' : '')+
+      (embeddedTools ? actionLink("manual/position","Position & measure") : '')+'</div>');
+  }
   if(widgets){
-    $("#main").append(widgets);
+    if(path==="manual")$("#body").before(widgets);
+    else $("#main").append(widgets);
     if(toolTitle(path) && path.includes("/")) {
       $("#main h1").textContent=toolTitle(path);document.title=toolTitle(path)+" · Franka Studio";
     }
@@ -1095,12 +1111,12 @@ function route() {
   }
   if (page === "history" && !(operator && path==="history/records")) {
     $("#body").innerHTML =
-      '<div class="fr-list"><label>Find a run <input id="search" type="search" placeholder="Task, tag or run ID"></label>' + (embeddedTools ? link("history/records","Manage saved records") : "") + '<div class="fr-history" id="runs">Loading…</div><div id="log"></div></div>';
+      '<div class="toolbar"><label>Find runs<input id="search" type="search" placeholder="Goal, summary, status, ID or tag"></label>' + (embeddedTools ? link("history/records","Manage saved records") : "") + '</div><section class="group"><h2>Run history</h2><div id="runs">Loading…</div></section><section class="logarea" id="log"></section>';
     loadHistory();
   }
   if (operator && path==="history/records") $("#body").innerHTML=link("history","Back to Run history");
   if (page === "calibration") {
-    $("#body").insertAdjacentHTML("beforebegin", calibrationViews());
+    $("#body").insertAdjacentHTML("beforebegin", '<div class="camtools"><h2>Workcell views</h2><label>Channel <select id="cal-band">'+opt("rgb","Color",calBand)+opt("depth","Depth",calBand)+'</select></label></div>'+calibrationViews());
     calibrationFrames();
     let k = ++calKey;
     get("calibration")
@@ -1121,15 +1137,19 @@ function route() {
   window.scrollTo(0, 0);
 }
 function refreshPreflight(){
-  const feedback=$("#preflight-feedback"),btn=$('[data-run-action="start"]');
-  if(!feedback||!btn||!$("#details").open)return;
-  const issues=reviewBlockers();
-  if (reviewed && s && (reviewed.owner!==s.owner || reviewed.run!==s.experiment.session_id || reviewed.pose!==s.experiment.initial_position_config?.reference?.sha256 || reviewed.model!==currentModel()))issues.push("Setup changed. Close and review setup again.");
-  feedback.textContent=issues.join(" ")||"Ready for the final station check.";
-  btn.disabled=!operator||!leaseReady()||issues.length>0||btn.dataset.pending==="true";
+  const issues=reviewBlockers(), btn=$('[data-run-action="start"]');
+  for(const id of ["preflight-feedback","start-hint"])if($("#"+id))$("#"+id).textContent=issues.join(" ")||"Ready for the final station check.";
+  if(btn)btn.disabled=!operator||!leaseReady()||issues.length>0||btn.dataset.pending==="true";
+  const reset=$('[data-idle-reset]');
+  if(reset){const reason=resetReason();reset.disabled=!!reason||reset.dataset.pending==="true";reset.title=reason||"Restore the saved arm and gripper pose.";const hint=$("[data-reset-hint]");if(hint)hint.textContent=reason?"Reset · "+reason:""; }
 }
 function refresh(force = false) {
   refreshPreflight();
+  if(operator) {
+    const badge=$(".pill.physical"),[label,hint]=ownershipView(deskSample,s,leaseReady());
+    badge.textContent=s?.capabilities?.synthetic?"Simulation":label;
+    badge.title=s?.capabilities?.synthetic?"Software fixture":hint;
+  }
   if (!$("#body")) return;
   $("#connection").textContent = s
     ? s.capabilities?.synthetic
@@ -1160,7 +1180,7 @@ function clearCurrent(message) {
     recordBusy = false;
   }
 }
-let lastSetup = 0, lastOwner = '', reviewed = null;
+let lastSetup = 0, lastOwner = '';
 async function settings(owner) {
   const n = ++setupTicket;
   try {
@@ -1184,7 +1204,7 @@ async function settings(owner) {
 }
 let deviceCheckAt=0,deviceCheckPending=false;
 function readIdleState(x){
-  if(!operator||x.capabilities.synthetic||x.capabilities.busy||x.hand_busy||x.experiment.busy||
+  if(!operator||manualPending||loginPending||deskMovePending||x.capabilities.synthetic||x.capabilities.busy||x.hand_busy||x.experiment.busy||
       document.hidden||deviceCheckPending||Date.now()-deviceCheckAt<3500||($("#station-widgets")&&!$("#station-widgets").hidden))return;
   deviceCheckAt=Date.now(); deviceCheckPending=true;
   fetch("/api/hardware/device-reading",{cache:"no-store",signal:AbortSignal.timeout(5000)}).catch(()=>{}).finally(()=>{deviceCheckPending=false;});
@@ -1197,7 +1217,6 @@ async function poll() {
     if (n !== stateTicket) return;
     if (lastOwner && lastOwner !== x.owner) {
       draft.meta = draft.model = draft.lib = '';
-      reviewed = null;
       if ($('#details').open) $('#details').close();
       if (operator) { location.reload(); return; }
     }
@@ -1206,15 +1225,32 @@ async function poll() {
       clearCurrent();
       lastSetup = 0;
     }
-    if (s?.experiment?.session_id !== x.experiment?.session_id) act = null;
+    if (!sameScope(s,x)){
+      ++deskTicket;deskSample=null;deskIssue="";manualMessage="";
+      act=null;
+      const d=$("#details");
+      if(page==="desk" && d.open && d.dataset.evidenceRun && d.dataset.evidenceRun!==x.experiment?.session_id)d.close();
+    }
     s = x;
-    readIdleState(x);
+    if(pendingReturn && (x.owner!==pendingReturn.owner||x.generation!==pendingReturn.generation))pendingReturn=null;
+    if(pendingReturn && !x.capabilities.busy){
+      const ticket=pendingReturn;
+      fetch("/api/hardware/state",{cache:"no-store"}).then(async r=>{
+        if(!r.ok||r.headers.get("X-Runtime-Id")!==ticket.owner)return;
+        const job=(await r.json()).jobs?.[ticket.id];
+        if(ticket===pendingReturn && job && !["accepted","running"].includes(job.status)){
+          pendingReturn=null;refreshPreflight();
+        }
+      }).catch(()=>{});
+    }
     err = "";
     const widgets=$("#station-widgets");
-    if(widgets && !widgets.hidden && window.consoleDesk){
-      const sampled=window.consoleDesk.current();
-      deskSample=sampled?{owner:x.owner,at:Date.now(),data:sampled}:null;
+    if(widgets && !widgets.hidden && window.consoleDesk && !x.experiment.review_token){
+      const sampled=window.consoleDesk.generation?.()===x.generation ? window.consoleDesk.current() : null;
+      deskSample=sampled?deskReading(x,window.consoleDesk.sampledAt?.(),sampled):null;
     }else await sampleDesk(x);
+    if(n!==stateTicket)return;
+    readIdleState(x);
     if (!lastSetup || Date.now() - lastSetup > 45000) {
       lastSetup = Date.now();
       settings(x.owner);
@@ -1272,6 +1308,7 @@ async function readFrame(id, role, band) {
   previews.set(img, view);
   const request = new AbortController();
   view.pending = request;
+  const timeout=setTimeout(()=>{if(previews.get(img)===view && view.pending===request) clearPreview(img,"Camera timed out. Retrying…");},5000);
   let nextUrl;
   try {
     const r = await fetch("/api/frame?" + new URLSearchParams({camera: role, channel: band}), {
@@ -1292,25 +1329,104 @@ async function readFrame(id, role, band) {
   } catch {
     if (!request.signal.aborted) clearPreview(img, "Camera unavailable. Retrying…");
   } finally {
+    clearTimeout(timeout);
     if (nextUrl) URL.revokeObjectURL(nextUrl);
     view.pending = null;
   }
 }
 function frame() {
   if (page === "desk") readFrame("frame", camera, channel);
+  if($("#details").open && $("#mosaic"))for(const role of cameraRoles)readFrame("grid-"+role,role,channel);
 }
 function calibrationFrames() {
   if (page === "calibration")
-    for (const role of cameraRoles) readFrame("frame-" + role, role, "rgb");
+    for (const role of cameraRoles) readFrame("frame-" + role, role, calBand);
+}
+let cameraConfig=null;
+get("calibration").then(rows=>{cameraConfig=Array.isArray(rows)?rows:null;cameraInfo();}).catch(()=>{});
+function cameraInfo(){
+  const el=$("#camMeta");if(el)el.textContent=s?.capabilities?.synthetic?"Software fixture":cameraConfig?.find(x=>x.role===camera)?.serial||"Serial unverified";
+}
+$("#details").addEventListener("close",()=>{for(const img of previews.keys())if(img.id.startsWith("grid-"))clearPreview(img,"Camera view closed");});
+document.addEventListener("error",ev=>{
+  if(ev.target.matches?.("img[data-frozen]")){ev.target.hidden=true;ev.target.nextElementSibling.textContent+=" · Frame unavailable. See the evidence ZIP.";}
+},true);
+
+function discardArchive(){archiveRead?.abort();archiveRead=null;archiveCache=null;}
+async function readLegacyArchive(id,refresh=false){
+  if(refresh || archiveCache?.id!==id){
+    discardArchive();const controller=archiveRead=new AbortController();
+    const {openRunArchive}=await import("./archived-input.mjs");
+    const data=await openRunArchive(id,controller.signal);
+    if(id!==chosen || controller!==archiveRead)throw Error("Run changed.");
+    archiveCache={id,data};
+  }
+  return archiveCache.data;
+}
+async function requestBrowser(file){
+  const id=chosen; if(!id)return;
+  evidenceModal("Archived agent input",note("Reading saved requests…"));
+  const seq=dialogSeq,live=()=>chosen===id && seq===dialogSeq && $("#details").open;
+  try{
+    let value;
+    if(operator && record?.view_schema!==2){
+      const data=await readLegacyArchive(id,!file);
+      if(file)value=await data.request(file);
+      else value=data.ids.map(request_id=>({request_id,phase:"Archived request"}));
+    }else value=await get((file?"request":"requests")+"?"+new URLSearchParams(file?{id,file}:{id}));
+    if(!live())return;
+    if(file)evidenceModal("Recorded request",btn("data-requests","← All requests")+line("Phase",heading(value.phase))+line("Program revision",value.program_id||"Not recorded")+line("Messages SHA-256",value.messages_sha256)+pre(value.messages));
+    else evidenceModal("Archived agent input",value.length?'<div class="fr-actions">'+value.map(x=>btn('data-request="'+E(x.request_id)+'"',(x.version||"Run")+" · "+heading(x.phase)+" · "+(x.program_id||x.request_id)+" · "+heading(x.status))).join("")+"</div>":note("No model requests have been archived for this run yet."));
+  }catch{
+    if(live())evidenceModal("Archived agent input",note("This Runtime could not provide the request. Download this run’s evidence ZIP and open its model-requests folder.")+archive(id));
+  }
 }
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button,a");
   if (!b) return;
   const k = b.dataset;
-  if (b.id === "switch-programming") return manualCommand("programming");
+  if("calPane" in k){calPane=k.calPane;window.history.replaceState(null,"",calPane==="board"?"#calibration/board":"#calibration");station();return;}
+  if("libraryTab" in k){libraryTab=k.libraryTab;
+    const suffix={tasks:"presets",models:"profiles",refs:"references"}[libraryTab];
+    if(embeddedTools)location.hash="library/"+suffix;else station();return;}
+  if("reuse" in k && record && record.session_id===chosen && !isRun()){
+    draft.goal=record.goal||"";draft.criteria=record.criteria||"";location.hash="desk";return;}
+  if ("allViews" in k){modal("All camera views",'<div id="mosaic">'+calibrationViews("grid")+'</div>');frame();return;}
+  if("playRecording" in k){
+    const fig=b.closest("figure"),video=fig.querySelector("video"),msg=fig.querySelector("[role=status]");
+    b.disabled=true;msg.textContent="Loading recording…";video.hidden=false;video.src=video.dataset.playUrl;
+    try{await video.play();b.hidden=true;msg.textContent="";}catch{b.textContent="Retry playback";msg.textContent="Preview unavailable. Download the original MP4 or reopen this run to retry.";}finally{b.disabled=false;}
+    return;
+  }
+  if ("brief" in k && isRun()){const e=s.experiment;evidenceModal("Full brief",section("Task",note(e.goal))+section("Success criteria",note(e.criteria)));return;}
+  if ("controls" in k && isRun()){evidenceModal("Run controls",'<div class="run-dialog-content" id="run-controls" data-session="'+E(s.experiment.session_id)+'">'+runControls(s.experiment)+'</div>');return;}
+  if ("scene" in k && isRun()){
+    const scene=$("#task-scene");scene.hidden=!scene.hidden;
+    if(scene.hidden)scene.replaceChildren();
+    else {scene.innerHTML='<h3>Scene controls</h3>'+note("Return to Execution and verify Desk control before resetting or continuing.")+
+      '<div class="fr-list">'+manualPage()+'</div><div class="fr-actions">'+actionLink("manual","Ownership & operating mode")+(embeddedTools?actionLink("manual/position","Move robot"):"")+btn("data-scene","Close scene controls")+'</div>';paintManual();}
+    return;}
+  if ("inspectVersions" in k){if(record){recordSelection(record);selection.tab="versions";drawRecord();}$("#log")?.scrollIntoView({block:"start"});return;}
+  if ("recordTab" in k || "version" in k){
+    if(!record || record.session_id!==chosen)return;
+    if("recordTab" in k)selection.tab=k.recordTab;
+    else {selection.version=k.version;selection.revision=null;}
+    drawRecord();return;
+  }
+  if("archivedFrame" in k && record?.initial?.images?.some(x=>x.file===k.archivedFrame)){
+    const rid=chosen;evidenceModal("Initial frame",note("Reading frozen image…"));const seq=dialogSeq;
+    try{const data=await readLegacyArchive(rid), blob=await data.image(k.archivedFrame);
+      if(chosen!==rid||seq!==dialogSeq||!$("#details").open)return;
+      const url=URL.createObjectURL(blob);evidenceModal("Initial frame",'<img class="frozen-frame" src="'+E(url)+'" alt="Recorded initial frame">');
+      $("#details").addEventListener("close",()=>URL.revokeObjectURL(url),{once:true});
+    }catch{if(chosen===rid&&seq===dialogSeq&&$("#details").open)evidenceModal("Initial frame",note("Open the recorded JPG in this run’s evidence ZIP.")+archive(rid));}
+    return;}
+  if("trace" in k){showTrace(Number(k.trace));return;}
+  if("requests" in k||"request" in k){await requestBrowser(k.request);return;}
+  if (b.hasAttribute("data-task-open")) return manualHand(8,b);
   if (b.hasAttribute("data-hand-cm")) {
     $("#studio-width").value = k.handCm;
-    return manualCommand("hand", Number(k.handCm));
+    return manualHand( Number(k.handCm));
   }
   if (operator && k.calibration) {
     const host = $("#maintenance-area");
@@ -1327,11 +1443,9 @@ document.addEventListener("click", async (ev) => {
       String($("#shell").classList.toggle("show-menu")),
     );
   if ("close" in k) $("#details").close();
-  if ("deskLogin" in k && operator) modal("Desk sign-in",
-    note("Credentials are kept in this Runtime’s memory. Changing credentials releases control held by this session. Signing in does not grant ownership, unlock joints or start an experiment.") +
-    '<form id="desk-sign-in" autocomplete="off"><label>Desk username<input name="username" required autocomplete="off"></label><label>Desk password<input name="password" type="password" required autocomplete="off"></label><button class="action" type="submit">Use for this session</button></form>');
-
+  if ("deskLogin" in k && operator) showDeskLogin();
   if ("review" in k) review();
+  if ("idleReset" in k && !b.disabled) await idleReset(b);
   if ("full" in k)
     try {
       await $(".camera").requestFullscreen();
@@ -1339,10 +1453,10 @@ document.addEventListener("click", async (ev) => {
   if ("meta" in k) {
     draft.meta = k.meta;
     if (k.meta === "with" && !draft.lib) draft.lib = setup?.active || "";
-    sub("params", parameter());
+    sub("params", parameter());refreshPreflight();
   }
   if ("camera" in k) {
-    camera = k.camera;
+    camera = k.camera;cameraInfo();
     document
       .querySelectorAll("[data-camera]")
       .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -1360,6 +1474,8 @@ document.addEventListener("click", async (ev) => {
         lib: t.skills || "",
         meta: t.skills ? "with" : "without",
       });
+      const saved=new Set(String(t.record||"").split(",").map(x=>x.trim()));
+      for(const [field,key] of recordingChoices())draft["record"+field]=saved.has(key);
       location.hash = "desk";
     }
   }
@@ -1409,6 +1525,7 @@ document.addEventListener("click", async (ev) => {
           expected_attempt: r.attempts,
           expected_replays: (v.replays || []).length,
           record_global,
+          ...(depthRecording()?{record_global_depth:!!b.closest(".fr-actions").querySelector("[data-rerun-depth]")?.checked}:{}),
         },
         s,
       );
@@ -1421,7 +1538,7 @@ document.addEventListener("click", async (ev) => {
   if ("runAction" in k && operator && !b.disabled)
     await runAction(k.runAction, b);
   if ("run" in k) {
-    chosen = k.run;
+    discardArchive();chosen = k.run;record=null;listHistory();
     sub("log", note("Reading selected run…"));
     loadRecord(chosen);
   }
@@ -1433,12 +1550,13 @@ document.addEventListener("click", async (ev) => {
       version: k.ver,
     });
     const rid = chosen;
-    modal("Tool receipt", note("Loading…"));
+    evidenceModal("Tool receipt", note("Loading…"));
+    const seq=dialogSeq;
     try {
       const x = await get("receipt?" + q);
-      if (chosen === rid && $("#details").open) modal("Tool receipt", pre(x));
+      if (chosen === rid && seq===dialogSeq && $("#details").open) evidenceModal("Tool receipt",btn('data-trace="'+Number(k.offset||0)+'"',"← Execution trace")+pre(x));
     } catch {
-      if (chosen === rid && $("#details").open)
+      if (chosen === rid && seq===dialogSeq && $("#details").open)
         modal(
           "Tool receipt",
           note("Receipt unavailable. See the evidence ZIP."),
@@ -1449,15 +1567,17 @@ document.addEventListener("click", async (ev) => {
 document.addEventListener("submit", e => {
   if (e.target.id !== "studio-width-form") return;
   e.preventDefault();
-  manualCommand("hand", $("#studio-width").valueAsNumber);
+  manualHand( $("#studio-width").valueAsNumber);
 });
 document.addEventListener("input", (e) => {
   const k = e.target.dataset.draft;
-  if (k) draft[k] = e.target.value;
+  if (k) {draft[k] = e.target.value;refreshPreflight();}
   if (e.target.id === "search") listHistory();
 });
 document.addEventListener("change", (e) => {
   const t = e.target;
+  if(t.id==="revision" && record){const {ps,v}=recordSelection(record);selection.version=v?.version;selection.revision=ps[Number(t.value)]?.program_id;drawRecord();}
+  if(t.id==="cal-band"){calBand=t.value;for(const el of document.querySelectorAll("[data-view-channel]"))el.textContent=calBand==="rgb"?"Color":"Depth";resetFrame();calibrationFrames();}
   if (t.dataset.draft) draft[t.dataset.draft] = t.value;
   if (t.dataset.check) draft[t.dataset.check] = t.checked;
   if (t.id === "channel") {
@@ -1476,11 +1596,13 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 if (operator) {
+  window.studioReviewContext=()=>s?.experiment.review_token ? s : null;
+  window.studioSendReviewAction=sendReviewAction;
   window.studioControlHeaders=controlHeaders;
   window.studioLeaseReady=leaseReady;
+  window.studioManualBusy=()=>manualPending || loginPending || deskMovePending;
   window.studioOpenTool=id=>{if(Object.hasOwn(destinations,id))location.hash=destinations[id];};
   $(".pill.physical").textContent = "Operator";
-  openLease().catch(showFailure);
 }
 window.addEventListener("hashchange", route);
 route();
@@ -1493,27 +1615,52 @@ setInterval(frame, 1700);
 setInterval(calibrationFrames, 400);
 function showFailure(e) {
   const code = String(e?.message || e);
-  let where = "safety",
-    action =
-      "Inspect the fresh station state and last receipt before trying again.";
-  if (/model|profile|reference|skill/.test(code)) {
-    where = "library";
-    action = "Check the selected model, environment and reference library.";
-  } else if (/busy/.test(code)) {
-    action =
-      "Another operation is in progress. Wait for its receipt; the request was not repeated.";
-  } else if (/session|position|unavailable|fetch|network/i.test(code)) {
-    where = "hardware";
-    action =
-      "Verify the current Runtime connection and starting pose. Reopen the desk if the session changed.";
-  }
-  modal(
-    /busy/.test(code) ? "Station busy" : "Action needs attention",
-    note(action) + line("Runtime detail", code) + link(where, rooms[where][0]),
-  );
+  const [heading, guidance, where]=actionIssue(e);
+  modal(heading,note(guidance)+line("Runtime detail",code)+link(where,toolTitle(where)||rooms[where]?.[0]||"Inspect details"));
+}
+async function idleReset(b){
+  const snapshot=s, ref=snapshot?.experiment?.initial_position_config?.reference, speed=resetFactor();
+  if(resetReason()||!ref)return;
+  b.dataset.pending="true";b.disabled=true;deskMovePending=true;paintManual();
+  try{
+    const fresh=await get("status");
+    if(!sameScope(fresh,snapshot)||fresh.experiment.initial_position_config?.reference?.sha256!==ref.sha256)throw Error("station_or_target_changed");
+    if(fresh.capabilities.busy||fresh.experiment.busy)throw Error("Station busy.");
+    let desk=null;
+    if(!fresh.capabilities.synthetic && !fresh.capabilities.paused && !fresh.capabilities.faulted){
+      const reading=await readDesk(fresh);
+      if(!reading.ok)throw Error(reading.error||"Desk state unverified in Manual control.");
+      desk=reading.state;
+    }
+    if(!b.isConnected)return;
+    const reason=resetSafetyReason(fresh,desk);
+    if(reason){
+      const target=reason.includes("Safety & recovery")?"safety":"manual";
+      modal("Reset unavailable",note(reason)+link(target,rooms[target][0]));
+      return;
+    }
+    if(!confirm("Return the arm and gripper to the saved station pose at reset factor "+speed+"? "+describeTarget(ref)+". Clear the workcell. This does not start or continue an experiment."))return;
+    const id=crypto.randomUUID();
+    pendingReturn={id,owner:fresh.owner,generation:fresh.generation};
+    const job=await stationRequest("experiment/idle-reset",{request_id:id,confirmed:true,target_sha256:ref.sha256,reset_speed_factor:speed},fresh);
+    const result=await handReceipt(job,id,fresh.owner);
+    pendingReturn=null;
+    if(result.status!=="completed"||!result.result?.ok)throw Error(result.error||result.result?.error?.message||"Return unverified. Inspect Safety & recovery.");
+    modal("Reset complete",note("The Runtime verified the saved joint positions and gripper opening. No experiment was started."));
+  }catch(e){
+    if(e.httpStatus>=400&&e.httpStatus<500)pendingReturn=null;
+    if(pendingReturn)showFailure(Error("Reset outcome unconfirmed. Inspect the workcell and the job in Advanced tools before issuing another return."));
+    else showFailure(e);
+  }finally{deskMovePending=false;delete b.dataset.pending;await poll();}
+}
+function sendReviewAction(action,id,fresh,args){
+  return stationRequest("experiment/review-action",{session_id:fresh.experiment.session_id,
+    review_token:fresh.experiment.review_token,action,arguments:args,request_id:id,confirmed:true},fresh);
 }
 async function runAction(k, b) {
-  const snapshot = s;
+  const locksHand=["start","return","confirm-reset","retry-initialization"].includes(k);
+  if(locksHand && (manualPending || deskMovePending))return;
+  const snapshot = s, binding=startBinding(s);
   if (!snapshot) return;
   const e = snapshot.experiment,
     id = e.session_id;
@@ -1530,14 +1677,24 @@ async function runAction(k, b) {
     !["note", "pause"].includes(k) &&
     !confirm(
       k === "start"
-        ? "Start the experiment? The arm and hand can move to the recorded starting pose."
-        : "Confirm " + title(k) + " for the displayed run?",
+        ? "Start this experiment? The arm and gripper may move. "+describeTarget(startTarget(snapshot))
+        : k==="return" ? "Return the arm and gripper to this experiment’s saved pose? This does not continue the experiment." : "Confirm " + title(k) + " for the displayed run?",
     )
   )
     return;
   b.disabled = true;b.dataset.pending="true";
+  if(locksHand){deskMovePending=true;paintManual();}
   try {
-    const fresh = await get("status");
+    if(k==="end"){
+      const current=Math.abs(Date.now()/1000-snapshot.sampled)<10 ? snapshot : await get("status");
+      if(!sameScope(snapshot,current) || current.experiment.active_replay_id!==e.active_replay_id ||
+          current.experiment.active_replay_version!==e.active_replay_version) throw Error("experiment_session_changed");
+      await endDisplayedExperiment(current);
+      if ($("#details").open) $("#details").close();
+      await poll();
+      return;
+    }
+    let fresh = await get("status");
     if (
       fresh.owner !== snapshot.owner ||
       fresh.experiment.session_id !== id ||
@@ -1562,11 +1719,11 @@ async function runAction(k, b) {
         confirmed: true,
         speed_factor: Number(draft.speed),
         reset_speed_factor: Number(draft.reset),
-        record_cameras: ["Global", "Wrist"]
-          .filter((x) => draft["record" + x])
-          .map((x) => x.toLowerCase()),
+        ...(fresh.experiment.bound_start_supported?{expected_target_sha256:startTarget(fresh)?.sha256||""}:{}),
+        record_cameras: recordingChoices().filter(([field])=>draft["record"+field]).map(([,key])=>key),
       };
-    } else if (k === "confirm-reset")
+    } else if(k==="return") data.confirmed=true;
+    else if (k === "confirm-reset")
       Object.assign(data, {
         note: noteText,
         confirmed: true,
@@ -1583,11 +1740,22 @@ async function runAction(k, b) {
       if (k === "retry-model") data.request_id = e.model_failure?.request_id;
     } else if (k === "note") data.note = noteText;
     if (k === "start") {
-      if (!reviewed || reviewed.owner!==fresh.owner || reviewed.run!==fresh.experiment.session_id ||
-          reviewed.pose!==fresh.experiment.initial_position_config?.reference?.sha256 || reviewed.model!==currentModel())
-        throw Error('setup_changed_review_again');
-      await sampleDesk(fresh);
-      if (gateDesk()) throw Error(gateDesk());
+      if (binding!==startBinding(fresh) || !sameScope(fresh,s))throw Error("setup_changed_review_again");
+      if (!fresh.capabilities.synthetic && !await sampleDesk(fresh,true))throw Error(deskIssue || "Desk state unverified in Manual control.");
+      fresh=await get("status");
+      if(!sameScope(fresh,snapshot) || binding!==startBinding(fresh) || fresh.experiment.status!==e.status)throw Error("setup_changed_review_again");
+      const blockers=reviewBlockers(true,fresh);
+      if(blockers.length)throw Error(blockers.join(" "));
+    }
+    if(k==="return" && e.review_token){
+      if(!sameScope(fresh,snapshot) || fresh.experiment.review_token!==e.review_token)throw Error("experiment_session_changed");
+      const requestId=crypto.randomUUID();
+      const job=await sendReviewAction("reset",requestId,fresh);
+      const done=await handReceipt(job,requestId,fresh.owner);
+      if(done.status!=="completed" || !done.result?.ok)throw Error(done.error||done.result?.error?.message||"Return unverified.");
+      modal("Reset complete",note("The Runtime verified the arm and gripper return. No next attempt was started."));
+      await poll();
+      return;
     }
     await stationRequest("experiment/" + k, data, fresh);
     if ($("#details").open) $("#details").close();
@@ -1595,15 +1763,68 @@ async function runAction(k, b) {
   } catch (error) {
     showFailure(error);
   } finally {
+    if(locksHand){deskMovePending=false;refresh();paintManual();}
     if (b.isConnected) {delete b.dataset.pending;b.disabled=false;refreshPreflight();}
   }
 }
 
+$("#details").addEventListener("close", () => $("#desk-sign-in")?.reset());
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="desk-sign-in")return;
-  e.preventDefault();const form=e.target,btn=form.querySelector("button");
-  if(btn.disabled||!operator||!s||s.capabilities.synthetic)return;
-  btn.disabled=true;const c=Object.fromEntries(new FormData(form));form.reset();
-  try {await stationRequest("desk-credentials",c,s);await poll();modal("Desk sign-in",note(deskSample?"Desk state received. Check Safety & recovery before starting.":"Credentials received. Check Safety & recovery for the latest Desk reading."));}
-  catch(err){showFailure(err);}finally{delete c.password;btn.disabled=false;}
+  e.preventDefault();
+  const form=e.target, btn=form.querySelector("button"), output=form.querySelector("[role=status]");
+  if (loginPending) return;
+  if (!operator || s?.capabilities?.synthetic!==false || manualPending || deskMovePending || window.consoleDesk?.changing?.() || (s.hand_busy ?? s.experiment?.busy)) {
+    output.textContent="Wait for the Runtime and any active station operation, then select Sign in again.";return;
+  }
+  const start = s; let credentials;
+  const active = () => form.isConnected && $("#details").open;
+  const current = async () => {
+    const snapshot = await get("status");
+    if (snapshot.owner !== start.owner || snapshot.generation !== start.generation ||
+        snapshot.experiment.session_id !== start.experiment.session_id) throw Error("current_session_required");
+    return snapshot;
+  };
+  const verifySignIn = async () => {
+    const snapshot = await current();
+    const started=Date.now();
+    const result = await readDesk(snapshot);
+    if(!sameScope(snapshot,s))throw Error("current_session_required");
+    if (!result.ok || !result.state?.operating_mode) {
+      deskSample = null;
+      deskIssue = result.error || "desk_connection_or_status_failed";
+      throw Error(deskLoginHint(deskIssue) || "Desk status could not be verified.");
+    }
+    deskIssue = "";
+    deskSample = deskReading(start,started,result.state);
+    return result.state;
+  };
+  loginPending = true;
+  btn.disabled = true;
+  try {
+    if (!leaseReady()) {
+      output.textContent=controlPageHint();
+      if (!await reconnectControlPage()) {
+        if(active()) output.textContent=controlPageHint()+" No credentials sent. Select Sign in to retry.";
+        return;
+      }
+    }
+    const snapshot=await current();
+    if(!active())return;
+    credentials=Object.fromEntries(new FormData(form));
+    form.elements.password.value="";
+    output.textContent="Signing in to Desk…";
+    await stationRequest("desk-credentials",credentials,snapshot);
+    delete credentials.password;
+    const checked = await verifySignIn();
+    if(active())modal("Signed in to Desk",note("Current mode: "+checked.operating_mode+". "+
+      (checked.has_control===true ? "Desk confirms Studio holds control." : "To request control, close this dialog and choose Acquire control.")));
+  } catch(error) {
+    if (active()) output.textContent = error.message+" "+actionIssue(error)[1];
+  } finally {
+    if(credentials)delete credentials.password;
+    btn.disabled = false;
+    loginPending = false;
+    refresh();
+  }
 });

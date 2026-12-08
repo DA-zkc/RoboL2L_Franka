@@ -110,8 +110,9 @@ class FR3Adapter:
             # This mode alone cannot identify which physical stop input fired.
             return dict(kind='user_safety_stop', evidence=evidence)
         if mode == 'reflex':
-            return dict(kind='controller_fault', evidence=evidence,
-                        programming=self._desk_control.programming())
+            # Classification is read-only, including during replay. Only the
+            # operator's separate, confirmed Desk action may change mode.
+            return dict(kind='controller_fault', evidence=evidence, mode_change_requested=False)
         return dict(kind='unknown', evidence=evidence)
     def get_robot_state(self):
         from franka_cap.geometry import pose_dict

@@ -1,0 +1,127 @@
+{
+  "scope": "Software only. Temporary local copy, MockAdapter, isolated browser contexts. No station endpoint.",
+  "source_sha256": {
+    "studio_preview/static/franka.js": "c9b63fb5b621cda7e0c72907bb5da1728a3f31104d385100cc7ab540d21e535e",
+    "studio_preview/static/native.mjs": "1e999ef7a9fe2afaf2f73d63f19c482be3278203289262888cd8ae3c3cd7400b",
+    "studio_preview/static/adapt.mjs": "12e4b8fb4284a4a30a89436d95564be581533eefaeef53154cf34228e660fccb",
+    "studio_preview/server.py": "3a99b85be1349eaf6652123385ec946acc5d5044fad9f86386770b8592f9c8c3",
+    "robol2l_deploy/web.py": "3655d2de28bd8bbaffcd8f2e4f51614efb11e964894f18f2bc0e949860e3982b",
+    "robol2l_deploy/cap/experiment.py": "72594ca135ad5ccc7685f8268657f6e8a696939124a4c8111e42f5897e9fa5ed",
+    "robol2l_deploy/adapters/desk.py": "3ab4c9a373f145c0924ac511a0ff50d86920145ccf52c863aef204385c47ac77",
+    "studio_preview/tests/browser.cjs": "4f0e704cad5f1931f3c42edfe286a0ac305a50958d9f780e70dce9c35c0ce811",
+    "studio_preview/tests/start-end-conditions.cjs": "06aa79f17d5d2a7e345a738ed997a2b24f9ba375451b17eacc58ecca032bc9e9",
+    "tests/test_start_end_conditions.py": "7e3709903e11c2160a1eab46c99e125033aec530a0dd2fb69709133b6cee30d6",
+    "studio_preview/tests/fixture.py": "35e08646ddce266bad809309a0e93b65cc3e995d11456de8f437d292b81aa0ab"
+  },
+  "browser_observations_sha256": "a26c0877648aa979cce6c4f3033ce90ca4d5473767d0f6472e32ceb26a3ea4a6",
+  "rounds": [
+    {
+      "round": 1,
+      "browser_observations": 36,
+      "http_lifecycle_runs": 6,
+      "backend": {
+        "tests": 43,
+        "seconds": 6.37,
+        "status": "OK",
+        "log_sha256": "b0b1e1616d5309594cb9812ea116179b1238559f908725199872f4a5fbd63ba3"
+      },
+      "http": {
+        "tests": 1,
+        "seconds": 1.435,
+        "status": "OK",
+        "log_sha256": "6d9ac504e5f903cc586bb67d59bdd1fb99fd6addbc67b0927bcbf67a639becf1"
+      },
+      "browser_suite": {
+        "summary": "PASS · four widths, merged Manual control, legacy bookmarks, English fixture, draft, trace, export, busy, server write denial, native Mock start and explicit reset.",
+        "log_sha256": "fa9a19c81ba1b649ea0545823192b0fcdc4d24cabd21663b0852258146d72f4d"
+      }
+    },
+    {
+      "round": 2,
+      "browser_observations": 36,
+      "http_lifecycle_runs": 6,
+      "backend": {
+        "tests": 43,
+        "seconds": 6.358,
+        "status": "OK",
+        "log_sha256": "ee66f07ec1dcf748ca6dcc8a100633e18bb156d6a1ceea42385a727db31d7c5b"
+      },
+      "http": {
+        "tests": 1,
+        "seconds": 1.432,
+        "status": "OK",
+        "log_sha256": "49ae54a540322876ac6d90d249c97ecce14be123725478040091105ae308f491"
+      },
+      "browser_suite": {
+        "summary": "PASS · four widths, merged Manual control, legacy bookmarks, English fixture, draft, trace, export, busy, server write denial, native Mock start and explicit reset.",
+        "log_sha256": "aa3be8c2675647653de4a32684289288b3c1e465d4d1840643c53446b4359770"
+      }
+    },
+    {
+      "round": 3,
+      "browser_observations": 36,
+      "http_lifecycle_runs": 6,
+      "backend": {
+        "tests": 43,
+        "seconds": 6.381,
+        "status": "OK",
+        "log_sha256": "7456d44482ddd530d4e1284a0c2aef7cc07d44af9070c2d50ffbe468e422eab7"
+      },
+      "http": {
+        "tests": 1,
+        "seconds": 1.42,
+        "status": "OK",
+        "log_sha256": "5593ede4ba13373b72c3672c8a3811e56fe997c031a4fe4868c491c4e1fe2b4a"
+      },
+      "browser_suite": {
+        "summary": "PASS · four widths, merged Manual control, legacy bookmarks, English fixture, draft, trace, export, busy, server write denial, native Mock start and explicit reset.",
+        "log_sha256": "af89ffee2f6d82e9be83ac187468a919897af0859105695a542c76c1a5067380"
+      }
+    }
+  ],
+  "backend_test_cases": [
+    "test_model_wait.ModelWaitTests.test_cancelled_requests_hold_slots_until_transport_really_finishes",
+    "test_model_wait.ModelWaitTests.test_cancelled_snapshot_never_gets_late_response",
+    "test_model_wait.ModelWaitTests.test_cap_pause_leaves_no_program_and_can_finish_while_provider_waits",
+    "test_model_wait.ModelWaitTests.test_end_while_model_waits_discards_late_reply_without_pause",
+    "test_model_wait.ModelWaitTests.test_experiment_pause_then_new_session_discards_old_response",
+    "test_model_wait.ModelWaitTests.test_input_is_detached_and_provider_errors_propagate",
+    "test_model_wait.ModelWaitTests.test_pre_cancel_never_calls_provider",
+    "test_model_wait.ResetSpeedTests.test_default_is_point_three_direct_and_existing_freeze_is_preserved",
+    "test_model_wait.ResetSpeedTests.test_preset_stores_direct_factor",
+    "test_desk_panel.DeskPanelTests.test_acquire_does_not_force_or_perform_other_actions",
+    "test_desk_panel.DeskPanelTests.test_activation_waits_for_a_later_get_without_sending_another_activation",
+    "test_desk_panel.DeskPanelTests.test_changed_expired_or_unknown_snapshot_cannot_confirm",
+    "test_desk_panel.DeskPanelTests.test_confirm_exact_snapshot_is_single_use_and_does_not_unlock_or_enable_fci",
+    "test_desk_panel.DeskPanelTests.test_desk_result_cannot_resurrect_old_data_channel_state",
+    "test_desk_panel.DeskPanelTests.test_enable_fci_never_requests_control_for_blocked_or_completed_action",
+    "test_desk_panel.DeskPanelTests.test_execution_enables_fci_after_verified_mode_and_programming_does_not",
+    "test_desk_panel.DeskPanelTests.test_execution_failure_does_not_activate_fci",
+    "test_desk_panel.DeskPanelTests.test_execution_fci_requires_verified_active_result",
+    "test_desk_panel.DeskPanelTests.test_execution_partial_success_reports_fci_gate_and_never_unlocks_or_confirms",
+    "test_desk_panel.DeskPanelTests.test_external_fci_change_updates_start_gate_without_any_control_action",
+    "test_desk_panel.DeskPanelTests.test_fci_rechecks_after_desk_grant",
+    "test_desk_panel.DeskPanelTests.test_fci_requires_execution_unlocked_and_no_recovery",
+    "test_desk_panel.DeskPanelTests.test_joint_recovery_and_self_test_cannot_be_confirmed_as_generic_errors",
+    "test_desk_panel.DeskPanelTests.test_rejection_retains_control_redacts_secrets_and_does_not_retry",
+    "test_desk_panel.DeskPanelTests.test_status_is_read_only_and_exposes_specific_recovery",
+    "test_desk_panel.DeskPanelTests.test_unchanged_recovery_after_accepted_request_is_not_success",
+    "test_desk_panel.RuntimePanelTests.test_confirmation_exclusive_lease_and_disabled_motion_are_required",
+    "test_desk_panel.RuntimePanelTests.test_controller_recovery_does_not_acknowledge_user_stop",
+    "test_desk_panel.RuntimePanelTests.test_mock_control_button_tracks_acquisition_and_release",
+    "test_control_continuity.ControlContinuityTests.test_lost_registration_reply_returns_one_live_document",
+    "test_control_continuity.ControlContinuityTests.test_reordered_notifications_two_tabs_and_silent_last_close",
+    "test_panel_presence.PresenceTests.test_abandoned_handoff_expires_once_and_cannot_cross_cleanup_or_restart",
+    "test_panel_presence.PresenceTests.test_closing_requesting_tab_during_grant_does_not_borrow_second_tab",
+    "test_panel_presence.PresenceTests.test_expiration_crash_and_late_heartbeat",
+    "test_panel_presence.PresenceTests.test_last_page_releases_once_no_motion_and_blocks_stale_requests",
+    "test_panel_presence.PresenceTests.test_refresh_keeps_running_runtime_and_true_close_cleans_up",
+    "test_panel_presence.PresenceTests.test_reload_rotates_lease_and_ticket_in_either_arrival_order",
+    "test_panel_presence.PresenceTests.test_stream_loss_and_pagehide_use_earliest_applicable_deadline",
+    "test_panel_presence.PresenceTests.test_stream_loss_revokes_key_but_same_document_can_return_after_reload_window",
+    "test_panel_presence.PresenceTests.test_tool_activity_exists_before_tool_returns_and_has_no_arguments",
+    "test_measured_experiments.MeasuredExperiments.test_end_during_execution_keeps_receipt_and_stops_subsequent_commands",
+    "test_measured_experiments.MeasuredExperiments.test_end_during_review_move_planning_prevents_manual_dispatch",
+    "test_measured_experiments.MeasuredExperiments.test_restart_never_runs_unfinished_program"
+  ]
+}

@@ -14,7 +14,7 @@ const ctx = {document:{querySelectorAll:()=>buttons}, $:id=>elements[id], act:f=
 vm.runInNewContext(js.slice(js.indexOf('function submitGripperWidth'),js.indexOf("$('preview-offset').onclick")),ctx);
 const send = () => elements['gripper-control'].onsubmit({preventDefault(){}});
 assert.equal(sent.length,0);
-for (const bad of ['','NaN','-0.1','8.01']) {input.value=bad;assert.throws(send,/0–8 cm/);}
+for (const bad of ['','NaN','-0.1','8.01']) {input.value=bad;assert.throws(send,/0 to 8 cm/);}
 input.value='3.5';send();
 buttons.forEach(b=>b.onclick());
 elements['manual-gripper'].disabled=true;send();
@@ -27,19 +27,19 @@ vm.runInContext(js.slice(js.indexOf('function errorText('),js.indexOf('function 
 ui.acceptJob({operation:'manual:gripper', result:{ok:true, execution:{diagnostics:{target_width_mm:35,actual_width_mm:34.8}}}});
 assert.match(display['action-result'].textContent,/3\.50 cm.*3\.48 cm/);
 assert.equal(display['gripper-value'].textContent,'3.48 cm');
-ui.acceptJob({operation:'manual:gripper', result:{ok:true, synthetic:true}});
-assert.match(display['action-result'].textContent,/模拟/);
-assert.doesNotMatch(display['action-result'].textContent,/undefined|NaN|到位/);
+ui.acceptJob({operation:'manual:review-gripper', result:{ok:true, synthetic:true}});
+assert.match(display['action-result'].textContent,/Simulated/);
+assert.doesNotMatch(display['action-result'].textContent,/undefined|NaN|target reached/i);
 ui.acceptJob({operation:'manual:gripper', status:'failed', dispatch:'not_sent', error:'Net Exception'});
-assert.match(display['action-result'].textContent,/未发送.*未自动重发/);
+assert.match(display['action-result'].textContent,/not sent.*No motion was retried/);
 ui.acceptJob({operation:'manual:gripper', status:'failed', dispatch:'not_sent', error:'manual_hand_blocked_robot_mode_user_stopped'});
-assert.match(display['action-result'].textContent,/未发送.*用户停止.*若处于 Programming/);
-assert.doesNotMatch(display['action-result'].textContent,/Operation failed|设备故障/);
-assert.equal(ui.errorText('safety_interlock: robot_not_idle'),'机械臂未处于空闲状态 / Arm is not idle');
+assert.match(display['action-result'].textContent,/not sent.*user stop.*In Programming/i);
+assert.doesNotMatch(display['action-result'].textContent,/Operation failed|device fault/i);
+assert.equal(ui.errorText('safety_interlock: robot_not_idle'),'Arm is not idle');
 ui.acceptJob({operation:'manual:gripper', status:'completed', dispatch:'sent', result:{ok:false,execution:{diagnostics:{outcome:'unknown'}}}});
-assert.match(display['action-result'].textContent,/结果未知/);
+assert.match(display['action-result'].textContent,/outcome unknown/i);
 ui.acceptJob({operation:'manual:gripper',status:'completed',dispatch:'not_sent',result:{ok:false,error:{message:'preflight failed'}}});
-assert.match(display['action-result'].textContent,/未发送.*preflight failed/);
+assert.match(display['action-result'].textContent,/not sent.*preflight failed/);
 
 const sample=(mode,age=1,errors=false)=>({error:'safety_interlock: robot_not_idle',
   error_details:{details:{robot_state:{mode_name:mode,has_errors:errors,timestamp_s:100-age}}}});

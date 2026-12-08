@@ -43,9 +43,11 @@ async function request(path, body, headers = {}) {
   const started=performance.now();
   const signal = AbortSignal.timeout(body === undefined ? 15000 : 180000);
   let response,value;
+  // A Desk status read needs current Runtime identity, never control ownership.
+  const statusOnly=path==='desk-operation' && body?.action==='status' && Object.keys(body).length===1;
   try {
     response = await fetch('/api/hardware/'+path, body === undefined ? {signal, cache:'no-store', headers, priority:headers['X-Status-Poll']?'high':'auto'} : {
-      method:'POST', signal, headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'', ...window.studioControlHeaders(), ...(state?{'X-Job-Generation':String(jobGeneration)}:{}), ...(runtimeInstance ? {'X-Runtime-Id':runtimeInstance} : {}), ...headers}, body:JSON.stringify(body)});
+      method:'POST', signal, headers:{'Content-Type':'application/json','X-Console-Request':'1','X-Session-Id':sessionId||'', ...(statusOnly ? {} : window.studioControlHeaders()), ...(state?{'X-Job-Generation':String(jobGeneration)}:{}), ...(runtimeInstance ? {'X-Runtime-Id':runtimeInstance} : {}), ...headers}, body:JSON.stringify(body)});
     const instance = response.headers.get('X-Runtime-Id');
     if (instance && runtimeInstance && instance !== runtimeInstance) {
       runtimeChanged = true;
@@ -87,7 +89,7 @@ function errorText(text) {
     ['job_no_longer_current',"Job is no longer current. Check the record; no command was resent."],
     ['Failed to fetch',"No response from the service. Check the connection and any action receipt."],
     ['experiment_busy',"Experiment busy. Wait for the current operation to finish."],
-    ['desk_credentials_missing','Desk sign-in required. Open Hardware and enter credentials for this session.'],
+    ['desk_credentials_missing','Desk sign-in required. Open Manual control and enter credentials for this session.'],
     ['station_busy',"An operation is still running."],
     ['live_control_page_required',"Reconnecting this control page."],
     ['experiment_session_changed',"The experiment changed. Check the current task before acting."],
@@ -144,7 +146,7 @@ function acceptJob(job) {
   if(job.operation.startsWith('manual:')) {
     $('action-result').hidden=false;
     const result=job.result,diagnostics=result?.execution?.diagnostics;
-    const isGripper = ['manual:gripper','manual:release_gripper'].includes(job.operation);
+    const isGripper = ['manual:gripper','manual:release_gripper','manual:review-gripper','manual:review-open-gripper'].includes(job.operation);
     const actual = diagnostics?.actual_width_mm, target = diagnostics?.target_width_mm;
     let message;
     if (isGripper && job.dispatch==='not_sent' && !result?.ok)
@@ -196,10 +198,12 @@ function acceptJob(job) {
 }
 async function call(operation, arguments_={}) {
   if (calling) throw Error("An operation is already running");
+  const motion=catalogue?.tools?.some(tool=>tool.name===operation && tool.motion);
+  if(motion && !window.confirm("Run "+operation+" once? Check the target and clear the workcell before confirming."))return;
   calling=true;updateControls();
   try {
     const id=crypto.randomUUID();
-    await request('operator/call',{request_id:id,operation,arguments:arguments_});
+    await request('operator/call',{request_id:id,operation,arguments:arguments_,...(motion?{confirmed:true}:{})});
     const deadline = Date.now() + 300000;
     while (true) {
       if (Date.now() >= deadline) throw Error('job_receipt_timeout');
@@ -209,7 +213,7 @@ async function call(operation, arguments_={}) {
       if (!['accepted','running'].includes(job.status)) {
         seen.add(id);acceptJob(job);await loadCatalogue(false);
         if (job.status!=='completed') throw Error(job.error||job.status);
-        if (job.result?.value?.ok===false)throw Error(job.result.job.result.value.error?.message||"Operation did not complete");
+        if (job.result?.value?.ok===false)throw Error(job.result.value.error?.message||"Operation did not complete");
         return job.result;
       }
       await new Promise(resolve=>setTimeout(resolve,250));
@@ -351,7 +355,7 @@ async function loadCatalogue(initial) {
   if (initial) {
     for (const tool of catalogue.tools) $('api-tool').add(new Option(tool.name+(tool.supported?'':' · unsupported'),tool.name));
     $('api-tool').value='get_robot_state';selectTool();
-    $('api-count').textContent=catalogue.tools.filter(x=>x.supported).length+"available tools";
+    $('api-count').textContent=catalogue.tools.filter(x=>x.supported).length+" available tools";
     $('catalogue').replaceChildren();
     for (const tool of catalogue.tools) {
       const item=document.createElement('div');item.className='tool-card'+(tool.supported?'':' unavailable');
@@ -375,13 +379,15 @@ function updateControls() {
   const blocked=busy||c.paused||c.faulted;
   $('execute').disabled=!planHandle||blocked;
   $('move-offset').disabled=blocked;
-  const programming=window.consoleDesk?.current()?.operating_mode==='Programming';
-  const modeUnknown=!window.consoleDesk?.current()?.operating_mode;
-  const gripperBlocked=busy || c.paused || !!(state.hand_busy ?? state.experiment_busy) || programming;
-  $('gripper-mode-hint').hidden=!programming&&!modeUnknown;
-  $('gripper-mode-hint').textContent=programming?errorText('manual_hand_programming'):modeUnknown?'Waiting for a verified Desk mode. If sign-in is required, open Hardware.':'';
-  $('manual-gripper').disabled=gripperBlocked;
-  document.querySelectorAll('[data-manual-width]').forEach(button=>button.disabled=gripperBlocked);
+  if ($('gripper-control')) {
+    const programming=window.consoleDesk?.current()?.operating_mode==='Programming';
+    const modeUnknown=!window.consoleDesk?.current()?.operating_mode;
+    const gripperBlocked=busy || c.paused || !!(state.hand_busy ?? state.experiment_busy) || programming;
+    $('gripper-mode-hint').hidden=!programming&&!modeUnknown;
+    $('gripper-mode-hint').textContent=programming?errorText('manual_hand_programming'):modeUnknown?'Waiting for a verified Desk mode. If sign-in is required, open Manual control.':'';
+    $('manual-gripper').disabled=gripperBlocked;
+    document.querySelectorAll('[data-manual-width]').forEach(button=>button.disabled=gripperBlocked);
+  }
   $('preview-offset').disabled=busy;$('disconnect-top').disabled=busy;
   $('resume').disabled=runtimePollStale;
   $('disarm').hidden=!c.motion_enabled;$('disarm').disabled=busy;
@@ -412,7 +418,7 @@ async function refreshCapPanel(needLegacyBusy) {
 }
 let deviceReading=false, lastDeviceAttempt=0;
 async function sampleIdleDevice() {
-  if(deviceReading || document.hidden || calling || !state || (state.hand_busy ?? state.experiment_busy) || state.cap_running ||
+  if(deviceReading || (window.consoleDesk?.checking() || window.studioManualBusy?.()) || document.hidden || calling || !state || (state.hand_busy ?? state.experiment_busy) || state.cap_running ||
      state.capabilities.busy || Date.now()-lastDeviceAttempt<3000)return;
   deviceReading=true;lastDeviceAttempt=Date.now();
   try {await request('device-reading');} catch (_) { /* Runtime publishes failed reads in state. */ }
@@ -544,8 +550,9 @@ async function manualAction(action, arguments_) {
   calling=true;updateControls();notice('');$('action-result').hidden=false;
   $('action-result').textContent="Working…";
   let succeeded=false;
+  const review=window.studioReviewContext?.();
   try {
-    if (action==='gripper' && window.consoleDesk) {
+    if (action==='gripper' && !review && window.consoleDesk) {
       // Desk may have changed since the last poll. Only read here. Runtime still enforces the native hand interlocks.
       const scope=state?.experiment_scope;
       const checked=await window.consoleDesk.read();
@@ -561,7 +568,11 @@ async function manualAction(action, arguments_) {
       }
     }
     const id=crypto.randomUUID();
-    await request('manual/action',{request_id:id,action,arguments:arguments_});
+    if(review){
+      // Bind to the experiment desk that supplied the review, even on the first
+      // click after navigation, before the embedded panel's next state poll.
+      await window.studioSendReviewAction(action,id,review,arguments_);
+    }else await request('manual/action',{request_id:id,action,arguments:arguments_});
     const deadline = Date.now() + 300000;
     while(true){
       if (Date.now() >= deadline) throw Error('job_receipt_timeout');
@@ -577,7 +588,7 @@ async function manualAction(action, arguments_) {
   } catch (error) {
     $('action-result').textContent=errorText(error.message);
   } finally {calling=false;await refresh();}
-  if(succeeded && action!=='gripper')await call('get_robot_state'); // The hand receipt already includes its measured opening.
+  if(succeeded && !review && action!=='gripper')await call('get_robot_state'); // The hand receipt already includes its measured opening.
 }
 function offsetMetres(){return ['move-x','move-y','move-z'].map(id=>Number($(id).value)/1000);}
 $('move-offset').onclick=act(()=>manualAction('move',{delta_m:offsetMetres()}));
@@ -586,7 +597,7 @@ function submitGripperWidth() {
   if (!Number.isFinite(cm) || cm < 0 || cm > 8) throw Error("Enter an opening from 0 to 8 cm");
   if (!$('manual-gripper').disabled) return manualAction('gripper',{position:cm/8});
 }
-$('gripper-control').onsubmit=event=>{event.preventDefault();return act(submitGripperWidth)();};
+if ($('gripper-control')) $('gripper-control').onsubmit=event=>{event.preventDefault();return act(submitGripperWidth)();};
 for(const button of document.querySelectorAll('[data-manual-width]'))button.onclick=act(()=>{
   $('manual-width').value=button.dataset.manualWidth;
   return submitGripperWidth();

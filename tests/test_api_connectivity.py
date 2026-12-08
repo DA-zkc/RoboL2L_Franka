@@ -13,6 +13,8 @@ from robol2l_deploy.cap.experiment_models import ModelProfiles
 
 class APIConnectivityTests(unittest.TestCase):
     def setUp(self):
+        binary=patch('robol2l_deploy.cap.official_agent.executable',return_value='/fixture/cli')
+        binary.start();self.addCleanup(binary.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.path = Path(self.tmp.name) / 'settings.json'
@@ -25,75 +27,56 @@ class APIConnectivityTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def test_probe_uses_saved_model_and_protocol_without_writing_settings(self):
-        response = Mock(status_code=200, ok=True, is_redirect=False)
-        response.json.return_value = {'choices': [{'message': {'content': '{"ok":true}'}}]}
-        with patch('requests.post', return_value=response) as post:
-            result = self.profiles.test_api({'profile_id': 'openai'})
-        self.assertTrue(result['ok'])
-        self.assertEqual(post.call_args.args[0], 'https://example.test/v1/chat/completions')
-        kw = post.call_args.kwargs
-        self.assertEqual(kw['json']['model'], 'test-model')
-        self.assertEqual(kw['timeout'], (5, 20))
-        self.assertFalse(kw['allow_redirects'])
-        self.assertEqual(len(kw['json']['messages']), 1)
-        self.assertNotIn('probe-secret', json.dumps(result))
-        self.assertEqual(self.path.read_bytes(), self.before)
+    def cli(self, lines):
+        # The installed transport is an official CLI. Intercept before process launch.
+        return patch('robol2l_deploy.cap.official_agent.OfficialCodingAgent.run',
+                     return_value='\n'.join(json.dumps(x) for x in lines))
 
-    def test_safe_transport_and_http_diagnostics(self):
-        for exception, code in [
-            (requests.Timeout, 'model_request_timeout'),
-            (requests.exceptions.ProxyError, 'model_proxy_failed'),
-            (requests.exceptions.SSLError, 'model_tls_failed'),
-            (requests.ConnectionError, 'model_connection_failed')]:
-            with self.subTest(code=code), patch('requests.post', side_effect=exception('probe-secret')):
-                result = self.profiles.test_api({'profile_id': 'openai'})
-                self.assertEqual(result['code'], code)
-                self.assertNotIn('probe-secret', json.dumps(result))
-        for status in (401, 403, 404, 429, 500):
-            with self.subTest(status=status), patch('requests.post', return_value=Mock(
-                    status_code=status, ok=False, is_redirect=False, text='probe-secret')):
-                result = self.profiles.test_api({'profile_id': 'openai'})
-                self.assertFalse(result['ok'])
-                self.assertTrue(result['code'].endswith(str(status)))
-                self.assertNotIn('probe-secret', json.dumps(result))
+    def test_openai_probe_uses_saved_model_without_persisting_credentials(self):
+        lines=[{'type':'item.completed','item':{'type':'agent_message','text':'OK'}},{'type':'turn.completed'}]
+        with self.cli(lines) as run:
+            result=self.profiles.test_api({'profile_id':'openai'})
+        self.assertTrue(result['ok'],result)
+        cmd,prompt,workspace,environment,_=run.call_args.args
+        self.assertIn('test-model',cmd)
+        self.assertIn('ROBOL2L_AGENT_API_KEY',environment)
+        self.assertEqual(run.call_args.kwargs['timeout_s'],30)
+        self.assertNotIn('probe-secret',json.dumps(result))
+        self.assertEqual(self.path.read_bytes(),self.before)
 
-    def test_local_proxy_used_for_official_model_and_probe(self):
-        port_file = self.path.with_name('openai-proxy-port')
-        port_file.write_text('7897\n')
-        self.assertIsNone(self.profiles.model(False).proxies)
-        self.profiles.save({'profile': {'base_url': 'https://api.openai.com/v1'}})
-        expected = {'https': 'http://127.0.0.1:7897'}
-        response = Mock(status_code=200, ok=True, is_redirect=False)
-        response.json.return_value = {'choices': [{'message': {'content': '{"ok":true}'}}]}
-        with patch('requests.post', return_value=response) as post:
-            self.assertTrue(self.profiles.test_api({'profile_id': 'openai'})['ok'])
-            self.assertEqual(post.call_args.kwargs['proxies'], expected)
-            self.profiles.model(False).decide([{'role': 'user', 'content': 'Test'}])
-            self.assertEqual(post.call_args.kwargs['proxies'], expected)
-        port_file.write_text('65536')
-        with patch('requests.post') as post:
-            self.assertEqual(self.profiles.test_api({'profile_id': 'openai'})['code'], 'model_proxy_failed')
-            post.assert_not_called()
+    def test_cli_transport_and_http_diagnostics_are_sanitized(self):
+        from robol2l_deploy.cap.official_agent import failure_code
+        for diagnostic,code in [('request timeout','model_request_timeout'),('connection error','model_connection_failed'),
+                                ('HTTP 401','agent_auth_failed'),('HTTP 403','agent_auth_failed'),('HTTP 404','agent_endpoint_incompatible'),
+                                ('HTTP 429','agent_rate_limited'),('HTTP 500','agent_request_failed')]:
+            with self.subTest(diagnostic=diagnostic), self.cli([{'type':'turn.failed','error':{'message':diagnostic+' probe-secret'}}]):
+                self.assertEqual(failure_code(diagnostic),code)
+                result=self.profiles.test_api({'profile_id':'openai'})
+                self.assertEqual(result['code'],code)
+                self.assertNotIn('probe-secret',json.dumps(result))
 
-    def test_missing_key_and_invalid_response_are_not_success(self):
-        with patch.dict(os.environ, {}, clear=True), patch('requests.post') as post:
-            self.assertEqual(self.profiles.test_api({'profile_id': 'openai'})['code'],
-                             'model_configuration_error_key_missing')
-            post.assert_not_called()
-        response = Mock(status_code=200, ok=True, is_redirect=False)
-        response.json.return_value = {'choices': [{'message': {'content': 'not JSON'}}]}
-        with patch('requests.post', return_value=response):
-            self.assertEqual(self.profiles.test_api({'profile_id': 'openai'})['code'], 'invalid_model_json')
+    def test_station_proxy_only_for_official_origin_in_proxy_mode(self):
+        self.path.with_name('openai-proxy-port').write_text('7897')
+        self.assertFalse(hasattr(self.profiles.model(False),'station_proxy'))
+        self.profiles.save({'profile':{'base_url':'https://api.openai.com/v1'}})
+        model=self.profiles.model(False)
+        self.assertEqual(model.environment(self.path.parent)['HTTPS_PROXY'],'http://127.0.0.1:7897')
+        cfg=self.profiles.read()
+        cfg['profiles'][cfg['profile_id']]['connection_mode']='direct'
+        self.assertNotIn('HTTPS_PROXY',self.profiles._api_model(cfg).environment(self.path.parent))
 
-    def test_claude_uses_messages_protocol(self):
-        self.profiles.save({'profile_id': 'claude', 'profile': {'model': 'claude-test'}})
-        response = Mock(status_code=200, ok=True, is_redirect=False)
-        response.json.return_value = {'content': [{'type': 'text', 'text': '{"ok":true}'}]}
-        with patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'probe-secret'}), patch('requests.post', return_value=response) as post:
-            self.assertTrue(self.profiles.test_api({'profile_id': 'claude'})['ok'])
-            self.assertTrue(post.call_args.args[0].endswith('/v1/messages'))
+    def test_missing_key_and_incomplete_cli_response_are_not_success(self):
+        with patch.dict(os.environ, {'TEST_PROBE_API_KEY':''}):
+            self.assertEqual(self.profiles.test_api({'profile_id':'openai'})['code'],'model_configuration_error_key_missing')
+        with self.cli([]):
+            self.assertEqual(self.profiles.test_api({'profile_id':'openai'})['code'],'agent_incomplete')
 
+    def test_claude_probe_uses_saved_endpoint_and_messages_backend(self):
+        self.profiles.save({'profile_id':'claude','profile':{'model':'claude-test'}})
+        with patch.dict(os.environ,{'ANTHROPIC_API_KEY':'probe-secret'}),self.cli([{'type':'result','subtype':'success','result':'OK'}]) as run:
+            result=self.profiles.test_api({'profile_id':'claude'})
+            self.assertTrue(result['ok'],result)
+            self.assertIn('claude-test',run.call_args.args[0])
+            self.assertTrue(run.call_args.args[3]['ANTHROPIC_BASE_URL'].startswith('https://'))
 
-if __name__ == '__main__':
-    unittest.main()
+if __name__ == '__main__': unittest.main()

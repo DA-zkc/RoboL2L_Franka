@@ -12,6 +12,15 @@ def read(path):
           'experiment/settings':dict(mode='fixture',profiles={}), 'experiment/presets':dict(presets=[dict(name='Inspect workcell',goal=RECORD['goal'],criteria=RECORD['criteria'],speed=.05)]),
           'agent-activity':{}, 'experiment/skills':dict(active=None,libraries=[dict(name='Example reference',file_count=1)]),
           'experiment/records':dict(records=[RECORD])}
+    if endpoint in ('experiment/requests','experiment/request'):
+        from urllib.parse import parse_qs,urlsplit
+        query=parse_qs(urlsplit(path).query)
+        if query.get('id')!=[RUN]:raise ValueError()
+        rid='a'*32
+        row=dict(request_id=rid,phase='generate',status='finished',version='v00',program_id='c001')
+        if endpoint=='experiment/request' and query.get('file')!=[rid]:raise ValueError()
+        value=[row] if endpoint=='experiment/requests' else dict(row,messages=[dict(role='user',content='Public fixture prompt')])
+        return json.dumps(value).encode(),'application/json','fixture'
     if endpoint=='stream':
         wrist='camera=wrist' in path; depth='depth=1' in path
         bg='#223c42' if depth else '#435b55'
@@ -22,7 +31,10 @@ def read(path):
         if endpoint.endswith('export'):
             import io,zipfile
             out=io.BytesIO()
-            with zipfile.ZipFile(out,'w') as z:z.writestr(RUN+'/experiment.json',json.dumps(RECORD))
+            with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+                z.writestr(RUN+'/experiment.json',json.dumps(RECORD))
+                key='a'*32
+                z.writestr(RUN+'/model-requests/'+key+'.json',json.dumps({'request_id':key,'phase':'generate','messages':[{'role':'user','content':'Public fixture prompt'}]}))
             return out.getvalue(),'application/zip','fixture'
         value=RECORD
     else:value=data[endpoint]

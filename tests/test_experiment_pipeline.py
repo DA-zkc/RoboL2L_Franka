@@ -669,7 +669,7 @@ class ExperimentTests(unittest.TestCase):
                 def handling():
                     self.assertFalse(self.runtime.allow_motion)
                     self.assertEqual(self.controller.state['versions'][-1]['outcome'], 'execution_failed')
-                    return dict(kind=kind, programming=dict(ok=False, error='desk_programming_rejected'))
+                    return dict(kind=kind, mode_change_requested=False)
                 with patch('robol2l_deploy.cap.experiment.ProgramExecutor.execute', side_effect=failed), \
                      patch.object(self.runtime.adapter, 'handle_execution_fault', side_effect=handling, create=True) as handle:
                     state = self.confirm()
@@ -692,8 +692,8 @@ class ExperimentTests(unittest.TestCase):
         def handling():
             self.assertFalse(self.runtime.allow_motion)
             self.assertTrue(self.controller.desk_busy())
-            order.append('programming')
-            return dict(kind='controller_fault', programming=dict(ok=True))
+            order.append('read_stopped_state')
+            return dict(kind='controller_fault', mode_change_requested=False)
         def finalize(*args):
             order.append('video');finishing.set();release.wait(5)
             return {'wrist':{'written':True}}
@@ -706,7 +706,7 @@ class ExperimentTests(unittest.TestCase):
             try:
                 self.assertTrue(finishing.wait(5))
                 state=self.controller.snapshot()
-                self.assertEqual(order,['programming','video'])
+                self.assertEqual(order,['read_stopped_state','video'])
                 self.assertTrue(state['busy']);self.assertFalse(state['desk_busy'])
                 self.assertEqual(state['status'],'waiting_operator')
                 self.assertEqual(state['versions'][0]['outcome'],'execution_failed')

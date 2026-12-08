@@ -6,7 +6,7 @@ const {join} = require('node:path');
  const browser=await chromium.launch({headless:true});
  try{
   const p=await browser.newPage(); const origin='http://maintenance.test';
-  const writes=[];let state={camera:'已连接',robot:'已连接',still:true,quality:{corners:20},busy:false,message:'',sessions:['previous'],session:{id:'fixture',status:'collecting',fit_count:12,heldout_count:0,diversity:[.2,.16],rows:[]}};
+  const writes=[];let state={explicit_save:true,camera:'已连接',robot:'已连接',still:true,quality:{corners:20},busy:false,message:'',sessions:['previous'],session:{id:'fixture',status:'collecting',fit_count:12,heldout_count:0,diversity:[.2,.16],rows:[]}};
   await p.route('**/*',route=>{
     const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
     if(u.pathname==='/api/status')return state?route.fulfill({json:state}):route.fulfill({status:503,body:''});
@@ -17,8 +17,14 @@ const {join} = require('node:path');
   });
   await p.goto(origin);await p.waitForFunction(()=>!document.querySelector('[data-op=fit]').disabled);
   assert.equal(await p.locator('[data-op=validate]').isDisabled(),true);
+  await p.keyboard.press('Space');assert.equal(writes.length,0);
+  state.still=false;await p.waitForFunction(()=>document.querySelector('[data-op=capture]').disabled);
+  state.still=true;await p.waitForFunction(()=>!document.querySelector('[data-op=capture]').disabled);
   await p.locator('[data-op=capture]').click();assert.deepEqual(writes,[['/api/capture',{role:'fit'}]]);
-  state.session.candidate='fit.json';
+  state.draft_id='fresh';state.result={joint_rms_px:.42};
+  await p.locator('[data-op=save]').click();assert.deepEqual(writes.at(-1),['/api/save',{session:'fixture',draft:'fresh'}]);
+  assert.match(await p.locator('#fit-result').innerText(),/Unsaved fit.*0.420 px/);
+  state.draft_id=null;state.session.candidate='fit.json';
   await p.waitForFunction(()=>!document.querySelector('[data-op=validate]').disabled);
   await p.locator('[data-op=validate]').click();assert.deepEqual(writes.at(-1),['/api/capture',{role:'heldout'}]);
   state=null;await p.waitForFunction(()=>document.querySelector('[data-op=fit]').disabled);

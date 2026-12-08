@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "source": "human_confirmed_measurement",
+  "timestamp_s": 1796029268.9299436,
+  "identity": {
+    "station": "fr3-single",
+    "robot_ip": "172.16.0.2",
+    "robot_model": "FR3"
+  },
+  "synthetic": false,
+  "embodiment": "franka_fr3",
+  "joint_names": {
+    "primary": [
+      "fr3_joint1",
+      "fr3_joint2",
+      "fr3_joint3",
+      "fr3_joint4",
+      "fr3_joint5",
+      "fr3_joint6",
+      "fr3_joint7"
+    ]
+  },
+  "joint_positions": {
+    "primary": [
+      2.1861894130706787,
+      -0.25998109579086304,
+      -1.9986176490783691,
+      -2.304898262023926,
+      2.84542179107666,
+      3.8540475368499756,
+      2.973276376724243
+    ]
+  },
+  "end_effector_poses": {
+    "primary": {
+      "position": [
+        0.3544069230556488,
+        0.03521951287984848,
+        0.18990762531757355
+      ],
+      "quaternion_wxyz": [
+        -0.01077851165385782,
+        0.7811820135704294,
+        0.6236620767418912,
+        0.02615529381537235
+      ],
+      "frame": "base"
+    }
+  },
+  "sha256": "3801bffe4e394db11f738824c8ff317e3caf840dc4d3a91d82b87232bb5b169d"
+}

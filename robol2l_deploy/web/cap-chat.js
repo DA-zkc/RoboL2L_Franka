@@ -69,7 +69,7 @@
       arm_return_verified:"Measured joints verified at the original recorded position.",
       reset_authorized:"Human return authorization received.",
 
-      desk_credentials_missing:"Open Hardware and select Desk sign-in for this session.",
+      desk_credentials_missing:"Open Manual control and select Desk sign-in for this session.",
       desk_authentication_failed:"Desk authentication or permission denied; check the server credentials.",
       desk_control_unavailable:"Control was not granted. Check the owner and any pending request in Desk.",
       desk_unlock_not_confirmed:"Desk did not confirm all joints unlocked within the wait period.",

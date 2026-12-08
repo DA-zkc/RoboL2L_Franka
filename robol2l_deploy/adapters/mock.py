@@ -30,11 +30,14 @@ class MockAdapter:
         self.manipulation=Manipulation(scene)
     def release_desk_control(self):
         self.desk_has_control=False
-        return dict(ok=True, synthetic=True, physical_evidence=False)
+        return dict(ok=True, control_release_confirmed=True, ownership_after='unowned', synthetic=True, physical_evidence=False)
 
     def desk_operation(self, action, recovery_view_id=None):
         receipt=dict(ok=True, operation=action, synthetic=True, physical_evidence=False, command_sent=False)
-        if action=='acquire' or action in ('execution','enable_fci') or (action=='programming' and self.desk_mode!='Programming'):
+        if action=='enable_fci' and self.desk_mode!='Execution':
+            return dict(receipt,ok=False,error='desk_execution_not_ready',state=self.desk_operation('status')['state'])
+        if (action=='acquire' or action in ('execution','enable_fci') and (self.desk_mode!='Execution' or self.desk_fci!='Active')
+                or action=='programming' and self.desk_mode!='Programming'):
             self.desk_has_control=True
         if action == 'programming': self.desk_mode='Programming';self.desk_fci='Inactive'
         if action == 'execution':

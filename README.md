@@ -49,9 +49,9 @@ The browser test binds ephemeral loopback ports and checks the native mock workf
 
 ## Station controls
 
-Manual control, Safety & recovery, saved poses, record management, and Advanced tools run in the same English Studio tab. Old hardware bookmarks resolve to their Studio room. If Desk sign-in is missing, open **Hardware → Desk sign-in**. Viewing live camera images does not require control ownership.
+Manual control, Safety & recovery, saved poses, record management, and Advanced tools run in the same English Studio tab. Old hardware bookmarks resolve to their Studio room. If Desk sign-in is missing, open **Manual control → Sign in to Desk**. Viewing live camera images does not require control ownership.
 
-The optional calibration services keep their existing local origins and device ownership. For the reference calibration service layout, install the three files in [the Studio maintenance client](studio_preview/maintenance) as `index.html`, `app.js` and `style.css` in each service’s UI directory. Preserve the existing files first. The Calibration room only displays a recognized Studio client. Opening the room does not start a maintenance service.
+The optional calibration services keep their existing local origins and device ownership. Install the matching [calibration service update](studio_preview/maintenance/services/README.md) before using explicit save and the shared calibration/reset interlock. For the reference calibration service layout, install the three files in [the Studio maintenance client](studio_preview/maintenance) as `index.html`, `app.js` and `style.css` in each service’s UI directory. Preserve the existing files first. The Calibration room only displays a recognized Studio client. Opening the room does not start a maintenance service.
 
 ## Commission a physical station
 
@@ -69,3 +69,5 @@ The optional calibration services keep their existing local origins and device o
 | 8765 / 8767 | Separately installed global / wrist calibration workbenches on the reference workstation. |
 
 Keep the services on loopback. The port number alone does not identify a safe device or grant ownership. The [Runtime](robol2l_deploy/runtime.py), [experiment controller](robol2l_deploy/cap/experiment.py) and [Studio integration](studio_preview/native_ui.py) keep the operator interface separate from device ownership. Preserve third-party notices in the source and bundled assets.
+
+See the [local ARX and Franka workflow comparison](docs/studio-arx-parity.md) for the shared desk, evidence tabs, browser playback and station-specific control boundaries.

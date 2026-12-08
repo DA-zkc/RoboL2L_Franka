@@ -2,16 +2,7 @@
 
 
 
-<details hidden class="studio-hand" id="studio-hand"><summary><span class="hand-mark" aria-hidden="true">Ⅱ</span><small>Gripper</small></summary><form id="gripper-control" class="gripper-control" aria-label="Gripper opening">
-  <label for="manual-width">Gripper opening <small>0–8 cm</small></label>
-  <input id="manual-width" type="number" min="0" max="8" step="any" required placeholder="cm" aria-label="Target opening in cm">
-  <button id="manual-gripper" type="submit" class="primary" disabled>Set</button>
-  <button type="button" data-manual-width="8" disabled>Open</button>
-  <button type="button" data-manual-width="0" disabled>Close</button>
-  <small>Support the object and keep fingers clear.</small>
-  <small id="gripper-mode-hint" role="status" hidden></small>
-  <span>Last reading <strong id="gripper-value">—</strong></span>
-</form></details>
+
 <div id="page-ownership" role="status"></div><div id="runtime-read-status" role="status"></div><div id="notice" role="status" hidden></div><div id="action-result" role="status" class="action-result" hidden></div>
 <section class="page-panel" id="observe-panel" hidden>
 <section id="endpoint-feedback" class="card" hidden><h2 id="endpoint-title">Endpoint deviation</h2><strong id="endpoint-summary"></strong><p id="endpoint-delta"></p><p id="endpoint-next"></p><details><summary>Joint errors & tolerance</summary><pre id="endpoint-joints"></pre></details></section>
@@ -19,7 +10,7 @@
 <article class="card"><h2>Move robot</h2><p>Offset from current position, in mm.</p>
 <div class="field-grid"><label>X<input id="move-x" type="number" value="0" step="1"></label><label>Y<input id="move-y" type="number" value="0" step="1"></label><label>Up<input id="move-z" type="number" value="20" step="1"></label></div>
 <div class="actions"><button id="move-offset" class="primary">Move</button><button id="preview-offset">Preview only</button></div><div id="simple-preview"></div>
-<details class="advanced"><summary>Current position</summary><p id="tcp-value">—</p><span id="robot-mode">Not read</span><button id="state">Refresh</button></details>
+<details class="advanced"><summary>Current position</summary><p id="tcp-value">—</p><p>Measured gripper opening <strong id="gripper-value">—</strong></p><span id="robot-mode">Not read</span><button id="state">Refresh</button></details>
 </article>
 </div>
 <div class="section-heading"><h2>Cameras</h2><div class="actions"><button id="observe">Freeze & measure</button><button id="live-all" hidden>Return to live</button></div></div><span id="observation-value" class="badge">Live</span><div id="station-camera-slot"><div id="cameras" class="camera-grid"></div></div>
@@ -106,12 +97,12 @@
 <p id="exp-versions-empty"> Each version can contain multiple programs; measured motion or a gripper dispatch consumes one attempt.</p>
 <div id="exp-versions" class="exp-versions"></div></div></article></aside>
 </div></section>
-<section class="page-panel studio-recovery" id="recovery-panel" hidden><div class="recovery-grid"><article class="card desk-panel" id="exp-desk-card"><div class="desk-heading"><h3>Status & recovery</h3><span class="badge" id="exp-desk-badge">Connecting</span></div>
-<div id="exp-desk-availability" class="desk-notice" role="status" aria-live="polite"><strong id="exp-desk-title"></strong><p id="exp-desk-guidance">Loading experiment status.</p></div><p id="exp-desk-background" class="desk-callout" hidden><strong></strong><span class="desk-en">This attempt has stopped. Device recovery is available now.</span><span class="desk-en">Video finalization does not block recovery. Continuing the experiment still requires authorization.</span></p><div id="exp-desk-recovery-summary" class="desk-recovery" hidden><strong>Device recovery required</strong><p id="exp-desk-recovery-details"></p></div><p id="exp-desk-control-hint" class="desk-callout" hidden><span class="desk-en">After clicking Acquire control, return to Desk and click Grant. The waiting dialog closes automatically once control is acquired.</span></p><div class="exp-recovery-actions"><button disabled id="exp-desk-status"><span></span><span class="desk-en">Refresh device status</span></button><button disabled id="exp-desk-acquire"><span></span><span class="desk-en">Acquire control</span></button><button disabled id="exp-desk-programming"><span></span><span class="desk-en">Programming</span></button><button id="exp-desk-recovery" disabled><span></span><span class="desk-en">Confirm displayed recovery</span></button><button disabled id="exp-desk-controller" aria-describedby="exp-controller-state exp-desk-controller-hint"><span></span><span class="desk-en">Recover controller errors</span></button><button disabled id="exp-unlock" class="warning"><span></span><span class="desk-en">Unlock joints</span></button><button disabled id="exp-desk-execution"><span></span><span class="desk-en">Execution & enable FCI</span></button></div>
-<p class="exp-brief">Controller recovery · <span id="exp-controller-state">Awaiting current device readings</span></p>
-<p class="exp-recovery-safety"><small>Clear the emergency stop on site. Keep the motion area clear before unlocking the joints, which may move slightly.</small></p>
-<div id="exp-unlock-result" class="desk-result" role="status" aria-live="polite"></div><p id="exp-desk-update" class="desk-callout" hidden><span class="desk-en">The combined action is not loaded yet. Reload the backend after the current operation stops to enable Execution and FCI together.</span></p>
-<details class="exp-inline-options" id="exp-recovery-guide">
+<section class="page-panel studio-recovery" id="recovery-panel" hidden><div class="recovery-grid"><article class="card desk-panel" id="exp-desk-card"><div class="desk-heading"><h3 data-surface="connection">Desk access</h3><h3 data-surface="safety">Device recovery</h3><span class="badge" data-surface="connection" id="exp-desk-badge">Connecting</span></div>
+<div data-surface="connection" id="exp-desk-availability" class="desk-notice" role="status" aria-live="polite"><strong id="exp-desk-title"></strong><p id="exp-desk-guidance">Loading experiment status.</p></div><p data-surface="safety" id="exp-desk-background" class="desk-callout" hidden><strong></strong><span class="desk-en">This attempt has stopped. Device recovery is available now.</span><span class="desk-en">Video finalization does not block recovery. Continuing the experiment still requires authorization.</span></p><div data-surface="safety" id="exp-desk-recovery-summary" class="desk-recovery" hidden><strong>Device recovery required</strong><p id="exp-desk-recovery-details"></p></div><p data-surface="connection" id="exp-desk-control-hint" class="desk-callout" hidden><span class="desk-en">After clicking Acquire control, return to Desk and click Grant. The waiting dialog closes automatically once control is acquired.</span></p><p id="studio-recovery-read" data-surface="safety" role="status"></p><div class="exp-recovery-actions"><button disabled id="exp-desk-status"><span></span><span class="desk-en">Refresh device status</span></button><button disabled data-surface="connection" id="exp-desk-acquire"><span></span><span class="desk-en">Acquire control</span></button><button disabled data-surface="connection" id="exp-desk-programming"><span></span><span class="desk-en">Programming</span></button><button data-surface="safety" id="exp-desk-recovery" disabled><span></span><span class="desk-en">Confirm displayed recovery</span></button><button disabled data-surface="safety" id="exp-desk-controller" aria-describedby="exp-controller-state exp-desk-controller-hint"><span></span><span class="desk-en">Recover controller errors</span></button><button disabled data-surface="safety" id="exp-unlock" class="warning"><span></span><span class="desk-en">Unlock joints</span></button><button disabled data-surface="connection" id="exp-desk-execution"><span></span><span class="desk-en">Execution & enable FCI</span></button></div>
+<p data-surface="safety" class="exp-brief">Controller recovery · <span id="exp-controller-state">Awaiting current device readings</span></p>
+<p data-surface="safety" class="exp-recovery-safety"><small>Clear the emergency stop on site. Keep the motion area clear before unlocking the joints, which may move slightly.</small></p>
+<div id="exp-unlock-result" class="desk-result" role="status" aria-live="polite"></div><p data-surface="connection" id="exp-desk-update" class="desk-callout" hidden><span class="desk-en">The combined action is not loaded yet. Reload the backend after the current operation stops to enable Execution and FCI together.</span></p>
+<details class="exp-inline-options" data-surface="safety" id="exp-recovery-guide">
   <summary><small lang="en">Recovery guide</small></summary>
 
   <dl class="desk-guide-cases" id="desk-guide-cases">
@@ -128,10 +119,10 @@
     <dd><span lang="en"><strong>Desk</strong> shows <code>JointLimitViolation</code>. Follow its joint-limit recovery procedure, then select <strong>Refresh device status</strong> and verify that the alert has cleared.</span></dd>
 
     <dt><span lang="en">Fault cleared but brakes locked or FCI inactive</span></dt>
-    <dd><span lang="en">For <code>Locked</code> or <code>Mixed</code> brakes, clear the motion area and select <strong>Unlock joints</strong>. Select <strong>Execution &amp; enable FCI</strong> to return to external control. If FCI activation failed in Execution, resolve the cause and select <strong>Enable FCI</strong>.</span></dd>
+    <dd><span lang="en">For <code>Locked</code> or <code>Mixed</code> brakes, clear the motion area and select <strong>Unlock joints</strong>. Open <a href="#manual">Manual control</a> and select <strong>Execution &amp; enable FCI</strong> to return to external control. If FCI activation failed in Execution, resolve the cause and select <strong>Enable FCI</strong>.</span></dd>
     <dd><span lang="en">Select <strong>Refresh device status</strong> and verify <code>Unlocked</code> brakes, <code>Execution</code> mode and <code>Active</code> FCI.</span></dd>
   </dl>
-</details></article><article class="card exp-monitor-device" id="exp-monitor-device">
+</details></article><article class="card exp-monitor-device" data-surface="connection" id="exp-monitor-device">
 <div class="exp-monitor-heading"><h3>Device status</h3></div>
 <p id="exp-monitor-status" role="status">Connecting</p>
 <p id="exp-runtime-reading" hidden></p>
