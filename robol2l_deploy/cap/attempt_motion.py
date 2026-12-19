@@ -96,7 +96,7 @@ class AttemptMotion:
                         or stamps[-1] < duration - .002 or np.any(np.diff(stamps) < 0)
                         or np.any(np.diff(stamps) > .002)):
                     self.blockers.add('incomplete_native_trace')
-                from franka_cap.planning import Kinematics
+                from robol2l_deploy.platforms.franka.cap.planning import Kinematics
                 kin = Kinematics()
                 positions = np.array([kin.forward(row)[:3, 3] for row in q])
                 self.positions(q, positions)

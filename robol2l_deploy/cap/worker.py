@@ -10,7 +10,7 @@ import time
 import traceback
 from cap_harness.runtime import ProgramExecutor
 from cap_harness.registry import ToolRegistry
-from .wire import encode, decode
+from robol2l_deploy.cap.wire import encode, decode
 
 
 class HostStop(BaseException):
@@ -69,10 +69,15 @@ def main():
                 last_error.update(type=arg[0].__name__,message=str(arg[1])[:2000],line=frame.f_lineno)
         return trace
     resource.setrlimit(resource.RLIMIT_FSIZE,(0,0))
+    memory = request.get('memory_mib')
+    if memory is not None:
+        soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+        bound = min([memory * 1024**2] + [n for n in (soft, hard) if n != resource.RLIM_INFINITY])
+        resource.setrlimit(resource.RLIMIT_AS, (bound, hard))
     restrict_process()
     sys.settrace(trace)
     try:
-        outcome=executor.execute_program(request['source'])
+        outcome=executor.execute_program(request['source'], output_limit=request.get('output_chars',1048576))
         sys.settrace(None)
         error=None
         if outcome.error:

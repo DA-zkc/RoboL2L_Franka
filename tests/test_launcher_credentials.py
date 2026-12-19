@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from robol2l_deploy.launcher import HarnessLauncher, launcher_handler
-from robol2l_deploy.adapters.desk import validate_credentials
+from robol2l_deploy.platforms.franka.adapters.desk import validate_credentials
 
 CREDS = {'username':'desk-test-user', 'password':' test-password-never-log '}
 
@@ -23,7 +23,7 @@ class LauncherCredentialTests(unittest.TestCase):
 
     def test_spawn_environment_only_and_mock_never_receives_credentials(self):
         with tempfile.TemporaryDirectory() as directory:
-            manager = HarnessLauncher(directory, 'config/station.json', runtime_port=0)
+            manager = HarnessLauncher(directory, 'config/reference/station.json', runtime_port=0)
             manager.probe = lambda: {'session_id':manager.record['session_id']} if manager.record.get('active') else None
             process = Mock(pid=123); process.poll.return_value = None
             manager.client.post = Mock(return_value=Mock())
@@ -44,7 +44,7 @@ class LauncherCredentialTests(unittest.TestCase):
 
     def test_existing_runtime_updates_without_restarting_or_exposing_credentials(self):
         with tempfile.TemporaryDirectory() as directory:
-            manager = HarnessLauncher(directory, 'config/station.json')
+            manager = HarnessLauncher(directory, 'config/reference/station.json')
             manager.record={'backend':'franky','url':'http://127.0.0.1:8771','session_id':'test'}
             state={'running':True,'runtime':{'busy':False,'closed':False},'session':manager.record}
             manager.snapshot=Mock(return_value=state)
@@ -62,8 +62,8 @@ class LauncherCredentialTests(unittest.TestCase):
             manager.client.post.assert_not_called()
 
     def test_runtime_credential_route_is_memory_only(self):
-        from franka_player.server import Server, handler
-        from franka_player.core import Console
+        from experiment_player.server import Server, handler
+        from experiment_player.core import Console
         from robol2l_deploy.web import hardware_handler
         from robol2l_deploy.runtime import StationRuntime
         from robol2l_deploy.adapters.mock import MockAdapter
@@ -92,8 +92,8 @@ class LauncherCredentialTests(unittest.TestCase):
                 server.shutdown(); server.server_close();thread.join(2);runtime.close();console.shutdown()
 
     def test_launcher_http_forwards_credentials_without_echo(self):
-        from franka_player.server import Server, handler
-        from franka_player.core import Console
+        from experiment_player.server import Server, handler
+        from experiment_player.core import Console
         with tempfile.TemporaryDirectory() as directory:
             console=Console(Path(directory)/'console')
             manager=Mock(); manager.connect.return_value={'running':True,'session':{'url':'http://127.0.0.1:8771'}}

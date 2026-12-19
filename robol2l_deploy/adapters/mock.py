@@ -1,10 +1,10 @@
 """Explicit synthetic station for software commissioning; never physical evidence."""
 import time
 import numpy as np
-from ..contracts import Pose,RobotState,Observation,CameraObservation,Trajectory,IKResult,ExecutionResult
-from ..cameras import CameraOwner,Frame
-from ..manipulation import Manipulation
-from ..runtime import fingerprint
+from robol2l_deploy.common.contracts import Pose, RobotState, Observation, CameraObservation, Trajectory, IKResult, ExecutionResult
+from robol2l_deploy.cameras import CameraOwner, Frame
+from robol2l_deploy.common.manipulation import Manipulation
+from robol2l_deploy.runtime import fingerprint
 
 class MockCamera:
     def open(self): pass
@@ -27,7 +27,10 @@ class MockAdapter:
     def binding(self): return fingerprint(self.generation)
     def install_scene(self,scene):
         if scene.calibration_binding!=self.device_binding():raise ValueError('scene_device_binding_mismatch')
+        if self.manipulation.holding: raise ValueError('cannot_replace_scene_while_holding')
         self.manipulation=Manipulation(scene)
+        self.generation += 1
+        self.scene_required = True
     def release_desk_control(self):
         self.desk_has_control=False
         return dict(ok=True, control_release_confirmed=True, ownership_after='unowned', synthetic=True, physical_evidence=False)
@@ -87,7 +90,10 @@ class MockAdapter:
     def execute(self,payload,trajectory):
         self.executions+=1;self.q=payload[0].copy();self.pose=payload[1]
         return ExecutionResult(True,len(trajectory.joint_positions),diagnostics={'synthetic':True})
-    def check_execution(self,payload):return None
+    def check_execution(self,payload):
+        if getattr(self, 'scene_required', False):
+            return self.manipulation.telemetry_error(self.is_grasped, self.gripper * .08)
+        return None
     def check_gripper(self,position):
         return None
     def set_gripper(self,position):
@@ -95,6 +101,8 @@ class MockAdapter:
         self.manipulation.release(self.pose.as_matrix())
         return ExecutionResult(True,1,diagnostics={'synthetic':True})
     def check_close_gripper(self):
+        if getattr(self, 'scene_required', False) and self.manipulation.scene is None:
+            return 'scene_missing'
         return None
     def close_gripper(self):
         self.executions+=1
@@ -102,7 +110,7 @@ class MockAdapter:
         except ValueError:
             # A commanded empty close completes without a grasp; it is not a
             # pre-dispatch target-registration gate or a controller fault.
-            from ..errors import ApiError,ErrorCode
+            from robol2l_deploy.common.errors import ApiError, ErrorCode
             self.gripper=0.;self.is_grasped=False
             return ExecutionResult(False,1,error=ApiError(ErrorCode.GRASP_FAILED,'grasp_not_confirmed'),
                 diagnostics={'synthetic':True,'native_receipt':dict(ok=False,is_grasped=False,width_m=0.)})

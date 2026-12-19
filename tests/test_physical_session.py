@@ -4,8 +4,8 @@ from unittest.mock import patch,Mock
 from types import SimpleNamespace
 import numpy as np
 from robol2l_deploy.physical import PhysicalSession
-from robol2l_deploy.manipulation import Scene,Box,Manipulation
-from robol2l_deploy.contracts import Pose
+from robol2l_deploy.common.manipulation import Scene,Box,Manipulation
+from robol2l_deploy.common.contracts import Pose
 
 
 class PhysicalSessionTests(unittest.TestCase):
@@ -24,9 +24,9 @@ class PhysicalSessionTests(unittest.TestCase):
         self.policy.active=False;self.assertFalse(self.policy.permits('task'))
 
     def test_native_call_restores_host_scheduling_even_on_error(self):
-        from robol2l_deploy.adapters.panda import library_thread_policy
+        from robol2l_deploy.platforms.franka.adapters.panda import library_thread_policy
         parameters=object()
-        with patch('os.sched_getscheduler',side_effect=[0,1]),patch('os.sched_getparam',return_value=parameters),patch('os.sched_setscheduler') as restore:
+        with patch('os.sched_getscheduler',create=True,side_effect=[0,1]),patch('os.sched_getparam',create=True,return_value=parameters),patch('os.sched_setscheduler',create=True) as restore:
             with self.assertRaises(RuntimeError):
                 with library_thread_policy():raise RuntimeError('test native error')
             restore.assert_called_once_with(0,0,parameters)
@@ -37,20 +37,20 @@ class PhysicalSessionTests(unittest.TestCase):
             self.assertIsNone(self.policy.check_motion(self.adapter,self.plan(np.array(delta))))
         self.assertIsNone(self.policy.check_motion(self.adapter,self.plan(np.array([0,0,.004]),.1)))
 
-    def test_explicit_twenty_mm_probe_is_single_dispatch_and_does_not_change_default(self):
+    def test_explicit_dispatch_limit_only_counts_submissions(self):
         probe=PhysicalSession('probe','User authorized 2 cm test',probe_distance_m=.02,maximum_dispatches=1)
         self.assertIsNone(probe.check_motion(self.adapter,self.plan(np.array([0,0,.02]))))
         self.assertIsNone(self.policy.check_motion(self.adapter,self.plan(np.array([0,0,.02]))))
         self.assertIsNone(probe.check_motion(self.adapter,self.plan(np.array([0,0,.004]))))
         probe.dispatches=1;self.assertFalse(probe.permits('probe'))
 
-    def test_scene_provenance_check_is_independent_of_scene_age(self):
+    def test_session_requires_recent_automatic_scene(self):
         evidence={'source':'full_rgbd','manual_regions':False,'support_inliers':1000}
         self.assertTrue(self.policy.validate_scene(self.scene,evidence).reviewed)
         self.assertFalse(self.scene.reviewed)
         with self.assertRaises(ValueError):self.policy.validate_scene(self.scene,dict(evidence,manual_regions=True))
         from dataclasses import replace
-        self.assertTrue(self.policy.validate_scene(replace(self.scene,captured_s=time.time()-31),evidence).reviewed)
+        with self.assertRaises(ValueError):self.policy.validate_scene(replace(self.scene,captured_s=time.time()-31),evidence)
 
     def test_gripper_requires_active_session_and_has_no_software_probe_or_height_gate(self):
         self.assertIsNone(self.policy.check_gripper(self.adapter,1.))

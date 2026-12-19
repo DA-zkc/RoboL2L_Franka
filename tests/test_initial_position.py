@@ -44,7 +44,7 @@ class InitialPositionTests(unittest.TestCase):
     def test_standalone_reset_uses_fixed_reference_and_never_starts_an_experiment(self):
         import time
         from robol2l_deploy.operator import OperatorConsole
-        from robol2l_deploy.calibration_lock import calibration_or_return
+        from robol2l_deploy.platforms.franka.calibration_lock import calibration_or_return
         c=self.make_controller()
         operator=OperatorConsole(self.runtime, Mock(thread=None))
         ref=self.runtime.capture_initial_position(True)['reference']
@@ -273,8 +273,8 @@ class InitialPositionHTTPTests(unittest.TestCase):
     def test_capture_is_blocked_during_active_experiment(self):
         import threading
         import requests
-        from franka_player.server import Server, handler
-        from franka_player.core import Console
+        from experiment_player.server import Server, handler
+        from experiment_player.core import Console
         from robol2l_deploy.web import hardware_handler
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

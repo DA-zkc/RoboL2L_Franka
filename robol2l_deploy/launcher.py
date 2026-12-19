@@ -11,9 +11,9 @@ import time
 from uuid import uuid4
 from urllib.parse import urlparse
 import requests
-from franka_player.server import Server, handler
-from franka_player.core import Console
-from .cap.storage import write_json
+from experiment_player.server import Server, handler
+from experiment_player.core import Console
+from robol2l_deploy.cap.storage import write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path(__file__).with_name('web')
@@ -55,7 +55,7 @@ class HarnessLauncher:
         """Select an idle backend in one user action; repeated connects are idempotent."""
         if backend not in ('mock','panda_py','franky'):raise ValueError('unknown_backend')
         if desk_credentials is not None:
-            from .adapters.desk import validate_credentials
+            from robol2l_deploy.platforms.franka.adapters.desk import validate_credentials
             desk_credentials = validate_credentials(desk_credentials)
             if backend == 'mock': raise ValueError('desk_credentials_not_for_mock')
         with self.lock:
@@ -64,6 +64,8 @@ class HarnessLauncher:
                 state=current['runtime'] or {}
                 if state.get('busy') or state.get('cap_running'):raise ValueError('station_busy')
                 if self.record.get('backend')==backend and state and not state.get('closed'):
+                    if backend != 'mock' and self.record.get('station_path') not in (None, str(self.station)):
+                        raise ValueError('station_changed_disconnect_and_review_workcell')
                     if desk_credentials is not None:
                         # Refresh credentials in the idle process without reconnecting devices.
                         response = self.client.post(self.record['url']+'/api/hardware/desk-credentials',
@@ -93,7 +95,7 @@ class HarnessLauncher:
     def start(self, backend, *, history_directory=None, desk_credentials=None):
         if backend not in ('mock', 'panda_py', 'franky'):raise ValueError('unknown_backend')
         if desk_credentials is not None:
-            from .adapters.desk import validate_credentials
+            from robol2l_deploy.platforms.franka.adapters.desk import validate_credentials
             desk_credentials = validate_credentials(desk_credentials)
             if backend == 'mock': raise ValueError('desk_credentials_not_for_mock')
         with self.lock:
@@ -114,7 +116,7 @@ class HarnessLauncher:
                 env.pop('FRANKA_DESK_USERNAME', None); env.pop('FRANKA_DESK_PASSWORD', None)
             elif credentials is not None:
                 env.update(FRANKA_DESK_USERNAME=credentials['username'], FRANKA_DESK_PASSWORD=credentials['password'])
-            command = [sys.executable, '-m', 'franka_player.server', '--port', str(self.runtime_port),
+            command = [sys.executable, '-m', 'experiment_player.server', '--port', str(self.runtime_port),
                 '--data-dir', str(folder)]
             if backend == 'mock':command += ['--hardware-mock']
             else:command += ['--hardware-station', str(self.station), '--robot-backend', backend]
@@ -123,14 +125,14 @@ class HarnessLauncher:
                     stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             if backend != 'mock' and desk_credentials is not None:
                 self._desk_credentials = desk_credentials
-            self.record = dict(active=True, backend=backend, session_id=key, pid=self.process.pid,
+            self.record = dict(active=True, backend=backend, station_path=str(self.station) if backend != 'mock' else None, session_id=key, pid=self.process.pid,
                 url=f'http://127.0.0.1:{self.runtime_port}', directory=str(folder))
             self.save('start_read_only_session')
             deadline = time.monotonic()+15
             while time.monotonic() < deadline:
                 if self.probe():
                     if backend != 'mock':
-                        from .providers.services import ensure_local_services
+                        from robol2l_deploy.providers.services import ensure_local_services
                         ensure_local_services()
                         # Selecting a physical backend explicitly connects it.
                         # Use the existing read-only API and retain its feedback.
@@ -210,14 +212,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8770)
     parser.add_argument('--runtime-port', type=int, default=8771)
-    parser.add_argument('--station', default=str(ROOT/'config/station.json'))
-    parser.add_argument('--data-dir', default=str(ROOT/'.franka-player/panel'))
+    parser.add_argument('--station', default=os.environ.get('ROBOL2L_FRANKA_STATION') or str(ROOT/'.robol2l/workcell/station.json'))
+    parser.add_argument('--data-dir', default=str(ROOT/'.robol2l/panel'))
     args = parser.parse_args()
     console = Console(Path(args.data_dir)/'launcher-console',model_settings_path=Path(args.data_dir)/'model-settings.json')
     manager = HarnessLauncher(args.data_dir, args.station, args.runtime_port, args.port)
     server = Server(('127.0.0.1', args.port), launcher_handler(handler(console), manager))
     print(f'RoboL2L panel: http://127.0.0.1:{args.port} · no hardware selected', flush=True)
-    from .lifecycle import install_shutdown_handlers
+    from robol2l_deploy.lifecycle import install_shutdown_handlers
     restore_signals = install_shutdown_handlers(server, manager.stop)
     try:server.serve_forever()
     except KeyboardInterrupt:pass

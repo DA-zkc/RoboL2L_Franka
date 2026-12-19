@@ -4,10 +4,10 @@ import tempfile
 import threading
 import unittest
 from unittest.mock import patch
-from franka_player.core import Console
-from franka_player.cap_pipeline import model_messages
-from franka_cap.program import Program
-from franka_cap.runtime import FrankaRuntime, READ_ONLY_TOOLS
+from experiment_player.core import Console
+from experiment_player.cap_pipeline import model_messages
+from robol2l_deploy.common.bounded_program import Program
+from robol2l_deploy.platforms.franka.cap.runtime import FrankaRuntime, READ_ONLY_TOOLS
 
 
 class FakeSDK:
@@ -34,7 +34,7 @@ class CapLoopTests(unittest.TestCase):
     def tearDown(self):
         self.console.shutdown();self.env.stop();self.tmp.cleanup()
     def run_loop(self,decisions):
-        with patch('franka_player.core.decide_cap',side_effect=decisions) as model:
+        with patch('experiment_player.core.decide_cap',side_effect=decisions) as model:
             self.console.start();self.console.worker.join(5)
             self.assertFalse(self.console.worker.is_alive())
         return model
@@ -69,10 +69,10 @@ class CapLoopTests(unittest.TestCase):
         def model(*args):
             entered.set();release.wait(3)
             return {'kind':'program','reason':'read','source':'def run(api):\n return api.get_robot_state()'}
-        with patch('franka_player.core.decide_cap',side_effect=model):
+        with patch('experiment_player.core.decide_cap',side_effect=model):
             self.console.start();self.assertTrue(entered.wait(3));self.console.pause();release.set();self.console.worker.join(5)
         self.assertEqual(self.console._selected()['status'],'paused');self.assertEqual(self.sdk.reads,0)
-        with patch('franka_player.core.decide_cap',return_value={'kind':'assist','reason':'operator'}) as model:
+        with patch('experiment_player.core.decide_cap',return_value={'kind':'assist','reason':'operator'}) as model:
             self.console.start(resume=True);self.console.worker.join(5)
         self.assertEqual(model.call_args.args[2]['source'],'software_fixture')
     def test_context_keeps_feedback_but_not_historical_base64(self):

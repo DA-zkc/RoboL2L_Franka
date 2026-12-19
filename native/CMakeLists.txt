@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.19)
-project(franka_cap LANGUAGES CXX)
+project(robol2l_deploy.platforms.franka.cap LANGUAGES CXX)
 find_package(Franka 0.19 REQUIRED)
 add_executable(franka_cap_state state.cpp)
 target_compile_features(franka_cap_state PRIVATE cxx_std_17)

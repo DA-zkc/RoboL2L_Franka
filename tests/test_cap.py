@@ -5,13 +5,14 @@ import unittest
 import time
 from unittest.mock import patch,MagicMock
 import numpy as np
-from franka_cap.geometry import pose_dict,pose_matrix,shifted,matrix
-from franka_cap.program import Program
-from franka_cap.planning import Kinematics,CollisionScene,plan_path
-from franka_cap.common import ROOT,config,read_json
-from franka_cap import devices
-from franka_cap.perception import localize_pixel
-from franka_cap.sdk import CapSDK
+from robol2l_deploy.common.geometry import pose_dict,pose_matrix,shifted,matrix
+from robol2l_deploy.common.bounded_program import Program
+from robol2l_deploy.platforms.franka.cap.planning import Kinematics,CollisionScene,plan_path
+from robol2l_deploy.common.files import ROOT, read_json
+from robol2l_deploy.platforms.franka.cap.common import config
+from robol2l_deploy.platforms.franka.cap import devices
+from robol2l_deploy.common.pixel_geometry import localize_pixel
+from robol2l_deploy.platforms.franka.cap.sdk import CapSDK
 
 class GeometryTests(unittest.TestCase):
     def test_pose_contract(self):
@@ -83,7 +84,7 @@ class DeviceTests(unittest.TestCase):
             (directory/'camera.json').write_text(json.dumps(meta))
             raw=np.array([[0,10000],[5000,20000]],np.uint16)
             raw.tofile(directory/'depth_u16.raw')
-            with patch('franka_cap.devices.native'):
+            with patch('robol2l_deploy.platforms.franka.cap.devices.native'):
                 devices.global_capture({'global_serial':'test'},directory)
                 np.testing.assert_allclose(np.load(directory/'depth_m.npy'),[[0,1],[.5,2]])
                 raw[:]=0;raw.tofile(directory/'depth_u16.raw')
@@ -106,7 +107,7 @@ class DeviceTests(unittest.TestCase):
     def test_no_motion_even_with_valid_commands(self):
         with tempfile.TemporaryDirectory() as tmp:
             sdk=CapSDK(run_dir=tmp)
-            with patch('franka_cap.devices.native') as native:
+            with patch('robol2l_deploy.platforms.franka.cap.devices.native') as native:
                 with self.assertRaisesRegex(RuntimeError,'motion_not_commissioned'):sdk.move_to_pose(pose_dict(np.eye(4)))
                 with self.assertRaisesRegex(RuntimeError,'motion_not_commissioned'):sdk.set_gripper(1)
                 native.assert_not_called()
@@ -127,7 +128,7 @@ class DeviceTests(unittest.TestCase):
         cfg=config();kin=Kinematics();q=[0,-.3,0,-1.8,0,1.5,.7];T=kin.forward(q)
         state={'q':q,'dq':[0]*7,'has_errors':False,'T_base_ee':T.tolist(),'gripper':{'width_m':.08}}
         goal=shifted(pose_dict(T),[.5,0,0])
-        with patch('franka_cap.planning.CollisionScene') as scene:
+        with patch('robol2l_deploy.platforms.franka.cap.planning.CollisionScene') as scene:
             with self.assertRaisesRegex(ValueError,'segment'):plan_path(state,goal,cfg,{})
             scene.assert_not_called()
 

@@ -14,7 +14,7 @@ class ExperimentReloadTests(unittest.TestCase):
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1', 0))
                 port = sock.getsockname()[1]
-            launcher = HarnessLauncher(folder, Path('config/station.json'), runtime_port=port)
+            launcher = HarnessLauncher(folder, Path('config/reference/station.json'), runtime_port=port)
             base = f'http://127.0.0.1:{port}/api/hardware/'
             def get(route):
                 reply = launcher.client.get(base + route, timeout=5)

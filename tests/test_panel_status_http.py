@@ -7,8 +7,8 @@ import unittest
 from unittest.mock import patch
 from robol2l_deploy.cap.experiment import ExperimentController
 from pathlib import Path
-from franka_player.core import Console
-from franka_player.server import Server, handler
+from experiment_player.core import Console
+from experiment_player.server import Server, handler
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.runtime import StationRuntime
 from robol2l_deploy.web import hardware_handler

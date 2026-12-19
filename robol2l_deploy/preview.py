@@ -5,11 +5,11 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.spatial.transform import Rotation, Slerp
-from franka_cap.planning import plan_path, Kinematics
-from .contracts import Pose
-from .manipulation import Manipulation
-from .adapters.fr3_scene import PayloadCollisionScene
-from .runtime import public
+from robol2l_deploy.platforms.franka.cap.planning import plan_path, Kinematics
+from robol2l_deploy.common.contracts import Pose
+from robol2l_deploy.common.manipulation import Manipulation
+from robol2l_deploy.platforms.franka.adapters.fr3_scene import PayloadCollisionScene
+from robol2l_deploy.runtime import public
 
 
 def split_pose(start, goal, translation=.04, rotation=.12):

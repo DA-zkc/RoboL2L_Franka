@@ -52,7 +52,7 @@ class ModelProfiles:
 
     def public(self):
         value = self.read()
-        from .official_agent import availability
+        from robol2l_deploy.cap.official_agent import availability
         value.update(api_test_supported=True, coding_agents=availability(), review_timeout_s=300)
         for profile in value['profiles'].values():
             profile['key_saved'] = False
@@ -151,12 +151,12 @@ class ModelProfiles:
         cfg = self.read()
         if cfg['mode'] == 'fixture':
             if not synthetic: raise ValueError('fixture_requires_mock_runtime')
-            from .model import FeedbackFixture
+            from robol2l_deploy.cap.model import FeedbackFixture
             return FeedbackFixture()
         if cfg['mode'] == 'codex':
-            from .official_agent import CodexPlanAgent
-            from .codex_model import configuration
-            from .experiment import DECISION_FIELDS
+            from robol2l_deploy.cap.official_agent import CodexPlanAgent
+            from robol2l_deploy.cap.codex_model import configuration
+            from robol2l_deploy.cap.experiment import DECISION_FIELDS
             settings = configuration()
             if cfg['codex_model']: settings['model'] = cfg['codex_model']
             settings['reasoning'] = cfg['reasoning']
@@ -174,7 +174,7 @@ class ModelProfiles:
         return model
 
     def _api_model(self, cfg):
-        from .official_agent import OfficialCodingAgent
+        from robol2l_deploy.cap.official_agent import OfficialCodingAgent
         model = OfficialCodingAgent(cfg)
         # Existing station proxy applies only to the official OpenAI origin.
         if model.provider == 'openai' and model.connection_mode == 'proxy' and urlparse(model.base_url).netloc in ('api.openai.com', 'api.openai.com:443'):
@@ -204,7 +204,7 @@ class ModelProfiles:
                      'model_configuration_error_http_401', 'model_configuration_error_http_403',
                      'model_request_timeout', 'model_transport_failed', 'model_proxy_failed',
                      'model_tls_failed', 'model_connection_failed', 'invalid_model_json'}
-            from .official_agent import AGENT_ERRORS
+            from robol2l_deploy.cap.official_agent import AGENT_ERRORS
             code = candidate if candidate in known | AGENT_ERRORS else 'model_test_failed'
             prefix = 'model_request_failed_http_'
             if candidate.startswith(prefix) and candidate[len(prefix):].isdigit():
@@ -216,7 +216,7 @@ class ModelProfiles:
 
 def ExperimentAPIModel(cfg):
     """Compatibility constructor for the official provider agent."""
-    from .official_agent import OfficialCodingAgent
+    from robol2l_deploy.cap.official_agent import OfficialCodingAgent
     return OfficialCodingAgent(cfg)
 
 

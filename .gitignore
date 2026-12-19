@@ -17,11 +17,10 @@ runs/
 
 /vendor/
 /native/build/
+/calibration/native/build/
 /build/
-
 /Log/
 experiment-model-settings.json
-
 # Local builds, station data and preview screenshots outside maintained docs
 /node_modules/
 /.venv-dev/
@@ -29,3 +28,19 @@ experiment-model-settings.json
 /archives/studio-*/
 /archives/franka-before-*/
 /archives/franka-preview-*/
+# Local state and generated deployment artifacts
+.robol2l/
+*.log
+*.npz
+*.npy
+*.mp4
+*.avi
+*.pt
+*.pth
+*.safetensors
+*.pem
+*.p12
+*.pfx
+node_modules/
+**/native/build/
+**/runs/

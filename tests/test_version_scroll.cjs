@@ -39,7 +39,7 @@ const selectors={panel:'#exp-versions-card',body:'#exp-versions-card>.exp-versio
       body.insertAdjacentHTML('beforeend','<p>Long record</p>'.repeat(55)+'<p class="record-end">Record end</p>');
     }
   `});
-  const button=page.getByRole('button',{name:'复位并重跑 v01 / Reset and rerun v01'});
+  const button=page.getByRole('button',{name:'Reset and rerun v01'});
   const cardBounds=await page.locator('[data-version="v01"]').boundingBox();
   const buttonBounds=await button.boundingBox();
   assert(cardBounds.x+cardBounds.width-buttonBounds.x-buttonBounds.width<18 && buttonBounds.y-cardBounds.y<18,

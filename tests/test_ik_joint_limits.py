@@ -1,10 +1,10 @@
-"""Offline IK regressions, including the 2026-11-19 v05 incident target."""
+"""Offline IK regressions, including a recorded target near the joint limits."""
 import unittest
 import numpy as np
 from scipy.spatial.transform import Rotation
-from franka_cap.common import config
-from franka_cap.geometry import pose_dict, pose_matrix
-from franka_cap.planning import Kinematics, plan_path
+from robol2l_deploy.platforms.franka.cap.common import config
+from robol2l_deploy.common.geometry import pose_dict, pose_matrix
+from robol2l_deploy.platforms.franka.cap.planning import Kinematics, plan_path
 
 
 INCIDENT_START=np.array([-.502774178981781,.5136218667030334,.5701788067817688,

@@ -3,7 +3,7 @@ import random
 import unittest
 from unittest.mock import Mock
 
-from robol2l_deploy.panel_presence import PanelPresence
+from robol2l_deploy.platforms.franka.panel_presence import PanelPresence
 
 
 class ControlContinuityTests(unittest.TestCase):

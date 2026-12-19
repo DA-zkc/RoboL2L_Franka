@@ -4,12 +4,12 @@ import json
 import threading
 import time
 from uuid import uuid4
-from .api import PublicAPI
-from .program import ProgramExecutor,compact
-from .model import messages
-from .storage import write_json
-from .continuation import RESUMABLE, load_history
-from .model_wait import cancellable_decision, ModelWaitCancelled
+from robol2l_deploy.cap.api import PublicAPI
+from robol2l_deploy.cap.program import ProgramExecutor, compact
+from robol2l_deploy.cap.model import messages
+from robol2l_deploy.cap.storage import write_json
+from robol2l_deploy.cap.continuation import RESUMABLE, load_history
+from robol2l_deploy.cap.model_wait import cancellable_decision, ModelWaitCancelled
 
 
 def decision(value,extra=()):
@@ -123,9 +123,9 @@ class CapSession:
             self.state.update(status='paused', reason='model_wait_cancelled')
         except Exception as error:
             # Provider error bodies/headers can contain secrets; do not store them.
-            from ..localization import chinese_error
+            from robol2l_deploy.localization import chinese_error
             reason=str(error) if str(error).startswith(('model_request_failed','api_key_missing','invalid_model_json','model_requests_still_finishing')) else 'observation_verification_or_model_transport_failed'
-            from .codex_model import CODEX_ERRORS
+            from robol2l_deploy.cap.codex_model import CODEX_ERRORS
             if str(error) in CODEX_ERRORS:reason=str(error)
             self.state.update(status='error',reason=reason,message_zh=chinese_error(reason),error_type=type(error).__name__)
         finally:
@@ -185,14 +185,14 @@ class CapController:
                 state['recent_feedback'].append({'version':version['version'],
                     'source':(folder/'source.py').read_text(),
                     'feedback':json.loads((folder/'result.json').read_text())})
-            from .presentation import turns, summary
+            from robol2l_deploy.cap.presentation import turns, summary
             state['conversation']=turns(directory,state)
             state['presentation']=summary(state,state['conversation'],self.runtime)
             return state
     def turn_detail(self,session,turn):
         if len(session)!=32 or any(c not in '0123456789abcdef' for c in session):
             raise ValueError('invalid_cap_session')
-        from .presentation import read,turn_detail
+        from robol2l_deploy.cap.presentation import read, turn_detail
         directory=self.directory/session
         state=read(directory/'session.json')
         if not state:raise ValueError('cap_session_not_found')

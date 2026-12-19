@@ -1,7 +1,7 @@
 import sys,json
 import numpy as np
 from scipy.interpolate import CubicSpline
-from robol2l_deploy.adapters.curves import coefficients
+from robol2l_deploy.platforms.franka.adapters.curves import coefficients
 points=np.array([np.linspace(0,.1,7),np.linspace(.02,.13,7),np.linspace(.01,.2,7)])
 dt=.31;c,p=coefficients(points,dt);spline=CubicSpline(np.arange(3)*dt,points,bc_type='clamped')
 if sys.argv[1]=='franky':

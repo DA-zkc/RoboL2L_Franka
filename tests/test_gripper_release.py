@@ -10,10 +10,10 @@ from unittest.mock import Mock, patch
 
 import requests
 
-from franka_cap.common import config
-from franka_player.core import Console
-from franka_player.server import Server, handler
-from robol2l_deploy.adapters.fr3 import FR3Adapter
+from robol2l_deploy.platforms.franka.cap.common import config
+from experiment_player.core import Console
+from experiment_player.server import Server, handler
+from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.cap.experiment import ExperimentController
 from robol2l_deploy.operator import OperatorConsole

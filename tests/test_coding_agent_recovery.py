@@ -78,7 +78,7 @@ class Recovery(unittest.TestCase):
         self.assertFalse(restored.snapshot()['model_retry_supported'])
 
     def test_initialization_retry_is_guarded_and_does_not_clear_fault(self):
-        from robol2l_deploy.initial_position import InitialPositionStore
+        from robol2l_deploy.platforms.franka.initial_position import InitialPositionStore
         self.runtime.initial_position_store=InitialPositionStore(self.root/'initial.json','test',True)
         self.runtime.initial_position_store.save(self.runtime.get_robot_state())
         self.model=fixtures.Model([fixtures.finish()])

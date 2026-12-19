@@ -7,8 +7,8 @@ const root = path.resolve(__dirname, '..');
 const fixture = spawn(process.env.STUDIO_PYTHON || path.join(root,'.venv/bin/python'), ['-u','-c', `
 import tempfile,threading,sys
 from pathlib import Path
-from franka_player.core import Console
-from franka_player.server import Server,handler
+from experiment_player.core import Console
+from experiment_player.server import Server,handler
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.runtime import StationRuntime
 from robol2l_deploy.web import hardware_handler
@@ -16,7 +16,16 @@ with tempfile.TemporaryDirectory() as tmp:
     runtime=StationRuntime(MockAdapter(),Path(tmp)/'runtime', initial_position_path=Path(tmp)/'fixed.json')
     runtime.capture_initial_position(True)
     console=Console(Path(tmp)/'console')
-    s=Server(('127.0.0.1',0), hardware_handler(handler(console), runtime))
+    class LegacyFixture(hardware_handler(handler(console), runtime)):
+        def do_GET(self):
+            if self.path == '/fixture-shell.mjs':
+                if not self.trusted(): return self.send(403, {'error':'origin_rejected'})
+                return self.reply(200,Path('robol2l_deploy/web/workbench-shell.mjs').read_bytes(),'text/javascript')
+            if self.path == '/fixture-workbench':
+                if not self.trusted(): return self.send(403, {'error':'origin_rejected'})
+                return self.reply(200,Path('robol2l_deploy/web/index.html').read_bytes().replace(b'<body ', b'<body id="station-widgets" ').replace(b'<html ', b'<html data-station="operator" ').replace(b'</body>',b'<script type="module" src="/fixture-shell.mjs"></script></body>'),'text/html')
+            return super().do_GET()
+    s=Server(('127.0.0.1',0), LegacyFixture)
     t=threading.Thread(target=s.serve_forever,daemon=True);t.start()
     print(s.server_port,flush=True)
     try: sys.stdin.readline()
@@ -38,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for(const width of [1440,390,820,1920]) {
       const page=await browser.newPage({viewport:{width,height:width===390?844:960}});
       const errors=[], writes=[], frames=[];
-      page.on('pageerror',e=>errors.push(e.message));
+      page.on('pageerror',err=>console.error(err.stack));page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/*',async route=>{
         const r=route.request(),u=new URL(r.url());
         if(u.origin!==base)return route.abort();
@@ -50,8 +59,11 @@ with tempfile.TemporaryDirectory() as tmp:
         }
         return route.continue();
       });
-      await page.goto(base+'/hardware');await page.waitForFunction(()=>document.querySelector('#backend').textContent.includes('Simulation'));
-      await page.waitForFunction(()=>document.querySelector('#exp-desk-badge').textContent.includes('Mock'));
+      const station=await page.request.get(base+'/hardware');
+    assert.equal(station.url(),base+'/studio');
+    assert.match(await station.text(),/data-station="operator"/);
+    await page.goto(base+'/fixture-workbench');await page.waitForFunction(()=>document.querySelector('#backend').textContent.includes('Simulation'));
+      await page.waitForFunction(()=>document.querySelector('#exp-desk-badge').textContent==='Available' && document.querySelector('#exp-desk-title').textContent==='No control holder');
       assert.equal(await page.locator('.page-panel:visible').getAttribute('id'),'experiment-panel');
       async function checkLayout(){
         const size=await page.evaluate(()=>({body:document.documentElement.scrollWidth,view:innerWidth}));
@@ -62,6 +74,7 @@ with tempfile.TemporaryDirectory() as tmp:
         const link=page.locator('#navigation [data-panel="'+id+'"]');
         if(await link.evaluate(e=>e.closest('details') && !e.closest('details').open))await page.click('#navigation .tools-menu>summary');
         await link.click();
+        await page.locator('#'+id).waitFor({state:'visible'});
         assert.equal(await page.locator('.page-panel:visible').getAttribute('id'),id);
         assert.equal(await link.getAttribute('aria-current'),'page');
         await checkLayout();

@@ -1,10 +1,10 @@
 """Two independent software cases: fresh model generation and seeded repair."""
 from pathlib import Path
-from ..adapters.mock import MockAdapter
-from ..runtime import StationRuntime
-from .session import CapSession
-from .storage import write_json
-from .tasks import MockReachTask
+from robol2l_deploy.adapters.mock import MockAdapter
+from robol2l_deploy.runtime import StationRuntime
+from robol2l_deploy.cap.session import CapSession
+from robol2l_deploy.cap.storage import write_json
+from robol2l_deploy.cap.tasks import MockReachTask
 
 
 class ValidationModel:

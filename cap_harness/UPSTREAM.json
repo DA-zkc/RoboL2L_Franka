@@ -29,7 +29,7 @@
     "api.py": "e4e3a2e5796a83d968cd796b414b207080a665aee76626e8bdb1ea6739051c93",
     "contracts.py": "9fe647f9134b6bea96d59fa4f84fdd2b279c1dd77b51f18790bb6a7139025fa3",
     "errors.py": "9dc0e490d7eccbd989ecef2a284b32155678140b287d3c78857bf0d0d634823a",
-    "runtime.py": "5d40c4590c3c28d74beeecd98df012a147bd84809e43dbf086d17dcdaa24b0ef",
+    "runtime.py": "2c53dbc6de00f0e4731bcbeec3c9366f7bcc59375c50563ba76d486f0b39c029",
     "providers/__init__.py": "a7f58d63cc7d58b95cc93f895c58687f6df4c7c60c3597e55dc03d16bb105c44",
     "providers/http.py": "1fea574c831063d191346e1bf82fd8a01567cf1097d1914f4c6a77d7b2171ae5",
     "providers/service_runtime.py": "fe994a021e584e60306ff079180edf7b671d6f147e1fade4f131ee2169843577",
@@ -47,6 +47,7 @@
     "Station planner opts out of implicit RGB-D scene building; dispatch validation belongs to the unique Runtime",
     "Perception provenance recording without epoch or ambiguity gates",
     "Native station joint/synchronized planning and full-motion convenience dispatch; public signatures unchanged",
-    "Native planner timing and explicit-start forwarding without implicit scene acquisition"
+    "Native planner timing and explicit-start forwarding without implicit scene acquisition",
+    "Optional captured stdout character budget for isolated generated programs"
   ]
 }

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from studio_preview.evidence import evidence
+from studio.evidence import evidence
 
 
 class ArchivedEvidence(unittest.TestCase):

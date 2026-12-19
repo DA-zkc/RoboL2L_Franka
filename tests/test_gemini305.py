@@ -10,15 +10,16 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
-from franka_cap.common import config, read_json, digest
-from franka_cap.devices import calibration, _check_intrinsics
-from robol2l_deploy.adapters.rgbd import GeminiSource, RealSenseSource, camera_source, capture_monotonic
+from robol2l_deploy.common.files import read_json, digest
+from robol2l_deploy.platforms.franka.cap.common import config
+from robol2l_deploy.platforms.franka.cap.devices import calibration, _check_intrinsics
+from robol2l_deploy.platforms.franka.adapters.rgbd import GeminiSource, RealSenseSource, camera_source, capture_monotonic
 from robol2l_deploy.cameras import Frame, rectify
 
 
 class Gemini305Tests(unittest.TestCase):
     def test_hardware_description_exposes_configured_fingers_without_claiming_clearance(self):
-        from robol2l_deploy.adapters.fr3 import FR3Adapter
+        from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
         adapter=object.__new__(FR3Adapter)
         adapter.sdk=SimpleNamespace(cfg={'gripper_model':'Franka Hand with original fingers', 'secret':'not exposed'})
         adapter.driver=SimpleNamespace();adapter.cameras={};adapter.raw=None
@@ -50,7 +51,7 @@ class Gemini305Tests(unittest.TestCase):
     def test_backend_selection(self):
         c=config();s=camera_source(c,'wrist')
         self.assertIsInstance(s,GeminiSource);self.assertTrue(s.usb_gemini305)
-        self.assertEqual(s.serial,'CV2756100018')
+        self.assertEqual(s.serial,'ExampleGeminiWrist')
         self.assertFalse(camera_source(c,'global').usb_gemini305)
         self.assertIsInstance(camera_source(dict(wrist_serial='old'),'wrist'),RealSenseSource)
         with self.assertRaises(ValueError):camera_source(dict(c,wrist_backend='unknown'),'wrist')
@@ -90,15 +91,15 @@ class Gemini305Tests(unittest.TestCase):
             import io
             reader=io.BytesIO(packet);s=GeminiSource('test',usb_gemini305=True);s._read=reader.read
             return s
-        with patch('robol2l_deploy.adapters.rgbd.time.monotonic',return_value=100.01):
+        with patch('robol2l_deploy.platforms.franka.adapters.rgbd.time.monotonic',return_value=100.01):
             frame=source(meta).read();np.testing.assert_allclose(frame.depth_m,.8)
             self.assertAlmostEqual(frame.monotonic_s,99.9)
             for change in [dict(serial='wrong'),dict(alignment='none'),dict(depth_scale_m=-1),dict(depth_timestamp_ms=100)]:
                 with self.assertRaises(ValueError):source(dict(meta,**change)).read()
 
     def test_adapter_observation_uses_saved_transform_and_records_acceptance(self):
-        from robol2l_deploy.adapters.fr3 import FR3Adapter
-        from robol2l_deploy.contracts import RobotState,Pose
+        from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
+        from robol2l_deploy.common.contracts import RobotState,Pose
         from unittest.mock import MagicMock
         cfg=config();cal=read_json(cfg['wrist_calibration'])
         meta=dict(cal['intrinsics'],serial=cfg['wrist_serial'],model='distortion.brown_conrady')

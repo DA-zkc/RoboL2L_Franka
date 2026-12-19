@@ -9,9 +9,9 @@ import numpy as np
 import requests
 from cap_harness.providers.sam3.client import Sam3Provider
 from cap_harness.providers.graspnet.client import ContactGraspNetProvider
-from ..runtime import public
-from ..contracts import PointCloud, SegmentationSet
-from ..errors import ApiError, ErrorCode
+from robol2l_deploy.runtime import public
+from robol2l_deploy.common.contracts import PointCloud, SegmentationSet
+from robol2l_deploy.common.errors import ApiError, ErrorCode
 from cap_harness.geometry import matrix_to_pose
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / 'config/perception.json'

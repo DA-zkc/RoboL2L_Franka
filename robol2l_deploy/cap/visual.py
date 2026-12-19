@@ -3,13 +3,13 @@ import json
 import time
 from pathlib import Path
 import requests
-from franka_cap.common import config
-from ..adapters.replay import ReplayAdapter, matching_raw_state
-from ..observations import load_observation
-from ..runtime import StationRuntime
-from .session import CapSession
-from .tasks import VisualPreparationTask
-from .storage import write_json
+from robol2l_deploy.platforms.franka.cap.common import config
+from robol2l_deploy.platforms.franka.adapters.replay import ReplayAdapter, matching_raw_state
+from robol2l_deploy.common.observations import load_observation
+from robol2l_deploy.runtime import StationRuntime
+from robol2l_deploy.cap.session import CapSession
+from robol2l_deploy.cap.tasks import VisualPreparationTask
+from robol2l_deploy.cap.storage import write_json
 
 
 def capture_existing_station(base_url, station_directory):

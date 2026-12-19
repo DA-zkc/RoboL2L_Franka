@@ -14,15 +14,15 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from .request_evidence import ModelCallFailure, MODEL_RETRY_TIMEOUT_S
-from ..contracts import TaskContext
-from .program import ProgramExecutor, compact
-from .model import messages
-from .session import decision
-from .storage import write_json
-from .attempt_motion import POLICY_NAME
-from .request_evidence import record_model_call
-from .model_wait import ModelWaitCancelled
+from robol2l_deploy.cap.request_evidence import ModelCallFailure, MODEL_RETRY_TIMEOUT_S
+from robol2l_deploy.common.contracts import TaskContext
+from robol2l_deploy.cap.program import ProgramExecutor, compact
+from robol2l_deploy.cap.model import messages
+from robol2l_deploy.cap.session import decision
+from robol2l_deploy.cap.storage import write_json
+from robol2l_deploy.cap.attempt_motion import POLICY_NAME
+from robol2l_deploy.cap.request_evidence import record_model_call
+from robol2l_deploy.cap.model_wait import ModelWaitCancelled
 
 TERMINAL = {'completed', 'exhausted', 'stopped'}
 WAITING = {'waiting_reset', 'paused', 'interrupted', 'waiting_operator', 'error'}
@@ -349,7 +349,7 @@ class ExperimentController:
             except ModelWaitCancelled:
                 self.save('paused', reason='model_wait_cancelled', pending=None, error_category=None)
             except Exception as error:
-                from ..cameras import CameraUnavailable
+                from robol2l_deploy.cameras import CameraUnavailable
                 if isinstance(error,CameraUnavailable):
                     self.save('error',reason=error.code,error_category='camera',
                               camera_failure=dict(camera=error.camera,reason=error.reason,diagnostics=error.diagnostics))
@@ -379,7 +379,7 @@ class ExperimentController:
         if self.runtime.adapter.synthetic:
             self.runtime.allow_motion = False
         else:
-            from ..physical import revoke
+            from robol2l_deploy.physical import revoke
             revoke(self.runtime)
 
     def _authorize(self):
@@ -388,7 +388,7 @@ class ExperimentController:
         if self.runtime.adapter.synthetic:
             self.runtime.allow_motion = True
         else:
-            from ..physical import authorize
+            from robol2l_deploy.physical import authorize
             authorize(self.runtime, self.context().task_name, self.state['authorization'])
 
     def _executor(self):
@@ -412,13 +412,14 @@ class ExperimentController:
         value['images'] = []
         for index, (camera, frame) in enumerate(observation.cameras.items()):
             filename = name + '-' + str(index) + '.jpg'
-            cv2.imwrite(str(self.folder / filename), cv2.cvtColor(frame.rgb, cv2.COLOR_RGB2BGR))
+            if not cv2.imwrite(str(self.folder / filename), cv2.cvtColor(frame.rgb, cv2.COLOR_RGB2BGR)):
+                raise OSError('experiment_snapshot_write_failed')
             value['images'].append(dict(camera=camera, file=filename))
         write_json(self.folder / (name + '.json'), value)
         return observation, value
 
     def _next_position_store(self):
-        from ..initial_position import InitialPositionStore
+        from robol2l_deploy.platforms.franka.initial_position import InitialPositionStore
         station = self.runtime.initial_position_store
         if station is None:
             return None
@@ -426,7 +427,7 @@ class ExperimentController:
                                     station.identity, station.synthetic)
 
     def capture_next_position(self, confirmed, *, use_current_gripper=False):
-        from ..initial_position import digest, valid_gripper
+        from robol2l_deploy.platforms.franka.initial_position import digest, valid_gripper
         with self.lock, self.runtime.lease():
             if confirmed is not True:
                 raise ValueError('initial_position_confirmation_required')
@@ -458,7 +459,7 @@ class ExperimentController:
             if not all(isinstance(x, str) and x.strip() for x in (goal, criteria)):
                 raise ValueError('task_and_completion_criteria_required')
             cameras = list(record_cameras or [])
-            from .recording import recording_streams
+            from robol2l_deploy.cap.recording import recording_streams
             recording_streams(cameras, self.runtime.adapter.cameras)
             speed = DEFAULT_SPEED if speed_factor is None else speed_factor
             if not isinstance(speed, (int, float)) or isinstance(speed, bool) or not 0 < speed <= 1:
@@ -551,7 +552,7 @@ class ExperimentController:
         if initial['device_binding'] != self.runtime.adapter.device_binding(): raise ValueError('experiment_device_changed')
 
     def _validate_frozen_reference(self, reference, *, start_read=False):
-        from ..initial_position import digest
+        from robol2l_deploy.platforms.franka.initial_position import digest
         data = {k: v for k, v in reference.items() if k != 'sha256'}
         store = self.runtime.initial_position_store
         if reference.get('sha256') != digest(data) or (store and reference.get('identity') != store.identity):
@@ -730,7 +731,7 @@ class ExperimentController:
                 return
             self._authorize()
             update(status='executing')
-            from .recording import AttemptRecording
+            from robol2l_deploy.cap.recording import AttemptRecording
             directory = self.folder / 'replays' / replay['id']
             with AttemptRecording(self.runtime, self.folder, (['global'] if replay['record_global'] else []) + (['global:depth'] if replay.get('record_global_depth') else []), name) as recording:
                 feedback = self._executor().execute(source, directory,
@@ -748,7 +749,7 @@ class ExperimentController:
                 update(status='finished' if feedback['ok'] else 'execution_failed', after=after['observation_id'])
             self._finish_recording(recording, replay)
         except Exception as error:
-            from ..cameras import CameraUnavailable
+            from robol2l_deploy.cameras import CameraUnavailable
             update(status='error', reason=error.code if isinstance(error, CameraUnavailable) else type(error).__name__)
         finally:
             with self.lock:
@@ -834,8 +835,8 @@ class ExperimentController:
                     self._failed_call['guard'] = self._scene_guard()
 
     def _model_decision(self, model, observation, phase, *, request, retry_model):
-        from .official_agent import OfficialCodingAgent
-        from .review_input import review_request
+        from robol2l_deploy.cap.official_agent import OfficialCodingAgent
+        from robol2l_deploy.cap.review_input import review_request
         deadline = time.monotonic() + MODEL_RETRY_TIMEOUT_S if phase == 'review' or retry_model else None
         if isinstance(model, OfficialCodingAgent):
             model.decision_phase = phase
@@ -979,7 +980,7 @@ class ExperimentController:
 
     def _cycle(self):
         if self.state.get('attempt_policy') == POLICY_NAME:
-            from .motion_attempts import run_cycle
+            from robol2l_deploy.cap.motion_attempts import run_cycle
             return run_cycle(self)
         # Historical counts stay unchanged. Each next version requires a new
         # explicit reset; the old zero-dispatch skip branch has been removed.
@@ -1021,7 +1022,7 @@ class ExperimentController:
         self.state['versions'].append(entry)
         self.save('executing', attempts=self.state['attempts']+1, pending=None)
         self.step('RUN')
-        from .recording import AttemptRecording
+        from robol2l_deploy.cap.recording import AttemptRecording
         with AttemptRecording(self.runtime, self.folder,
                               self.state.get('record_cameras'), version) as recording:
             feedback = self._executor().execute(value['source'], self.folder/version,
@@ -1139,7 +1140,7 @@ class ExperimentController:
         return json.loads(data)
 
     def _archive_summary(self, value, folder):
-        from .record_summary import summarize_record
+        from robol2l_deploy.cap.record_summary import summarize_record
         return summarize_record(value, folder)
 
     def set_operator_summary(self, session_id, summary):
@@ -1199,7 +1200,7 @@ class ExperimentController:
                     self._handle(self._decide(failed['model'],failed['observation'],'review',
                                               request=failed['request'], retry_model=True), 'review')
                 else:
-                    from .motion_attempts import run_cycle
+                    from robol2l_deploy.cap.motion_attempts import run_cycle
                     run_cycle(self, resume=self._generation_resume, request=failed['request'], model=failed['model'])
             return self._launch(retry)
 
@@ -1404,7 +1405,7 @@ class ExperimentController:
 
     def review_action(self, session_id, review_token, action, request_id, confirmed, arguments=None, *, operator=None):
         """An explicit operator action while the model reads a frozen review request."""
-        from ..calibration_lock import calibration_or_return
+        from robol2l_deploy.platforms.franka.calibration_lock import calibration_or_return
         if confirmed is not True or action not in ('open-gripper', 'gripper', 'move', 'reset'):
             raise ValueError('invalid_review_action')
         arguments = {} if arguments is None else arguments
@@ -1464,7 +1465,7 @@ class ExperimentController:
                 dict(session_id=session_id, review_token=review_token, arguments=arguments), invoke=invoke)
 
     def idle_reset(self, operator, request_id, confirmed, target_sha256, reset_speed_factor):
-        from ..calibration_lock import calibration_or_return
+        from robol2l_deploy.platforms.franka.calibration_lock import calibration_or_return
         with self.lock:
             if self.active() or self.busy(): raise ValueError('Finish the current experiment before a standalone reset.')
             operator.idle()
@@ -1524,11 +1525,11 @@ class ExperimentController:
                 lease = self.runtime.lease if job_owned else self.runtime.program_lease
             else:
                 # The standalone job already owns the same Runtime lease as manual operations.
-                from ..operator import MANUAL_TASK
+                from robol2l_deploy.operator import MANUAL_TASK
                 if self.runtime.adapter.synthetic:
                     self.runtime.allow_motion = True
                 else:
-                    from ..physical import authorize
+                    from robol2l_deploy.physical import authorize
                     authorize(self.runtime, MANUAL_TASK.task_name, 'Human confirmed a standalone return to the saved station pose')
                 operator.api.environment.invalidate()
                 tools = operator.tools

@@ -89,7 +89,7 @@ def stops_runtime(value):
 
 
 def feedback(value):
-    from .localization import chinese_error
+    from robol2l_deploy.localization import chinese_error
     value = execution_value(value)
     diagnostics = get(value, 'diagnostics', {})
     accuracy = get(diagnostics, 'endpoint_accuracy')

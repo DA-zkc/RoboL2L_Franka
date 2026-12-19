@@ -70,7 +70,7 @@ async function request(path, body, headers = {}) {
     if (value.job_generation < jobGeneration) throw Error('job_no_longer_current');
     jobGeneration = value.job_generation;
   }
-  if (!response.ok) throw Object.assign(Error(value.error || response.status), {serverCode: value.error});
+  if (!response.ok) throw Object.assign(Error(value.error || response.status), {serverCode: value.error, messageZh: value.message_zh});
   return value;
 }
 function errorText(text) {

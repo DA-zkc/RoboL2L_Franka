@@ -1,6 +1,6 @@
 # Franka Studio feature map
 
-The initial design baseline was ARX Studio revision `4a1a699`. The current desk follows the [local working-tree comparison](studio-arx-parity.md), including the December 8 changes to the running task, evidence tabs, calibration and playback. Native Franka control remains in the installed Runtime. The preview process implements only fixed reads. Its offline demo never opens a Runtime connection.
+The [operator tutorial](../TUTORIAL.md) describes the steps in every workspace. The experiment desk includes run setup, execution and review, evidence, playback, station maintenance and calibration. Native Franka control belongs to the installed Runtime. The offline demo reads a software fixture.
 
 | Existing capability | Studio entry | Interface | Software verification |
 | --- | --- | --- | --- |
@@ -14,4 +14,4 @@ The initial design baseline was ARX Studio revision `4a1a699`. The current desk 
 | Two cameras and hand–eye calibration | Workcell view; Calibration | fixed RGB/depth reads; station files and maintenance workbenches | Browser viewport tests; digest comparison; Gemini fixture |
 | Planning, perception, CaP, API, archive maintenance | Advanced tools, Run history → Manage saved records | Existing Runtime and archive endpoints | Existing operator and experiment HTTP suites |
 
-ARX uses two arms, CAN, three cameras, percent-based gripper positioning and a resident stopped-arm channel. Franka uses one FR3, Desk ownership, physical stops, FCI, joint brakes, an independent Runtime fault latch and two RGB-D cameras. A successful browser or mock test grants no motion authority. A new site must verify the safety chain, feedback freshness, camera mounting, loaded model and controlled return on site.
+Franka uses one FR3, Desk ownership, physical stops, FCI, joint brakes, an independent Runtime fault latch and two RGB-D cameras. A successful browser or mock test grants no motion authority. A new site must verify the safety chain, feedback freshness, camera mounting, loaded model and controlled return on site.

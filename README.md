@@ -1,73 +1,143 @@
-# RoboL2L Franka Studio
+# RoboL2L Studio · Franka Research 3
 
-An experiment console for one Franka Research 3, a Franka Hand and two RGB-D cameras. Describe a task and its success criteria, choose a model and reference condition, and inspect the program, tool receipts and review for each attempt. The installed Franka Runtime owns hardware dispatch.
+[Project page](https://robolearn2learn.github.io/) · [Real-robot demonstrations](https://robolearn2learn.github.io/#real) · [Operator tutorial](TUTORIAL.md)
 
-| Where are you starting? | First step | What you should see |
-| --- | --- | --- |
-| I have no robot | Run the offline preview below | **Software fixture** and a sample run in **Run history** |
-| I am developing the console | Run the mock tests | A native Runtime accepting a software experiment and a separate preview rejecting writes |
-| I am at a commissioned station | Open the [station bookmark](http://127.0.0.1:8770/panel) | The station connection page or **Experiment desk** |
-| I have a different arm installation | Inventory and commission the hardware first | Verified serials, frames, package versions, safe return target and site approval |
+RoboL2L Studio provides a code-as-policy experiment environment for a Franka Research 3 arm and Franka Hand. A coding agent receives the task, a captured observation and optional Meta guidance, generates a complete robot program, and reviews measured execution feedback. Researchers can inspect every program revision and tool receipt, intervene between attempts, and export the evidence for subsequent analysis.
 
-Read the [operator tutorial](TUTORIAL.md) for a first experiment and the [feature map](docs/studio-feature-map.md) for the relationship between Studio, the station controls and the Runtime.
+![Franka Studio software fixture](docs/images/franka-desk-fixture.png)
+
+*Read-only software example. The commissioned operator console provides the physical control workflow.*
+
+## Overview
+
+- **Experiment workflow.** Evaluate a fixed task with or without a named Meta library. Record generation, program revisions, measured feedback, video, model assessment and operator decisions.
+- **Operator control.** Manage Desk ownership, joint brakes and FCI; confirm the initial return and every further counted attempt; perform manual corrections and recovery using the installed Runtime.
+- **Reproducible evidence.** Inspect a stored observation, source program and individual call receipts, compare recorded outcomes, and export the original evidence ZIP. Archived replay is a separate, explicitly authorized operation.
+
+```mermaid
+flowchart LR
+    A[Studio: task, Meta, review] --> B[Experiment controller and public tools]
+    B --> C[Runtime: validation and authorization]
+    C --> D[Selected FR3 backend]
+    D --> E[Franka arm and Hand]
+    C --> F[RGB-D, SAM3 and grasp proposals]
+    C --> H[Desk and FCI control state]
+    E --> G[Measured states and receipts]
+    F --> G
+    G --> A
+```
+
+`cap_harness/` contains the adapted ASPIRE public API. The experiment controller, evidence components and common utilities provide the shared protocol. The Franka platform package owns FR3-specific adapters, Desk handover, calibration, kinematics and native control integrations. A Runtime selects one robot backend for an experiment series.
+
+## Get the source
+
+For the combined ZIP, verify the accompanying SHA-256, extract it, and enter `Deployment_Franka`. If you have access to the platform branch, you can also clone it:
+
+```bash
+git clone --branch Deployment_Franka --single-branch https://github.com/Wzz-D/RoboL2L.git "$HOME/RoboL2L_Franka"
+cd "$HOME/RoboL2L_Franka"
+git rev-parse HEAD
+```
+
+Record the exact revision or ZIP digest with experiments. The [Ubuntu checklist](docs/ubuntu-preflight.md) explains archive versus Git integrity verification.
 
 ## Try it without hardware
 
-Use Python 3.12. The offline preview needs only its standard library. Download the repository from GitHub or clone it with an authorized SSH key.
+Python 3.12 alone is sufficient for the read-only demo. Run from the repository root:
 
 ```bash
-git clone git@github.com:DA-zkc/RoboL2L_Franka.git
-cd RoboL2L_Franka
-python3 -m studio_preview.server --demo --port 8784
+python3.12 -B -m studio.server --demo --port 8784
 ```
 
-Open [Experiment desk](http://127.0.0.1:8784/). Try **Review setup**, then open the example in **Run history**, expand a code revision and inspect a tool receipt. No device, login, GPU or model provider is contacted. Exit with Ctrl+C. If the port is occupied, choose another unused loopback port. Omitting `--demo` allows a fixed list of reads from the local Franka Runtime on 8771. Neither preview mode can send a hardware command.
+Open [the example Studio](http://127.0.0.1:8784/) and follow the [offline walkthrough](TUTORIAL.md#0-try-studio-offline). Inspect the example task, Review setup, synthetic camera views, program revision, call receipt and archived model request. Export the example ZIP without a robot, model login or inference service. The draft stays local to the tab and live command buttons remain unavailable. Stop the foreground process with Ctrl+C. Choose an unused loopback port if 8784 is occupied.
+
+Starting the preview without `--demo` provides read-only inspection of a local Runtime on 8771, when present. Use the demo flag for a fully independent software example.
+
+| What you want to do | Where to start |
+| --- | --- |
+| Explore Studio without devices or model credentials | Follow the preview above to inspect and export a read-only example. |
+| Check a release on Ubuntu without devices | Run [software acceptance](#run-software-acceptance) with local fixtures. |
+| Run or replay a physical experiment | Commission a compatible FR3, Desk/FCI and calibrated cameras before following the [operator tutorial](TUTORIAL.md). |
+
+## Workcell and dependencies
+
+| Component | Reference configuration |
+| --- | --- |
+| Host | Ubuntu 24.04 x86-64; CPython 3.12 |
+| Robot | Franka Research 3 and Franka Hand; compatible real-time kernel, FCI access and dedicated robot network |
+| RGB-D | Fixed Orbbec Gemini 435Le; wrist Gemini 305; calibration for each camera |
+| Motion | libfranka 0.19.0; pinned Franky or optional patched Panda backend, selected per process |
+| Perception | SAM3 text segmentation and Contact-GraspNet proposals; separate CUDA environment and authorized local weights |
+| Coding agent | Codex plan, Codex Responses API or Claude Code Messages API, as configured on the service host |
+
+The [dependency manifests](config/dependencies/) record native and model versions. The example station and joint/gripper measurements in [reference configuration](config/reference/) illustrate the expected format. The physical installation requires a newly commissioned local station with checked camera sessions and a locally captured starting target.
 
 ## Run software acceptance
 
-Use a separate environment. The optional `cap` packages include image, numerical, planning and execution dependencies. On Linux install the Python venv and OpenGL runtime packages if they are missing.
+Follow the [Ubuntu checklist](docs/ubuntu-preflight.md) for host packages (including libseccomp2), Node.js 22, archive integrity and isolation. Install the Ubuntu package FFmpeg before disconnecting. Create a separate test environment from the repository root:
 
 ```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -e '.[cap]'
-.venv/bin/python -m pip check
-PYTHONPATH=.:tests .venv/bin/python -m unittest test_studio_meta test_measured_experiments test_desk_panel test_desk_unlock test_gripper_release test_session_shutdown
-```
-
-For the Chromium regression, use Node.js 22 or newer. Keep the browser tooling outside the source tree.
-
-```bash
+python3.12 -m venv .venv-dev
+.venv-dev/bin/python -m pip install -r docs/offline-fixtures.txt -e .
 npm install --prefix /tmp/franka-studio-browser playwright@1.62.1
-/tmp/franka-studio-browser/node_modules/.bin/playwright install chromium
-node --test studio_preview/tests/activity.test.mjs
-STUDIO_PYTHON="$PWD/.venv/bin/python" NODE_PATH=/tmp/franka-studio-browser/node_modules node studio_preview/tests/browser.cjs
+/tmp/franka-studio-browser/node_modules/.bin/playwright install --with-deps chromium
 ```
 
-Once the dependencies are installed, [check-studio-software.sh](scripts/check-studio-software.sh) runs the release checks together. Set `NODE_PATH` as in the browser command above.
+Disconnect external networking and devices for the software tests:
 
-The browser test binds ephemeral loopback ports and checks the native mock workflow and the read-only fixture at four widths. A test using a mock adapter cannot establish physical stop behavior, calibration accuracy or task success.
+```bash
+.venv-dev/bin/python -B scripts/preflight.py --software
+STUDIO_PYTHON="$PWD/.venv-dev/bin/python" \
+  NODE_PATH=/tmp/franka-studio-browser/node_modules bash scripts/check-studio-software.sh
+```
 
-## Station controls
+For native-library regressions, follow the [installation guide](docs/installation.md). With the pinned Franky backend installed in `.venv`, use `STUDIO_PYTHON="$PWD/.venv/bin/python"` and pass `--with-franky` to the same script. The optional patched Panda installation and its separate native checks are documented there. The browser and mock Desk tests use local fixtures. Inspect every failure or skip. Software success does not establish physical safety, camera accuracy or real task success.
 
-Manual control, Safety & recovery, saved poses, record management, and Advanced tools run in the same English Studio tab. Old hardware bookmarks resolve to their Studio room. If Desk sign-in is missing, open **Manual control → Sign in to Desk**. Viewing live camera images does not require control ownership.
+## Prepare a physical station
 
-The optional calibration services keep their existing local origins and device ownership. Install the matching [calibration service update](studio_preview/maintenance/services/README.md) before using explicit save and the shared calibration/reset interlock. For the reference calibration service layout, install the three files in [the Studio maintenance client](studio_preview/maintenance) as `index.html`, `app.js` and `style.css` in each service’s UI directory. Preserve the existing files first. The Calibration room only displays a recognized Studio client. Opening the room does not start a maintenance service.
+1. Follow the [installation guide](docs/installation.md) for host packages, libfranka, Orbbec SDK and one selected backend. Franky and Panda use separate native binding processes. Verify the robot/tool identities and the actual camera mounting.
+2. Collect and independently check both camera calibration sessions using the [calibration guide](docs/calibration.md#select-the-checked-result). Generate the new local station configuration, then record the arm and hand target in Studio. The default location is `.robol2l/workcell/station.json`.
+3. Configure the coding agent and local providers from [model and perception setup](docs/model-and-perception.md). Check provider readiness on a known RGB-D observation with the authorized checkpoint files before experimental use.
+4. Verify site stop, motion and ownership procedures and the entire operating envelope. The reference FR3 physical planner does not perform scene collision checking. IK or trajectory completion provides no clearance verification.
 
-## Commission a physical station
+## Open the commissioned station
 
-1. Check the [station configuration](config/station.json) and [native dependency versions](config/native-dependencies.json). This installation uses FR3, Franka Hand, global and wrist camera serials, camera-to-base and hand–eye transforms, and validated robot limits. Saved poses and calibration files belong to the original mounting. Do not apply them to another machine without verification.
-2. Prepare a compatible real-time host, network, libfranka and **one** supported robot backend. See the [backend build notes](docs/robot-backends.md), [native build script](scripts/build-native.sh) and [franky build](scripts/build-franky.sh). SDKs, native binaries and model weights are separate installations.
-3. Configure model authentication in the server environment. See [coding-agent setup](docs/franka-coding-agents.md) and the [perception dependency lock](config/perception-lock.json). Check model access and perception readiness separately. Never add credentials to Git, a URL or an export.
-4. Review the two camera bindings and the recorded arm **and gripper** target. A change of camera mount requires calibration. An operator familiar with the physical stop, safety envelope and supported manual procedures must commission a new workcell.
-5. On an installed station, use its existing launcher. On a new, commissioned workstation with no launcher or Runtime running, start `bash scripts/start-studio.sh` from the checkout. The browser bookmark is [8770/panel](http://127.0.0.1:8770/panel). Choosing a backend connects it. Opening the bookmark does not start an experiment.
+Start the launcher from the checkout:
+
+```bash
+bash scripts/start-studio.sh
+```
+
+Open [the launcher](http://127.0.0.1:8770/), select the commissioned backend and connect only under the site's procedure. The launcher opens the operator Studio on the Runtime. Open **Manual control → Sign in to Desk**, acquire control from Studio and confirm Grant in Franka Desk. Verify owner, operating mode, FCI, brake state, camera roles, then follow the [operator tutorial](TUTORIAL.md#1-prepare-the-experiment) to configure the starting target and task.
 
 | Local service | Purpose |
 | --- | --- |
-| 8770 / 8771 | Franka launcher / single Runtime. The published launcher opens the English Studio on the Runtime. |
-| 8784 | Suggested Franka read-only preview port. |
-| 8772 / 8773; 8782 / 8783 | Reserved for the ARX deployment and its preview. |
-| 8765 / 8767 | Separately installed global / wrist calibration workbenches on the reference workstation. |
+| 8770 / 8771 | Launcher / one selected Runtime |
+| 8784 | Suggested separate read-only preview |
+| 8765 / 8767 | Global / wrist camera calibration workbenches |
 
-Keep the services on loopback. The port number alone does not identify a safe device or grant ownership. The [Runtime](robol2l_deploy/runtime.py), [experiment controller](robol2l_deploy/cap/experiment.py) and [Studio integration](studio_preview/native_ui.py) keep the operator interface separate from device ownership. Preserve third-party notices in the source and bundled assets.
+Keep the services on loopback. The Runtime controls device ownership and records operator decisions. Open a new experiment only after control, feedback and the complete return path are verified. Reopening a window never resumes a halted experiment automatically.
 
-See the [local ARX and Franka workflow comparison](docs/studio-arx-parity.md) for the shared desk, evidence tabs, browser playback and station-specific control boundaries.
+## Documentation and source map
+
+| Guide | Purpose |
+| --- | --- |
+| [TUTORIAL.md](TUTORIAL.md) | Complete offline and physical Studio workflow, including every operator workspace |
+| [Installation](docs/installation.md) · [Calibration](docs/calibration.md) | Supported host, SDK, camera workbenches, native builds and local commissioning |
+| [Model and perception configuration](docs/model-and-perception.md) | Provider access, checkpoints and disconnected inference checks |
+| [Architecture](docs/architecture.md) · [Studio feature map](docs/studio-feature-map.md) | Source boundaries, interface and Runtime contracts |
+
+| Source | Responsibility |
+| --- | --- |
+| `studio/` | Studio interfaces and read-only fixtures |
+| `robol2l_deploy/common/`, `experiment_player/`, `cap_harness/` | Shared contracts, experiment data and adapted ASPIRE API |
+| `robol2l_deploy/cap/`, `runtime.py`, `web.py`, `launcher.py` | Deployment integration and experiment orchestration |
+| `robol2l_deploy/platforms/franka/`, `native/` | FR3 ownership, devices, planning models, native bindings and calibration |
+| `config/reference/`, `config/dependencies/`, `scripts/` | Reference configuration, dependency locks and setup entry points |
+| `references/meta/`, `tests/`, `studio/tests/` | Frozen guidance examples and software regression suites |
+
+## Research use and licensing
+
+For the reference Meta condition, import the [frozen hardware demonstration reference](references/meta/README.md) by following the tutorial. Record the goal, criteria, exact source revision, workcell binding, starting target, model and provider, selected Meta, experiment and return factors, and run ID. Preserve the evidence ZIP and record physical outcomes independently.
+
+This deployment includes an adapted ASPIRE API, with pinned source listed in [`cap_harness/UPSTREAM.json`](cap_harness/UPSTREAM.json). See the [ASPIRE project](https://research.nvidia.com/labs/gear/aspire/) for its research context. For RoboL2L research information see the [project page](https://robolearn2learn.github.io/). Retain the [component licensing and attribution](LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md) in redistributed source.

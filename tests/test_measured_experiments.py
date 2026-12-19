@@ -336,7 +336,7 @@ class MeasuredExperiments(unittest.TestCase):
         self.assertIsNone(recovered.thread)
 
     def test_fixed_start_returns_then_captures_with_frozen_gripper_and_speed(self):
-        from robol2l_deploy.initial_position import InitialPositionStore
+        from robol2l_deploy.platforms.franka.initial_position import InitialPositionStore
         self.runtime.initial_position_store = InitialPositionStore(self.root/'initial.json', 'test', True)
         self.runtime.adapter.gripper = .7
         ref = self.runtime.initial_position_store.save(self.runtime.get_robot_state())
@@ -358,7 +358,7 @@ class MeasuredExperiments(unittest.TestCase):
         np.testing.assert_allclose(self.runtime.adapter.q, 0.)
 
     def test_old_fixed_record_needs_explicit_gripper_capture(self):
-        from robol2l_deploy.initial_position import InitialPositionStore, digest
+        from robol2l_deploy.platforms.franka.initial_position import InitialPositionStore, digest
         self.runtime.initial_position_store = InitialPositionStore(self.root/'initial.json', 'test', True)
         ref = self.runtime.initial_position_store.save(self.runtime.get_robot_state())
         ref.pop('gripper_positions'); ref.pop('sha256'); ref['sha256'] = digest(ref)
@@ -409,7 +409,7 @@ class MeasuredExperiments(unittest.TestCase):
         self.assertIn('validation', json.dumps(records[1]['messages']))
 
     def test_failed_initial_return_can_be_explicitly_retried(self):
-        from robol2l_deploy.initial_position import InitialPositionStore
+        from robol2l_deploy.platforms.franka.initial_position import InitialPositionStore
         self.runtime.initial_position_store = InitialPositionStore(self.root/'initial.json', 'test', True)
         self.runtime.initial_position_store.save(self.runtime.get_robot_state())
         self.model = Model([finish()])
@@ -472,20 +472,20 @@ class AuditEvidence(unittest.TestCase):
             np.savez(path, q=[[0]*7, [0,0,0,.02,0,0,0], [0]*7],
                      reference_q=np.zeros((3,7)), reference_time_s=[0,.001,.002])
             receipt = dict(control_trace=dict(path=str(path)), controller_report=dict(control_duration_s=.002))
-            with patch('franka_cap.planning.Kinematics') as kin:
+            with patch('robol2l_deploy.platforms.franka.cap.planning.Kinematics') as kin:
                 kin.return_value.forward.return_value = np.eye(4)
                 self.audit.native_trace(receipt)
             self.assertAlmostEqual(self.audit.report()['max_joint_travel_rad'], .04)
             self.assertEqual(self.audit.report()['traces'][0]['samples'], 3)
 
     def test_partial_fault_trace_counts_known_motion_but_blocks_repair(self):
-        from robol2l_deploy.contracts import ExecutionResult
-        from robol2l_deploy.errors import ApiError, ErrorCode
+        from robol2l_deploy.common.contracts import ExecutionResult
+        from robol2l_deploy.common.errors import ApiError, ErrorCode
         self.audit.synthetic = False
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'partial.npz'
             np.savez(path, q=[[0]*7,[0,0,0,.03,0,0,0]], reference_time_s=[0,.001])
-            with patch('franka_cap.planning.Kinematics') as kin:
+            with patch('robol2l_deploy.platforms.franka.cap.planning.Kinematics') as kin:
                 kin.return_value.forward.return_value = np.eye(4)
                 self.audit.event('dispatch', {'operation':'execute_trajectory'})
                 self.audit.event('execution', {'operation':'execute_trajectory',

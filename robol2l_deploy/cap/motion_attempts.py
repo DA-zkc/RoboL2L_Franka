@@ -2,9 +2,9 @@
 import time
 import hashlib
 
-from .attempt_motion import AttemptMotion
-from .recording import AttemptRecording
-from .storage import write_json
+from robol2l_deploy.cap.attempt_motion import AttemptMotion
+from robol2l_deploy.cap.recording import AttemptRecording
+from robol2l_deploy.cap.storage import write_json
 
 
 def run_cycle(c, *, resume=None, request=None, model=None):

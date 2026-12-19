@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from robol2l_deploy.adapters.desk import DeskControl
-from robol2l_deploy.adapters.fr3 import FR3Adapter
+from robol2l_deploy.platforms.franka.adapters.desk import DeskControl
+from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.runtime import StationRuntime
 
@@ -155,7 +155,7 @@ class DeskPanelTests(unittest.TestCase):
         self.desk.recovery=None;self.desk.brakes='Unlocked'
         from itertools import count
         clock = count(0, 6)
-        with patch.object(self.desk,'enable_fci') as enable, patch('robol2l_deploy.adapters.desk.time.monotonic', side_effect=lambda: next(clock)):
+        with patch.object(self.desk,'enable_fci') as enable, patch('robol2l_deploy.platforms.franka.adapters.desk.time.monotonic', side_effect=lambda: next(clock)):
             result=self.owner.operate('execution')
         enable.assert_called_once()
         self.assertFalse(result['ok']);self.assertEqual(result['error'],'desk_fci_not_confirmed')
@@ -164,7 +164,7 @@ class DeskPanelTests(unittest.TestCase):
     def test_activation_waits_for_a_later_get_without_sending_another_activation(self):
         self.desk.mode = 'Execution'; self.desk.brakes = 'Unlocked'; self.desk.recovery = None
         with patch.object(self.desk, 'enable_fci') as activate, patch(
-                'robol2l_deploy.adapters.desk.time.sleep',
+                'robol2l_deploy.platforms.franka.adapters.desk.time.sleep',
                 side_effect=lambda _: setattr(self.desk, 'fci', 'Active')) as wait:
             receipt = self.owner.operate('enable_fci')
         activate.assert_called_once()

@@ -1,0 +1,29 @@
+{
+  "wrist-calibration.json": {
+    "sha256": "157d6a41d03e3a2e59faebd232bd10a2abca42110d28932721108036716af3b9"
+  },
+  "global-calibration.json": {
+    "sha256": "2b789c1ce6dd5084f11769ca258ef0574877d9daee1443fd5f9e8096033e4c3b"
+  },
+  "wrist-gemini305-calibration.json": {
+    "sha256": "9eb766e3a613a83d02df2c28ed14ea19374395a140041dbedcfc5db35fea08a5",
+    "source_candidate_sha256": "3bcbbb0626ee30a1f98340e68b8ca04b8d42c2a32b1b728c36f676fec3ee753b",
+    "acceptance_record_sha256": "89b7b3eb257c3a49956b19d36d11f052587bb91af5dddf0c161321e7c1ad192c",
+    "accepted_thresholds": {
+      "prediction_rms_px": 2,
+      "board_origin_difference_mm": 3,
+      "board_rotation_difference_deg": 1
+    },
+    "status": "validated",
+    "configured_at_utc": "2026-11-29T11:46:34.744157+00:00",
+    "runtime_loaded": true,
+    "complete_observation_verified": true,
+    "motion_sent": false,
+    "previous_baseline_sha256": "d113dcc7fd767e6487248dac801c4e3904f632dd778f31e26d659abc46d3cd50",
+    "note": "新标定已在控制台会话中加载，双相机实时流与完整机器人观测读取成功。运动开关为 false。",
+    "runtime_session_id": "641a2422472c4065a2656c038f978408",
+    "camera_rgbd_verified": true,
+    "observation_blocker": null,
+    "runtime_checked_at_utc": "2026-11-29T12:08:53.510794+00:00"
+  }
+}

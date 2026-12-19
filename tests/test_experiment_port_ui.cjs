@@ -78,7 +78,7 @@ const part = (a,b) => source.slice(source.indexOf(a), source.indexOf(b, source.i
       return {failed,saved,newSession,programCount,budget,draft,files,afterDuplicate,notices,requests,matched,excluded};
     });
     assert.equal(result.programCount,2);
-    assert.match(result.budget,/1 \/ 8.*2 份程序/);
+    assert.match(result.budget,/1\/8 attempts · 2 programs · 1 successful versions · Software fixture/);
     assert.equal(result.draft,'unsaved typing');
     assert.deepEqual(result.failed,{error:'save failed',hidden:false,draft:'unsaved typing',disabled:false,focus:'exp-summary'});
     assert.deepEqual(result.saved,{hidden:true,banner:true,focus:'exp-goal',active:'step',goal:'repeat task',criteria:'same criteria',routes:['experiment/summary']});
@@ -109,7 +109,7 @@ const part = (a,b) => source.slice(source.indexOf(a), source.indexOf(b, source.i
       return {label,gen,terminalFailureHidden:$('exp-model-failure').hidden,requests:requests.slice(-2)};
     });
     assert.equal(retry.terminalFailureHidden,true);
-    assert.match(retry.label,/原图，不执行/); assert.match(retry.gen,/可能执行/);
+    assert.match(retry.label,/^Retry original review \(no motion\)$/); assert.match(retry.gen,/^Retry generation and continue \(may move\)$/);
     assert.deepEqual(retry.requests[0],{route:'experiment/retry-model',body:{session_id:'same',expected_attempt:1,request_id:'opaque'}});
     assert.deepEqual(retry.requests[1],{route:'experiment/retry-initialization',body:{session_id:'same',confirmed:true,expected_retries:2}});
     console.log('Offline UI scenarios passed: programs, budget, summary retry and next experiment preparation, replay, review retry, batch references, duplicate rejection, archive search.');

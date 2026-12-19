@@ -19,18 +19,18 @@ if ! git -C vendor/franky apply --reverse --check "$project/patches/franky-stati
 fi
 cp native/franky_station.cpp vendor/franky/python/franky_station.cpp
 cp native/sampled_joint_curve.h vendor/franky/python/sampled_joint_curve.h
-if [[ ! -d .franka-player/build-tools/pybind11 ]]; then
-    .venv/bin/python -m pip install --target .franka-player/build-tools pybind11==3.1.0
+if [[ ! -d .robol2l/build-tools/pybind11 ]]; then
+    .venv/bin/python -m pip install --target .robol2l/build-tools pybind11==3.1.0
 fi
 .venv/bin/python -c 'import websockets.sync.client'
 cmake -S vendor/ruckig -B native/build/ruckig -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX="$project/.franka-player/native" -DBUILD_EXAMPLES=OFF \
+    -DCMAKE_INSTALL_PREFIX="$project/.robol2l/native" -DBUILD_EXAMPLES=OFF \
     -DBUILD_TESTS=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
 cmake --build native/build/ruckig -j2
 cmake --install native/build/ruckig
 cmake -S vendor/franky -B native/build/franky -DCMAKE_BUILD_TYPE=Release \
     -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF -DBUILD_PYTHON_STUBS=OFF \
-    -DCMAKE_PREFIX_PATH="$project/.franka-player/native;$project/.franka-player/build-tools/pybind11" \
+    -DCMAKE_PREFIX_PATH="$project/.robol2l/native;$project/.robol2l/build-tools/pybind11" \
     -DPYTHON_EXECUTABLE="$project/.venv/bin/python" \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN'
 cmake --build native/build/franky -j2
@@ -38,7 +38,7 @@ cmake --build native/build/franky -j2
 import hashlib, json, shutil, sysconfig
 from pathlib import Path
 root=Path.cwd()
-destination=root/'.franka-player/native/python/franky'
+destination=root/'.robol2l/native/python/franky'
 shutil.copytree(root/'vendor/franky/franky', destination, dirs_exist_ok=True)
 for path in (root/'native/build/franky').glob('*.so'):
     staged=destination/(path.name+".new")

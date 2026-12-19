@@ -2,10 +2,10 @@
 import unittest
 from unittest.mock import patch
 import numpy as np
-from franka_cap.planning import Kinematics
-from robol2l_deploy.adapters.fr3_scene import PayloadCollisionScene
-from robol2l_deploy.contracts import Pose
-from robol2l_deploy.manipulation import Box, Manipulation, Scene
+from robol2l_deploy.platforms.franka.cap.planning import Kinematics
+from robol2l_deploy.platforms.franka.adapters.fr3_scene import PayloadCollisionScene
+from robol2l_deploy.common.contracts import Pose
+from robol2l_deploy.common.manipulation import Box, Manipulation, Scene
 
 
 class CollisionBroadphaseTests(unittest.TestCase):

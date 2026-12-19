@@ -9,6 +9,6 @@ case "$backend" in
 esac
 cd "$project"
 export LD_LIBRARY_PATH="$project/vendor/realsense/lib:$project/vendor/orbbec/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$project/.venv/bin/python" -m franka_player.server \
-    --hardware-station "$project/config/station.json" --robot-backend "$backend" \
-    --data-dir "$project/.franka-player/workbench-$backend" --port 8767 "$@"
+exec "$project/.venv/bin/python" -m experiment_player.server \
+    --hardware-station "${ROBOL2L_FRANKA_STATION:-$project/.robol2l/workcell/station.json}" --robot-backend "$backend" \
+    --data-dir "$project/.robol2l/workbench-$backend" --port 8767 "$@"

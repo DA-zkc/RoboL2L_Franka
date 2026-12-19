@@ -680,7 +680,7 @@
     $('exp-save-note').disabled = !experiment.session_id || experiment.busy || !experiment.operator_note_supported;
     $('exp-confirm').textContent = !experimentLoaded ? "Loading service status" : !resetSupported ? "Reload backend to enable arm & gripper reset" : exhausted ? "Final assessment only"
       : assistanceRequest() && experiment.attempts > 0 ? "Submit note, reset arm & gripper, reassess (moves)"
-      : experiment.attempts > 0 ? "Authorize arm & gripper reset, next version (moves)"
+      : experiment.attempts > 0 ? "授权机械臂和夹爪复位并进入下一版（会运动） / Authorize arm & gripper reset, next version (moves)"
       : experiment.initial_position ? "Return to fixed start, reset gripper & begin (moves)"
       : "Confirm initial scene & first version";
     const assistance = assistanceRequest();
@@ -1150,7 +1150,7 @@
     deskState = null;
     deskReadPhase = busy ? 'busy' : signIn ? 'sign-in' : session ? 'session' : 'error';
     deskReadError = code==='desk_authentication_failed' ? 'Desk rejected the account or password.' :
-      (busy || session || signIn) ? '' : error.message;
+      (busy || session || signIn) ? '' : (error.messageZh || error.message);
   }
   async function readDeskStatus() {
     const sequence = ++deskSequence;
@@ -2057,7 +2057,7 @@
   refresh().catch(error => notice(error.message));
   setInterval(() => {
     if (document.hidden || $('station-widgets').hidden) return;
-    if (['experiment-panel','recovery-panel','setup-panel','history-panel','cap-panel','run-evidence','preset-editor'].some(id=>!$(id).hidden)) refresh().catch(error => { $('exp-now-detail').textContent = error.message; });
+    if (['experiment-panel','recovery-panel','setup-panel','history-panel','cap-panel','run-evidence','preset-editor'].some(id=>$(id) && !$(id).hidden)) refresh().catch(error => { $('exp-now-detail').textContent = error.message; });
     else if (experiment.desk_panel_supported && state && !runtimePollStale && !state.hand_busy && !state.cap_running &&
         !state.capabilities.busy && !calling && !unlockingJoints && !window.studioManualBusy?.() && !deskReading && Date.now()-deskLastAttempt>=3000)
       readDeskStatus().catch(()=>{});

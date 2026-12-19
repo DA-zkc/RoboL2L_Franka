@@ -5,14 +5,14 @@ import socket
 import subprocess
 import sys
 from urllib.parse import urlparse
-from .perception import configuration
+from robol2l_deploy.providers.perception import configuration
 
 
 def ensure_local_services():
     config=configuration()
     if not config.get('enabled'):return
     root=Path(__file__).resolve().parents[2]
-    folder=root/'.franka-player/perception';folder.mkdir(parents=True,exist_ok=True)
+    folder=root/'.robol2l/perception';folder.mkdir(parents=True,exist_ok=True)
     for service,key in (('sam3','sam3_url'),('contact_graspnet','graspnet_url')):
         url=urlparse(config.get(key,''))
         if url.hostname!='127.0.0.1' or not url.port:continue

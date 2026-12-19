@@ -2,7 +2,7 @@
 import json
 import numpy as np
 import franky
-from robol2l_deploy.adapters.franky import FrankyDriver
+from robol2l_deploy.platforms.franka.adapters.franky import FrankyDriver
 
 driver = FrankyDriver('offline-only')
 start = np.array([0., -.3, 0., -1.8, 0., 1.5, .7])

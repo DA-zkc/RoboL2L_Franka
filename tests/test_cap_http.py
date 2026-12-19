@@ -6,9 +6,9 @@ import unittest
 import urllib.request
 import urllib.error
 from unittest.mock import MagicMock
-from franka_player.server import Server
-from franka_player.core import Console
-from franka_cap.web import cap_handler
+from experiment_player.server import Server
+from experiment_player.core import Console
+from robol2l_deploy.platforms.franka.cap.web import cap_handler
 
 class CapHttpTests(unittest.TestCase):
     def setUp(self):

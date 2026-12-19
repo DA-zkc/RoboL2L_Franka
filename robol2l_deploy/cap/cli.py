@@ -6,12 +6,12 @@ import os
 import sys
 from pathlib import Path
 from uuid import uuid4
-from ..runtime import StationRuntime
-from ..adapters.mock import MockAdapter
-from .model import FeedbackFixture,ConfiguredModel
-from .session import CapSession
-from .tasks import MockReachTask,prepare_pick_place
-from .storage import write_json
+from robol2l_deploy.runtime import StationRuntime
+from robol2l_deploy.adapters.mock import MockAdapter
+from robol2l_deploy.cap.model import FeedbackFixture, ConfiguredModel
+from robol2l_deploy.cap.session import CapSession
+from robol2l_deploy.cap.tasks import MockReachTask, prepare_pick_place
+from robol2l_deploy.cap.storage import write_json
 
 
 def main(argv=None):
@@ -20,7 +20,7 @@ def main(argv=None):
     mock=commands.add_parser('mock')
     visual=commands.add_parser('visual',help='Real-model read-only preparation from RGB-D; no motion')
     for command in (mock,visual):
-        command.add_argument('--output',default='.franka-player/cap-mock')
+        command.add_argument('--output',default='.robol2l/cap-mock')
         command.add_argument('--max-turns',type=int,default=6)
         modes=command.add_mutually_exclusive_group()
         modes.add_argument('--model-config',help='JSON containing base_url/model/reasoning/api_key_env; no secret')
@@ -30,19 +30,19 @@ def main(argv=None):
         command.add_argument('--validate',action='store_true',help='Run independent model-generation and seeded-repair cases')
         command.add_argument('--prompt-key',action='store_true',help='Hidden terminal input into process environment only; for --openai-model')
         command.add_argument('--reasoning',default='medium',choices=['none','low','medium','high','xhigh'])
-    visual.set_defaults(output='.franka-player/cap-visual')
+    visual.set_defaults(output='.robol2l/cap-visual')
     visual.add_argument('--observation')
-    visual.add_argument('--station',default='config/station.json')
+    visual.add_argument('--station',default='config/reference/station.json')
     visual.add_argument('--live-url')
     visual.add_argument('--station-directory')
-    prep=commands.add_parser('prepare-pick-place');prep.add_argument('--output',default='.franka-player/prepared-pick-place.json')
+    prep=commands.add_parser('prepare-pick-place');prep.add_argument('--output',default='.robol2l/prepared-pick-place.json')
     args=parser.parse_args(argv)
     if args.command=='prepare-pick-place':
         path=Path(args.output);path.parent.mkdir(parents=True,exist_ok=True)
         write_json(path,prepare_pick_place());print(str(path.resolve()));return 0
     if args.prompt_key and not args.openai_model:parser.error('--prompt-key requires --openai-model')
     if args.codex_model:
-        from .official_agent import CodexPlanAgent
+        from robol2l_deploy.cap.official_agent import CodexPlanAgent
         model=CodexPlanAgent(args.codex_model,reasoning=args.reasoning,executable=args.codex_bin)
     elif args.openai_model:
         if args.prompt_key:
@@ -61,7 +61,7 @@ def main(argv=None):
     if isinstance(model,ConfiguredModel) and not os.environ.get(model.config['api_key_env']):parser.error('model API key environment variable is missing')
     folder=Path(args.output)/uuid4().hex
     if args.command=='visual':
-        from .visual import run_visual
+        from robol2l_deploy.cap.visual import run_visual
         report=run_visual(model,folder,observation_directory=args.observation,station_config=args.station,
             live_url=args.live_url,station_directory=args.station_directory,max_turns=args.max_turns)
         print(json.dumps(dict(report,evidence=str(folder.resolve())),ensure_ascii=False,indent=2))
@@ -69,7 +69,7 @@ def main(argv=None):
     if args.validate:
         if not (args.codex_model or args.openai_model or args.model_config):
             parser.error('--validate requires an explicit real-model provider')
-        from .validation import run_validation
+        from robol2l_deploy.cap.validation import run_validation
         try:
             report=run_validation(model,folder,max_turns=args.max_turns)
             print(json.dumps(dict(report,evidence=str(folder.resolve())),ensure_ascii=False,indent=2))

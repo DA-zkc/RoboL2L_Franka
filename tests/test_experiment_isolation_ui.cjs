@@ -30,7 +30,7 @@ vm.runInContext(fragment(source('experiment.js'),'  async function refresh(force
   assert.equal(ctx.deskState,null); assert.equal(ctx.deskReadPhase,'expired');
   assert.equal(ctx.lastDeskState.fci,'Active');
   const sent=[];
-  const panel=vm.createContext({calling:false,updateControls(){},crypto:{randomUUID:()=> 'old'},
+  const panel=vm.createContext({catalogue:{tools:[{name:'get_robot_state',motion:false}]},calling:false,updateControls(){},crypto:{randomUUID:()=> 'old'},
     request:async path=>{sent.push(path);return {jobs:{}};}, refresh:async()=>{},state:null});
   vm.runInContext(fragment(source('app.js'),'async function call(','function reference('),panel);
   await assert.rejects(panel.call('get_robot_state'),/job_no_longer_current/);

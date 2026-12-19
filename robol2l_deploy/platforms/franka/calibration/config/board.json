@@ -1,0 +1,13 @@
+{
+  "type": "charuco",
+  "squares_x": 14,
+  "squares_y": 9,
+  "square_length_m": 0.02,
+  "marker_length_m": 0.015,
+  "dictionary": "DICT_5X5_100",
+  "legacy_pattern": false,
+  "measurement_source": "Square 20 mm and model CC300-20-15 confirmed by user 2026-11-13; nominal marker 15 mm inferred from model suffix, supersedes prior 14.9 mm manual measurement",
+  "dictionary_note": "Observed IDs 0-62 match this dictionary; larger nested dictionaries may also match. Standard board ordering verified by image homography.",
+  "model": "CC300-20-15",
+  "marker_size_source": "Model-code inference; manufacturer dimensional drawing not available"
+}

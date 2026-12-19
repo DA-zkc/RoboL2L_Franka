@@ -4,7 +4,7 @@ import json
 import re
 from urllib.parse import urlparse
 import cv2
-from .program import compact
+from robol2l_deploy.cap.program import compact
 
 SYSTEM = '''You are the RoboL2L deployment Player's basic Code-as-Policy agent.
 Write explanations, checkpoint messages and failure explanations in Chinese.
@@ -36,6 +36,8 @@ get_observation. Decide whether to call segmentation, localization, point-cloud
 geometry or grasp generation. These are tools, not mandatory stages.
 station plan_motion performs IK and native trajectory generation without an obstacle
 model or collision prediction. collision_checked=False means not checked, not clear.
+On stale_plan take fresh state and replan. Do not replay old commands after a pause or dispatch.
+Inspect collision_coverage. Inter-arm sample checks do not cover obstacles or held objects.
 No scene, target registration or software held-object consistency is required to
 move or operate the gripper. Native is_grasped/width and images are feedback for
 your decisions; grasp generation does not authorize or register a required target.
@@ -106,7 +108,7 @@ class ConfiguredModel:
 
     @property
     def agent(self):
-        from .official_agent import OfficialCodingAgent
+        from robol2l_deploy.cap.official_agent import OfficialCodingAgent
         if self._agent is None:
             self._agent = OfficialCodingAgent(dict(provider='openai',reasoning=self.config['reasoning'],profiles={'openai':self.config}))
         return self._agent

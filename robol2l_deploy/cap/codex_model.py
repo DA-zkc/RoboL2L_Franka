@@ -38,7 +38,7 @@ SCHEMA = {
 
 def configuration():
     """Use the workspace CLI when installed; never change the user's global CLI."""
-    local = Path(__file__).resolve().parents[2] / '.franka-player/tools/official-agents/node_modules/.bin/codex'
+    local = Path(__file__).resolve().parents[2] / '.robol2l/tools/official-agents/node_modules/.bin/codex'
     # The first live experiment call (gpt-6-astra, medium, two camera images) had
     # not returned when the original fixed 240 s budget ran out. How long it
     # really needs is unknown, so the default is a looser 900 s and
@@ -64,7 +64,7 @@ def availability():
         model = CodexModel(**config)
         result.update(model.settings, ready=True)
     except (ValueError, OSError, subprocess.TimeoutExpired) as error:
-        from ..localization import chinese_error
+        from robol2l_deploy.localization import chinese_error
         code = str(error) if isinstance(error, ValueError) else 'codex_cli_unavailable'
         result.update(error=code, message_zh=chinese_error(code))
     return result

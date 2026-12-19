@@ -9,8 +9,8 @@ from unittest.mock import patch
 import numpy as np
 
 from robol2l_deploy.adapters.mock import MockAdapter
-from robol2l_deploy.contracts import Pose, TaskContext
-from robol2l_deploy.manipulation import Box, Scene
+from robol2l_deploy.common.contracts import Pose, TaskContext
+from robol2l_deploy.common.manipulation import Box, Scene
 from robol2l_deploy.runtime import StationRuntime, OutcomeUnknown
 from robol2l_deploy.cap.program import ProgramExecutor
 
@@ -83,10 +83,10 @@ result = {"completed": True}
 
 class FR3ReceiptTests(unittest.TestCase):
     def setUp(self):
-        from franka_cap.common import config
-        from franka_cap.planning import Kinematics
-        from franka_cap.geometry import pose_dict
-        from robol2l_deploy.adapters.fr3 import FR3Adapter
+        from robol2l_deploy.platforms.franka.cap.common import config
+        from robol2l_deploy.platforms.franka.cap.planning import Kinematics
+        from robol2l_deploy.common.geometry import pose_dict
+        from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
         self.tmp=tempfile.TemporaryDirectory();cfg=config()
         q=[0,-.3,0,-1.8,0,1.5,.7];ee=Kinematics().forward(q)
         self.raw=dict(q=q,q_d=q,dq=[0]*7,T_base_ee=ee.tolist(),has_errors=False,
@@ -98,6 +98,12 @@ class FR3ReceiptTests(unittest.TestCase):
         p=pose_dict(ee);self.a.install_scene(scene_for(self.a,Pose(p['position'],p['quaternion_wxyz'],'base')))
         self.r=StationRuntime(self.a,Path(self.tmp.name)/'runtime',allow_motion=True)
     def tearDown(self):self.r.close();self.tmp.cleanup()
+    def test_missing_sweep_model_never_dispatches(self):
+        result = self.r.close_gripper()
+        self.assertFalse(result.ok)
+        self.assertEqual(result.error.message, 'gripper_sweep_model_unavailable')
+        self.a.driver.grasp.assert_not_called()
+
     def test_library_grasp_and_release_use_same_adapter(self):
         receipts=[dict(ok=True,width_m=.04,is_grasped=True,stopped=False),
                   dict(ok=True,width_m=.08,is_grasped=False,stopped=False)]
@@ -117,7 +123,7 @@ class FR3ReceiptTests(unittest.TestCase):
         self.assertEqual(result.error.message,'grasp_not_confirmed')
     def test_offset_target_still_passes_through_collision_check(self):
         from dataclasses import replace
-        from robol2l_deploy.errors import ApiError,ErrorCode
+        from robol2l_deploy.common.errors import ApiError,ErrorCode
         scene=self.a.manipulation.scene;box=scene.boxes[0]
         shifted=replace(box,pose=Pose(box.pose.position+[.025,0,.025],box.pose.quaternion_wxyz,'base'))
         self.a.manipulation.scene=replace(scene,boxes=(shifted,))
@@ -148,9 +154,9 @@ class FR3ReceiptTests(unittest.TestCase):
             with self.assertRaises(OutcomeUnknown):self.r.close_gripper()
         self.assertTrue(self.r.faulted)
     def test_native_nonzero_keeps_explicit_failed_grasp(self):
-        from franka_cap.devices import native_receipt
+        from robol2l_deploy.platforms.franka.cap.devices import native_receipt
         receipt=dict(ok=False,width_m=.04,is_grasped=False,stopped=True)
-        with patch('franka_cap.devices.subprocess.run',return_value=SimpleNamespace(returncode=1,stdout=json.dumps(receipt),stderr='')):
+        with patch('robol2l_deploy.platforms.franka.cap.devices.subprocess.run',return_value=SimpleNamespace(returncode=1,stdout=json.dumps(receipt),stderr='')):
             self.assertEqual(native_receipt('franka_cap_gripper','unused','grasp',.04,5),receipt)
     def test_held_motion_uses_holding_mode_and_detects_lost_grasp(self):
         box=self.a.manipulation.scene.boxes[0]
@@ -196,7 +202,7 @@ class SceneGeometryTests(unittest.TestCase):
         with patch('robol2l_deploy.tasks.green_cube.load_camera',return_value=self.synthetic_camera()):
             with self.assertRaisesRegex(ValueError,'truncated'):build_scene('observation-synthetic','overhead',regions,'test')
     def test_placement_carries_tcp_offset_to_avoid_plate_penetration(self):
-        from robol2l_deploy.manipulation import Manipulation
+        from robol2l_deploy.common.manipulation import Manipulation
         from robol2l_deploy.tasks.prepare_pick_place import candidate_operations
         adapter=MockAdapter();scene=scene_for(adapter,Pose([.5,0,.03],[1,0,0,0],'base'))
         operations=candidate_operations(scene,{'plate_center_m':[.5,.2,.006]},adapter.pose)

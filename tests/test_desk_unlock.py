@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, PropertyMock, patch
 import franky
-from robol2l_deploy.adapters.desk import unlock_joints, DeskControl
+from robol2l_deploy.platforms.franka.adapters.desk import unlock_joints, DeskControl
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.runtime import StationRuntime
 
@@ -33,7 +33,7 @@ class DeskUnlockTests(unittest.TestCase):
 
     def test_unlock_requires_measured_unlocked_status(self):
         self.states([franky.BrakeState.LOCKED, franky.BrakeState.LOCKED, franky.BrakeState.UNLOCKED])
-        with patch('robol2l_deploy.adapters.desk.time.sleep'):
+        with patch('robol2l_deploy.platforms.franka.adapters.desk.time.sleep'):
             result = unlock_joints('robot.test')
         self.assertTrue(result['ok']); self.assertTrue(result['physical_evidence'])
         self.assertEqual(result['brake_state'], 'Unlocked')
@@ -52,7 +52,7 @@ class DeskUnlockTests(unittest.TestCase):
 
     def test_successful_request_but_locked_state_is_not_success(self):
         self.states([franky.BrakeState.LOCKED, franky.BrakeState.LOCKED])
-        with patch('robol2l_deploy.adapters.desk.time.monotonic', side_effect=[0,11]):
+        with patch('robol2l_deploy.platforms.franka.adapters.desk.time.monotonic', side_effect=[0,11]):
             result = unlock_joints('robot.test')
         self.assertFalse(result['ok']); self.assertEqual(result['error'], 'desk_unlock_not_confirmed')
         self.assertFalse(result['physical_evidence'])
@@ -178,7 +178,7 @@ class DeskUnlockTests(unittest.TestCase):
 
     def test_programming_request_success_without_verified_mode_is_not_success(self):
         type(self.desk).operating_mode = PropertyMock(return_value=franky.OperatingMode.EXECUTION)
-        with patch('robol2l_deploy.adapters.desk.time.monotonic', side_effect=[0,6]):
+        with patch('robol2l_deploy.platforms.franka.adapters.desk.time.monotonic', side_effect=[0,6]):
             result = DeskControl('robot.test').programming()
         self.assertFalse(result['ok'])
         self.assertEqual(result['error'], 'desk_programming_not_confirmed')
@@ -207,7 +207,7 @@ class DeskUnlockTests(unittest.TestCase):
 
 class FaultHandlingTests(unittest.TestCase):
     def test_fault_classification_is_read_only_in_every_native_mode(self):
-        from robol2l_deploy.adapters.fr3 import FR3Adapter
+        from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
         adapter = FR3Adapter.__new__(FR3Adapter)
         adapter.driver = Mock()
         adapter._desk_control = Mock()

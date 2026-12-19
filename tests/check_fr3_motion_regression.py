@@ -7,10 +7,10 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import franky
 from scipy.spatial.transform import Rotation
-from franka_cap.common import config
-from franka_cap.geometry import pose_dict
-from franka_cap.planning import Kinematics, MODEL, plan_path
-from robol2l_deploy.adapters.franky import FrankyDriver
+from robol2l_deploy.platforms.franka.cap.common import config
+from robol2l_deploy.common.geometry import pose_dict
+from robol2l_deploy.platforms.franka.cap.planning import Kinematics, MODEL, plan_path
+from robol2l_deploy.platforms.franka.adapters.franky import FrankyDriver
 from tests.test_ik_joint_limits import INCIDENT_START, INCIDENT_TARGET
 
 
@@ -48,7 +48,7 @@ for name,points in [('joint_target',[INCIDENT_START,goal]),('cartesian_path',car
         filtered_speed_at_control_end_rad_s=float(np.max(np.abs(trace['dq'][-1]))))
 
 print(json.dumps(dict(synthetic=True,physical_evidence=False,robot_connected=False,
-    source='CaP 546951662acb4600bc4b2e563feb1139 v05',
+    source='offline IK and control regression fixture',
     ik=dict(joint_positions=goal.tolist(),joint_limit_clearance_rad=np.minimum(goal-kin.lower,kin.upper-goal).tolist(),
         position_residual_m=float(np.linalg.norm(actual[:3,3]-INCIDENT_TARGET[:3,3])),
         rotation_residual_rad=float(Rotation.from_matrix(INCIDENT_TARGET[:3,:3].T@actual[:3,:3]).magnitude())),

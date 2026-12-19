@@ -7,21 +7,21 @@ from pathlib import Path
 from urllib.parse import urlparse,parse_qs
 import cv2
 import numpy as np
-from .runtime import public
+from robol2l_deploy.runtime import public
 
 ASSETS=Path(__file__).with_name('web')
 
 def hardware_handler(base,runtime,model_config=None,cap_controller=None,experiment_root=None):
-    from .cap.session import CapController
+    from robol2l_deploy.cap.session import CapController
     cap = cap_controller or CapController(runtime)
-    from .operator import OperatorConsole
+    from robol2l_deploy.operator import OperatorConsole
     operator = OperatorConsole(runtime, cap)
     control_lock = threading.RLock()
     model_test_lock = threading.Lock()
-    from .cap.experiment import ExperimentController
-    from .cap.experiment_models import ModelProfiles
-    from .cap.skills import SkillLibrary
-    from .cap.task_presets import TaskPresets
+    from robol2l_deploy.cap.experiment import ExperimentController
+    from robol2l_deploy.cap.experiment_models import ModelProfiles
+    from robol2l_deploy.cap.skills import SkillLibrary
+    from robol2l_deploy.cap.task_presets import TaskPresets
     experiment_root = Path(experiment_root) if experiment_root else runtime.directory
     profiles = ModelProfiles(experiment_root/'experiment-model-settings.json', model_config)
     skills = SkillLibrary(experiment_root/'skills')
@@ -36,26 +36,26 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
         return 'fixture' if runtime.adapter.synthetic else 'configured'
 
     def make_model(mode):
-        from .cap.model import FeedbackFixture,ConfiguredModel
+        from robol2l_deploy.cap.model import FeedbackFixture, ConfiguredModel
         if mode=='fixture':return FeedbackFixture()
         if mode=='configured' and model_config is not None:
             model=ConfiguredModel(model_config())
             if not os.environ.get(model.config['api_key_env']):raise ValueError('api_key_missing')
             return model
         if mode=='codex':
-            from .cap.official_agent import CodexPlanAgent
-            from .cap.codex_model import configuration
+            from robol2l_deploy.cap.official_agent import CodexPlanAgent
+            from robol2l_deploy.cap.codex_model import configuration
             return profiles.with_station_proxy(CodexPlanAgent(**configuration()))
         raise ValueError('model_not_configured')
 
     def run_cap(model,task,*,authorization=None,probe_distance_m=.004,continuation=None,message=''):
-        from .physical import authorize,revoke
+        from robol2l_deploy.physical import authorize, revoke
         with control_lock:
             if experiment.active():raise ValueError('experiment_active_end_before_starting_cap')
             operator.idle()
             if runtime.describe()['busy']:raise ValueError('station_busy')
             if continuation:
-                from .cap.continuation import RESUMABLE
+                from robol2l_deploy.cap.continuation import RESUMABLE
                 previous=cap.stored_session(continuation)
                 if previous['status'] not in RESUMABLE:raise ValueError('cap_not_continuable')
                 if runtime.faulted:raise ValueError('runtime_fault_latched')
@@ -86,7 +86,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             key=lambda p:p.stat().st_mtime,reverse=True)[:120]
     from uuid import uuid4
     instance_id = os.environ.get('ROBOL2L_MANAGED_SESSION') or uuid4().hex
-    from .panel_presence import PanelPresence
+    from robol2l_deploy.platforms.franka.panel_presence import PanelPresence
     presence = PanelPresence()
     desk = getattr(runtime.adapter, '_desk_control', None)
     desk_caller = threading.local()
@@ -205,7 +205,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 if route=='/api/hardware/experiment/record':
                     return self.send(200,experiment.record(parse_qs(parsed.query)['id'][0]))
                 if route in ('/api/hardware/experiment/requests','/api/hardware/experiment/request','/api/hardware/experiment/initial-image'):
-                    from studio_preview.evidence import evidence
+                    from studio.evidence import evidence
                     query=parse_qs(parsed.query)
                     value,mime=evidence(experiment.directory,query['id'][0],route.rsplit('/',1)[-1],query.get('file',[None])[0])
                     return self.send(200,value,mime)
@@ -252,7 +252,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 if route=='/api/hardware/operator':return self.send(200,operator.describe())
                 if route=='/api/hardware/services':
                     import requests
-                    from .providers.perception import configuration
+                    from robol2l_deploy.providers.perception import configuration
                     config=configuration();services={}
                     client=requests.Session();client.trust_env=False
                     for name,key in (('SAM3','sam3_url'),('Contact-GraspNet','graspnet_url')):
@@ -261,7 +261,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                             value=response.json();services[name]=dict(ready=response.ok and value.get('weights_loaded') is True,details=value)
                         except Exception:services[name]=dict(ready=False,message_zh='服务未启动或模型未加载')
                     cfg=model_config() if model_config else {}
-                    from .cap.codex_model import availability
+                    from robol2l_deploy.cap.codex_model import availability
                     return self.send(200,dict(perception=services,selected_model=model_choice(),codex=availability(),model=dict(model=cfg.get('model'),base_url=cfg.get('base_url'),reasoning=cfg.get('reasoning'),key_loaded=bool(os.environ.get(cfg.get('api_key_env','ROBOT_MODEL_API_KEY'))))))
                 if route=='/api/hardware/session':return self.send(200,dict(
                     session_id=os.environ.get('ROBOL2L_MANAGED_SESSION'),
@@ -304,8 +304,8 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
             except (BrokenPipeError, ConnectionResetError):
                 return
             except Exception as error:
-                from .localization import chinese_error
-                from .cameras import CameraUnavailable
+                from robol2l_deploy.localization import chinese_error
+                from robol2l_deploy.cameras import CameraUnavailable
                 details={'camera_failure':error.details()} if isinstance(error,CameraUnavailable) else {}
                 return self.send(409,{'error':str(error),'message_zh':chinese_error(error),**details})
         def do_POST(self):
@@ -353,7 +353,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     if route.endswith('/test-codex'):
                         if body != {} or profiles.read()['mode'] != 'codex':
                             raise ValueError('invalid_model_test')
-                        from .cap.official_agent import CodexPlanAgent, AGENT_ERRORS
+                        from robol2l_deploy.cap.official_agent import CodexPlanAgent, AGENT_ERRORS
                         try:
                             agent = profiles.model(False)
                             if not isinstance(agent, CodexPlanAgent): raise ValueError('invalid_model_test')
@@ -507,7 +507,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                         raise ValueError('invalid_experiment_request')
                 if route=='/api/hardware/cap/model' and set(body)=={'mode'}:
                     if body['mode'] not in ('codex','configured','fixture'):raise ValueError('model_not_configured')
-                    from .cap.storage import write_json
+                    from robol2l_deploy.cap.storage import write_json
                     with control_lock:
                         write_json(model_choice_path,body)
                         runtime.event('cap_model_selected',mode=body['mode'])
@@ -538,14 +538,14 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     if set(body)!={'model_mode','task','authorization','probe_distance_m','confirmed'} or body['confirmed'] is not True:
                         raise ValueError('explicit_physical_task_authorization_required')
                     if runtime.adapter.synthetic or body['model_mode']=='fixture':raise ValueError('physical_task_requires_live_adapter_and_real_model')
-                    from .cap.physical_task import PhysicalProbeTask,PhysicalPickPlaceTask
+                    from robol2l_deploy.cap.physical_task import PhysicalProbeTask, PhysicalPickPlaceTask
                     task=PhysicalProbeTask(body['probe_distance_m']) if body['task']=='probe' else PhysicalPickPlaceTask()
                     model=make_model(body['model_mode'])
                     return self.send(202,run_cap(model,task,authorization=body['authorization'],
                         probe_distance_m=body['probe_distance_m'] if body['task']=='probe' else .004))
                 if route=='/api/hardware/cap/start' and set(body) in ({'model_mode'},{'model_mode','task'}):
-                    from .cap.model import FeedbackFixture,ConfiguredModel
-                    from .cap.tasks import MockReachTask,VisualPreparationTask
+                    from robol2l_deploy.cap.model import FeedbackFixture, ConfiguredModel
+                    from robol2l_deploy.cap.tasks import MockReachTask, VisualPreparationTask
                     task_name=body.get('task','mock')
                     if task_name not in ('mock','visual'):raise ValueError('unknown_cap_task')
                     if task_name=='visual' and (body['model_mode']=='fixture' or runtime.adapter.synthetic):
@@ -553,7 +553,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     model=make_model(body['model_mode'])
                     return self.send(202,run_cap(model,VisualPreparationTask() if task_name=='visual' else MockReachTask()))
                 if route=='/api/hardware/cap/continue' and set(body)=={'session','model_mode','message'}:
-                    from .cap.continuation import task_from_state
+                    from robol2l_deploy.cap.continuation import task_from_state
                     previous=cap.stored_session(body['session'])
                     if previous['synthetic']!=runtime.adapter.synthetic:raise ValueError('cap_task_mismatch')
                     if not isinstance(body['message'],str):raise ValueError('invalid_operator_message')
@@ -567,8 +567,8 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                 if route=='/api/hardware/cap/pause' and body=={}:
                     cap.pause();return self.send(200,cap.snapshot())
                 if route=='/api/hardware/cap/prepare' and body=={}:
-                    from .cap.tasks import prepare_pick_place
-                    from .cap.storage import write_json
+                    from robol2l_deploy.cap.tasks import prepare_pick_place
+                    from robol2l_deploy.cap.storage import write_json
                     prepared=prepare_pick_place()
                     write_json(runtime.directory/'prepared-pick-place.json',prepared)
                     return self.send(200,prepared)
@@ -586,7 +586,7 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     with control_lock:
                         if experiment.busy(): raise ValueError('experiment_busy')
                         operator.idle()
-                        from .adapters.desk import validate_credentials
+                        from robol2l_deploy.platforms.franka.adapters.desk import validate_credentials
                         credentials=validate_credentials(body)
                         with runtime.lease():
                             changed = (os.environ.get('FRANKA_DESK_USERNAME') != credentials['username'] or
@@ -630,10 +630,10 @@ def hardware_handler(base,runtime,model_config=None,cap_controller=None,experime
                     return self.send(200,public(runtime.measure_region(**body)))
                 raise ValueError('invalid_request')
             except Exception as error:
-                from .localization import chinese_error
+                from robol2l_deploy.localization import chinese_error
                 return self.send(409,{'error':str(error),'message_zh':chinese_error(error)})
             finally:
                 desk_caller.page=None
                 control_lock.release()
-    from studio_preview.native_ui import native_surface
+    from studio.native_ui import native_surface
     return native_surface(Handler,experiment.directory)

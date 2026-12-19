@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from franka_player.core import Console
-from franka_player.server import Server, handler
+from experiment_player.core import Console
+from experiment_player.server import Server, handler
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.cap.experiment_models import ModelProfiles
 from robol2l_deploy.cap.model import FeedbackFixture

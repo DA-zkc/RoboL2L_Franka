@@ -7,8 +7,8 @@ const root = path.resolve(__dirname, '..');
 const fixture = spawn(process.env.STUDIO_PYTHON || path.join(root,'.venv/bin/python'), ['-u','-c', `
 import tempfile,threading,sys
 from pathlib import Path
-from franka_player.core import Console
-from franka_player.server import Server,handler
+from experiment_player.core import Console
+from experiment_player.server import Server,handler
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.runtime import StationRuntime
 from robol2l_deploy.web import hardware_handler
@@ -16,7 +16,16 @@ with tempfile.TemporaryDirectory() as tmp:
     runtime=StationRuntime(MockAdapter(),Path(tmp)/'runtime', initial_position_path=Path(tmp)/'fixed.json')
     runtime.capture_initial_position(True)
     console=Console(Path(tmp)/'console')
-    s=Server(('127.0.0.1',0), hardware_handler(handler(console), runtime))
+    class LegacyFixture(hardware_handler(handler(console), runtime)):
+        def do_GET(self):
+            if self.path == '/fixture-shell.mjs':
+                if not self.trusted(): return self.send(403, {'error':'origin_rejected'})
+                return self.reply(200,Path('robol2l_deploy/web/workbench-shell.mjs').read_bytes(),'text/javascript')
+            if self.path == '/fixture-workbench':
+                if not self.trusted(): return self.send(403, {'error':'origin_rejected'})
+                return self.reply(200,Path('robol2l_deploy/web/index.html').read_bytes().replace(b'<body ', b'<body id="station-widgets" ').replace(b'<html ', b'<html data-station="operator" ').replace(b'</body>',b'<script type="module" src="/fixture-shell.mjs"></script></body>'),'text/html')
+            return super().do_GET()
+    s=Server(('127.0.0.1',0), LegacyFixture)
     t=threading.Thread(target=s.serve_forever,daemon=True);t.start()
     print(s.server_port,flush=True)
     try: sys.stdin.readline()
@@ -40,7 +49,7 @@ with tempfile.TemporaryDirectory() as tmp:
     const unlockRequest=new Promise(resolve=>{onUnlock=resolve;});
     let owned=true, recovery=null, nativeMode=null;
     let phase=null,failExperiment=false,failRuntime=false, heldResponse, timedOut=0, polls=0;
-    page.on('pageerror',err=>errors.push(err.message));
+    page.on('pageerror',err=>console.error(err.stack));page.on('pageerror',err=>errors.push(err.message));
     await page.addInitScript(()=>{
       // Shorten only test deadlines so a hanging response exercises the real abort.
       const timeout=AbortSignal.timeout.bind(AbortSignal);
@@ -89,7 +98,10 @@ with tempfile.TemporaryDirectory() as tmp:
       }
       await route.continue();
     });
-    await page.goto(base+'/hardware#experiment-panel');
+    const station=await page.request.get(base+'/hardware');
+    assert.equal(station.url(),base+'/studio');
+    assert.match(await station.text(),/data-station="operator"/);
+    await page.goto(base+'/fixture-workbench#experiment-panel');
     await page.fill('#exp-goal','mock task');await page.fill('#exp-criteria','mock criterion');
     const wait=fn=>page.waitForFunction(fn);
     await wait(()=>document.querySelector('#exp-start').disabled && document.querySelector('#exp-start-blocker').textContent.includes('FCI') && !document.querySelector('#exp-desk-execution').disabled);
@@ -101,7 +113,7 @@ with tempfile.TemporaryDirectory() as tmp:
     await wait(()=>document.querySelector('#gripper-mode-hint').textContent.includes('Pilot') &&
       document.querySelector('#manual-gripper').disabled && document.querySelector('#exp-desk-programming').disabled &&
       !document.querySelector('#exp-desk-execution').disabled);
-    assert.match(await page.locator('#action-result').textContent(),/夹爪指令未发送.*Programming.*Pilot/);
+    assert.match(await page.locator('#action-result').textContent(),/Gripper command was not sent.*Programming.*Pilot/);
     assert.equal(await page.locator('[data-manual-width="8"]').isDisabled(),true);
     assert.equal(await page.locator('[data-manual-width="0"]').isDisabled(),true);
     assert.equal(await page.locator('#exp-desk-execution').isEnabled(),true);
@@ -111,12 +123,12 @@ with tempfile.TemporaryDirectory() as tmp:
     await wait(()=>!document.querySelector('#exp-unlock').disabled);
     page.once('dialog',d=>d.accept());
     await page.locator('#exp-unlock').click();
-    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('等待 Desk 确认'));
-    assert.doesNotMatch(await page.locator('#exp-unlock-result').textContent(),/Grant|交接|30 秒/);
+    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('Waiting for Desk to confirm the brake state'));
+    assert.doesNotMatch(await page.locator('#exp-unlock-result').textContent(),/Grant|交接|30 秒|30 seconds|handover/);
     const pendingUnlock=await unlockRequest;
     brakes='Unlocked';
     await pendingUnlock.fulfill({json:{ok:true,synthetic:true,brake_state:brakes}});
-    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('模拟解锁成功'));
+    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('Mock unlock only; not physical evidence'));
     mode='Execution';
     fci='Active'; // External Desk change, no operator refresh.
     await wait(()=>document.querySelector('#exp-start').disabled===false &&
@@ -151,7 +163,7 @@ with tempfile.TemporaryDirectory() as tmp:
     // The confirmation covered one recovery. Desk changes it before the status recheck.
     page.once('dialog',async d=>{recovery={type:'SafeInputUnacknowledged',id:'changed'};await d.accept();});
     await page.locator('#exp-desk-recovery').click();
-    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('No command sent'));
+    await wait(()=>document.querySelector('#exp-unlock-result').textContent.includes('was not sent · Device state changed'));
     await clickReady('exp-desk-recovery');
     await wait(()=>document.querySelector('#exp-desk-recovery').disabled && !document.querySelector('#exp-desk-acquire').disabled);
     await page.click('[data-panel="experiment-panel"]');
@@ -163,7 +175,7 @@ with tempfile.TemporaryDirectory() as tmp:
     await page.evaluate(()=>notice('已保存的动作回执 / Existing action receipt'));
     failExperiment=true;
     await wait(()=>document.querySelector('#exp-sample-status').textContent.includes('Last known'));
-    assert.match(await page.locator('#exp-desk-guidance').textContent(),/运动/);
+    assert.match(await page.locator('#exp-desk-guidance').textContent(),/Motion may continue/);
     assert.equal(await page.locator('#exp-start').isDisabled(),true);
     assert.match(await page.locator('#notice').textContent(),/Existing action receipt/);
     assert.equal(timedOut,1);
@@ -173,7 +185,7 @@ with tempfile.TemporaryDirectory() as tmp:
     await wait(()=>!document.querySelector('#exp-sample-status').textContent && !document.querySelector('#exp-start').disabled);
     // A held station lease and a real read error may both arrive as HTTP 409.
     deskReply={status:409,json:{error:'safety_interlock: station_busy',message_zh:'上一项操作仍在进行，请等待完成'}};
-    await wait(()=>document.querySelector('#exp-desk-badge').textContent.includes('被占用 / Busy'));
+    await wait(()=>document.querySelector('#exp-desk-badge').textContent.includes('Busy'));
     assert.equal(await page.locator('#exp-desk-availability').getAttribute('data-tone'),'busy');
     assert.doesNotMatch(await page.locator('#exp-desk-availability').textContent(),/失败|故障|检查连接|Check connection/i);
     assert.equal(await page.locator('#exp-desk-acquire').isDisabled(),true);
@@ -210,6 +222,7 @@ with tempfile.TemporaryDirectory() as tmp:
     await page.locator('#cameras details summary').first().click();
     await wait(()=>document.querySelector('#cameras img[data-depth="1"]').naturalWidth>0);
     await page.click('[data-panel="experiment-panel"]');
+    await page.locator('#experiment-panel').waitFor({state:'visible'});
     assert.equal(await page.locator('#cameras img[src]').count(),0);
     await page.waitForTimeout(400);
     const count=frames.length;

@@ -15,7 +15,7 @@ from robol2l_deploy.cap.session import CapController
 from robol2l_deploy.cap.task_presets import TaskPresets
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.runtime import StationRuntime
-from robol2l_deploy.initial_position import InitialPositionStore
+from robol2l_deploy.platforms.franka.initial_position import InitialPositionStore
 from robol2l_deploy.cap.tasks import MockReachTask
 
 

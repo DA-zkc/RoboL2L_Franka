@@ -7,9 +7,9 @@ import numpy as np
 from unittest.mock import patch
 
 from robol2l_deploy.adapters.mock import MockAdapter
-from robol2l_deploy.contracts import RobotState
+from robol2l_deploy.common.contracts import RobotState
 from robol2l_deploy.runtime import StationRuntime
-from robol2l_deploy.motion_evidence import MotionEvidence
+from robol2l_deploy.platforms.franka.motion_evidence import MotionEvidence
 from robol2l_deploy.cap.experiment import ExperimentController
 
 

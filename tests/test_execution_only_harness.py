@@ -12,14 +12,14 @@ from unittest.mock import Mock, patch
 import cv2
 import numpy as np
 
-from franka_cap.common import config
-from franka_cap.planning import Kinematics
-from robol2l_deploy.adapters.fr3 import FR3Adapter
+from robol2l_deploy.platforms.franka.cap.common import config
+from robol2l_deploy.platforms.franka.cap.planning import Kinematics
+from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.cap.api import PublicAPI
 from robol2l_deploy.cap.model import messages
 from robol2l_deploy.cap.tasks import MockReachTask
-from robol2l_deploy.contracts import Pose
+from robol2l_deploy.common.contracts import Pose
 from robol2l_deploy.operator import OperatorConsole
 from robol2l_deploy.physical import authorize
 from robol2l_deploy.runtime import OutcomeUnknown, StationRuntime
@@ -80,7 +80,7 @@ class ExecutionOnlyHarnessTests(unittest.TestCase):
         self.no_camera.stop();self.runtime.close();self.temp.cleanup()
 
     def test_recovery_panel_native_sample_is_replaced_when_controller_clears(self):
-        from robol2l_deploy.errors import ApiError
+        from robol2l_deploy.common.errors import ApiError
         self.driver.raw.update(mode_name='reflex', has_errors=True)
         with self.assertRaises(ApiError):
             self.runtime.read_experiment_start_state()
@@ -100,13 +100,17 @@ class ExecutionOnlyHarnessTests(unittest.TestCase):
         return self.api.tools()['plan_motion'](Pose(pose.position+[0,0,.02],pose.quaternion_wxyz,'base'))
 
     def test_planning_and_motion_do_not_use_cameras_models_or_held_object_inference(self):
-        with patch('franka_cap.planning.CollisionScene.__init__',side_effect=AssertionError('collision model constructed')):
+        with patch('robol2l_deploy.platforms.franka.cap.planning.CollisionScene.__init__',side_effect=AssertionError('collision model constructed')):
             plan=self.plan()
         self.assertTrue(plan.ok,plan.error)
         self.assertFalse(plan.trajectory.collision_aware)
         self.assertFalse(plan.diagnostics['collision_checked'])
-        # This change used to invalidate a public plan and the held-object state.
+        # A changed measured hand must invalidate a plan before dispatch.
         self.driver.raw['gripper'].update(is_grasped=True,width_m=.01)
+        rejected=self.api.tools()['execute_trajectory'](plan.trajectory)
+        self.assertEqual(rejected.error.code.value,'stale_plan')
+        self.assertEqual(self.driver.commands,[])
+        plan=self.plan()
         result=self.api.tools()['execute_trajectory'](plan.trajectory)
         self.assertTrue(result.ok,result.error)
         self.assertTrue(result.diagnostics['native_receipt']['gripper']['is_grasped'])
@@ -119,7 +123,13 @@ class ExecutionOnlyHarnessTests(unittest.TestCase):
         tools=self.api.tools();plan=tools['plan_motion'](q,start_joints=state.joint_positions['primary'])
         self.assertTrue(plan.ok,plan.error)
         changed=replace(plan.trajectory,dt_s=.7,joint_positions=np.stack([state.joint_positions['primary'],q]))
-        for trajectory in (plan.trajectory,changed,changed):
+        for i,trajectory in enumerate((plan.trajectory,changed,changed)):
+            if i:
+                rejected=tools['execute_trajectory'](trajectory)
+                self.assertEqual(rejected.error.code.value,'stale_plan')
+                self.assertEqual(len(self.driver.commands),i)
+                current=self.runtime.get_robot_state()
+                trajectory=replace(trajectory,expected_start=current,joint_positions=np.stack([current.joint_positions['primary'],q]))
             result=tools['execute_trajectory'](trajectory)
             self.assertTrue(result.ok,result.error)
         self.assertEqual(self.driver.commands,[('trajectory','fake'),('trajectory','sampled'),('trajectory','sampled')])

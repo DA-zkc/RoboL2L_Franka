@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock
 
-from robol2l_deploy.adapters.desk import DeskControl
-from robol2l_deploy.adapters.fr3 import FR3Adapter
+from robol2l_deploy.platforms.franka.adapters.desk import DeskControl
+from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.runtime import StationRuntime
 
@@ -208,8 +208,8 @@ class ShutdownHTTPTests(unittest.TestCase):
     def test_failed_disconnect_keeps_http_session_available_for_retry(self):
         import threading
         import requests
-        from franka_player.server import Server, handler
-        from franka_player.core import Console
+        from experiment_player.server import Server, handler
+        from experiment_player.core import Console
         from robol2l_deploy.web import hardware_handler
         with tempfile.TemporaryDirectory() as folder:
             runtime = StationRuntime(MockAdapter(), Path(folder)/'runtime')

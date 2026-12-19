@@ -8,12 +8,12 @@ import hashlib
 import json
 from pathlib import Path
 import time
-from .model_wait import cancellable_decision
+from robol2l_deploy.cap.model_wait import cancellable_decision
 import re
 from uuid import uuid4
 
-from .storage import write_json
-from .program import compact
+from robol2l_deploy.cap.storage import write_json
+from robol2l_deploy.cap.program import compact
 
 
 def request_digest(messages):
@@ -57,7 +57,7 @@ def model_failure_evidence(error):
         'codex_usage_limit_reached', 'codex_chatgpt_login_required', 'codex_model_unavailable',
         'codex_unexpected_tool_activity', 'codex_turn_not_completed',
     }
-    from .official_agent import AGENT_ERRORS
+    from robol2l_deploy.cap.official_agent import AGENT_ERRORS
     safe_codes.update(AGENT_ERRORS)
     chain, seen = [], set()
     current = error

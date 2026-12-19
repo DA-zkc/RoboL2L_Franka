@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from robol2l_deploy.cameras import CameraOwner,CameraUnavailable,Frame,RejectedCameraFrame
-from robol2l_deploy.adapters.rgbd import GeminiSource,capture_monotonic
+from robol2l_deploy.platforms.franka.adapters.rgbd import GeminiSource,capture_monotonic
 from robol2l_deploy.cap.experiment import ExperimentController
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.runtime import StationRuntime
@@ -87,13 +87,13 @@ class CameraRecoveryTests(unittest.TestCase):
                   global_capture_realtime_us=999910000,depth_global_capture_realtime_us=999900000)
         with tempfile.TemporaryDirectory() as temp:
             log=Path(temp)/'wrist.jsonl';source=GeminiSource('test',usb_gemini305=True,diagnostics_path=log)
-            with patch('robol2l_deploy.adapters.rgbd.time.monotonic',return_value=100.6):
+            with patch('robol2l_deploy.platforms.franka.adapters.rgbd.time.monotonic',return_value=100.6):
                 with self.assertRaises(RejectedCameraFrame):source._capture_stamp(meta)
             entry=json.loads(log.read_text())
             self.assertAlmostEqual(entry['capture_age_ms'],700.,places=3)
             self.assertAlmostEqual(entry['dequeue_to_read_ms'],600.,places=3)
             self.assertAlmostEqual(entry['color_delivery_latency_ms'],90.,places=3)
-            with patch('robol2l_deploy.adapters.rgbd.time.monotonic',return_value=100.01):
+            with patch('robol2l_deploy.platforms.franka.adapters.rgbd.time.monotonic',return_value=100.01):
                 self.assertAlmostEqual(source._capture_stamp(meta),99.9)
             # Original freshness constraint has not changed.
             with self.assertRaises(RejectedCameraFrame):capture_monotonic(meta,100.41)

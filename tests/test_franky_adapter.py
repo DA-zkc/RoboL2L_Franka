@@ -5,8 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 import numpy as np
-from robol2l_deploy.adapters.franky import FrankyDriver
-from robol2l_deploy.adapters.franka_common import robot_state
+from robol2l_deploy.platforms.franka.adapters.franky import FrankyDriver
+from robol2l_deploy.platforms.franka.adapters.franka_common import robot_state
 from robol2l_deploy.runtime import OutcomeUnknown
 
 
@@ -116,8 +116,8 @@ class FrankyAdapterTests(unittest.TestCase):
             self.assertEqual(panda[key], franky[key])
 
     def test_factory_does_not_construct_or_fall_back_to_other_backend(self):
-        from robol2l_deploy.adapters.drivers import make_driver
-        with patch('robol2l_deploy.adapters.franky.FrankyDriver') as selected:
+        from robol2l_deploy.platforms.franka.adapters.drivers import make_driver
+        with patch('robol2l_deploy.platforms.franka.adapters.franky.FrankyDriver') as selected:
             result = make_driver('franky', 'not-a-device')
             self.assertIs(result, selected.return_value)
             selected.assert_called_once_with('not-a-device')
@@ -143,7 +143,7 @@ class FrankyAdapterTests(unittest.TestCase):
             self.assertEqual(error.exception.device_read_stage, stage)
             self.assertIsNone(self.driver.robot); self.assertIsNone(self.driver.gripper)
             self.library.Robot.assert_not_called(); self.library.Gripper.assert_not_called()
-            with patch('franka_cap.common.hardware_lock'), patch('robol2l_deploy.adapters.franky.robot_state') as convert:
+            with patch('robol2l_deploy.common.files.hardware_lock'), patch('robol2l_deploy.platforms.franka.adapters.franky.robot_state') as convert:
                 self.assertIs(self.driver.read(), convert.return_value)
             self.library.Robot.assert_called_once(); self.library.Gripper.assert_called_once()
             self.library.Gripper.return_value.move.assert_not_called()
@@ -154,7 +154,7 @@ class FrankyAdapterTests(unittest.TestCase):
         self.assertTrue(bool(errors))
         self.driver.robot=SimpleNamespace(state=SimpleNamespace(current_errors=errors))
         self.driver.gripper=SimpleNamespace(state=object())
-        with patch('robol2l_deploy.adapters.franky.robot_state') as convert:
+        with patch('robol2l_deploy.platforms.franka.adapters.franky.robot_state') as convert:
             self.driver.read()
             self.assertFalse(convert.call_args.kwargs['has_errors'])
             errors.__getstate__=lambda: (False, True)

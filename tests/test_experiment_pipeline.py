@@ -219,8 +219,8 @@ class ExperimentTests(unittest.TestCase):
                 self.assertFalse(self.runtime.allow_motion)
 
     def test_failed_gripper_reset_preserves_receipt_and_never_continues(self):
-        from robol2l_deploy.contracts import ExecutionResult
-        from robol2l_deploy.errors import ApiError, ErrorCode
+        from robol2l_deploy.common.contracts import ExecutionResult
+        from robol2l_deploy.common.errors import ApiError, ErrorCode
         self.start(); self.confirm()
         requests = len(self.model.requests)
         failure = ExecutionResult(False, 1, error=ApiError(ErrorCode.CONTROLLER_FAILED, 'mock gripper failure'))
@@ -236,7 +236,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(self.runtime.allow_motion)
 
     def test_gripper_success_without_measured_arrival_never_continues(self):
-        from robol2l_deploy.contracts import ExecutionResult
+        from robol2l_deploy.common.contracts import ExecutionResult
         self.runtime.adapter.gripper = .3
         self.start(); self.confirm()
         self.runtime.adapter.gripper = .8
@@ -346,7 +346,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(self.controller.state['attempts'], 1)
 
     def test_failed_reset_never_generates_or_spends_attempt(self):
-        from robol2l_deploy.errors import ApiError, ErrorCode
+        from robol2l_deploy.common.errors import ApiError, ErrorCode
         self.start(); self.confirm()
         requests = len(self.model.requests)
         with patch.object(self.runtime.adapter, 'plan_motion', side_effect=ApiError(ErrorCode.PLANNING_FAILED, 'mock failure')):
@@ -359,7 +359,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(self.runtime.allow_motion)
 
     def test_success_receipt_without_actual_arrival_does_not_continue(self):
-        from robol2l_deploy.contracts import ExecutionResult
+        from robol2l_deploy.common.contracts import ExecutionResult
         self.start(); self.confirm()
         self.runtime.adapter.q[:] = .2
         requests = len(self.model.requests)
@@ -388,8 +388,8 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(self.runtime.allow_motion)
 
     def test_human_return_acknowledges_a_cleared_fault_but_never_a_live_device_error(self):
-        from robol2l_deploy.contracts import ExecutionResult
-        from robol2l_deploy.errors import ApiError, ErrorCode
+        from robol2l_deploy.common.contracts import ExecutionResult
+        from robol2l_deploy.common.errors import ApiError, ErrorCode
         state=self.start()
         # The journal a red reflex leaves behind, and the latch it sets.
         self.runtime.event('execution',operation='execute_trajectory',physical_evidence=False,
@@ -437,8 +437,8 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(kinds.count('human_joint_unlock_result'),1)
 
     def test_starting_the_next_experiment_acknowledges_a_latched_fault(self):
-        from robol2l_deploy.contracts import ExecutionResult
-        from robol2l_deploy.errors import ApiError, ErrorCode
+        from robol2l_deploy.common.contracts import ExecutionResult
+        from robol2l_deploy.common.errors import ApiError, ErrorCode
         self.runtime.event('execution',operation='execute_trajectory',physical_evidence=False,
             result=ExecutionResult(False,0,error=ApiError(ErrorCode.CONTROLLER_FAILED,
                 'libfranka: Move command aborted: motion aborted by reflex!')))
@@ -627,7 +627,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(self.controller.state['attempts'],1)
 
     def test_controller_fault_stops_review_and_is_cleared_only_by_a_human_gate(self):
-        from robol2l_deploy.errors import ApiError, ErrorCode
+        from robol2l_deploy.common.errors import ApiError, ErrorCode
         self.start()
         def failed(*args,**kwargs):
             self.runtime.faulted=True
@@ -723,8 +723,8 @@ class ExperimentTests(unittest.TestCase):
         self.assertIn('videos',self.controller.state['versions'][0])
 
     def test_fault_aborts_generated_python_without_waiting_for_more_calls(self):
-        from robol2l_deploy.contracts import ExecutionResult
-        from robol2l_deploy.errors import ApiError,ErrorCode
+        from robol2l_deploy.common.contracts import ExecutionResult
+        from robol2l_deploy.common.errors import ApiError,ErrorCode
         from robol2l_deploy.cap.program import ProgramExecutor
         self.start();self.runtime.allow_motion=True
         failure=ExecutionResult(False,0,error=ApiError(ErrorCode.CONTROLLER_FAILED,'mock_controller_error'))
@@ -1491,8 +1491,8 @@ class LauncherEntryTests(unittest.TestCase):
 
     def setUp(self):
         import requests, threading
-        from franka_player.core import Console
-        from franka_player.server import Server, handler
+        from experiment_player.core import Console
+        from experiment_player.server import Server, handler
         from robol2l_deploy.launcher import launcher_handler
         self.tmp=tempfile.TemporaryDirectory();root=Path(self.tmp.name)
         self.console=Console(root/'console')
@@ -1525,8 +1525,8 @@ class LauncherEntryTests(unittest.TestCase):
 class ExperimentHTTPTests(unittest.TestCase):
     def setUp(self):
         import requests
-        from franka_player.core import Console
-        from franka_player.server import Server, handler
+        from experiment_player.core import Console
+        from experiment_player.server import Server, handler
         from robol2l_deploy.web import hardware_handler
         self.tmp=tempfile.TemporaryDirectory();root=Path(self.tmp.name)
         self.runtime=StationRuntime(MockAdapter(),root/'runtime')

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "station": "fr3-single",
+  "robot_ip": "192.0.2.1",
+  "robot_model": "FR3",
+  "gripper_model": "Franka Hand with original fingers",
+  "wrist_serial": "ExampleGeminiWrist",
+  "global_serial": "ExampleGlobal",
+  "wrist_calibration": "wrist-gemini305-calibration.json",
+  "global_calibration": "global-calibration.json",
+  "motion_enabled": false,
+  "motion": {
+    "default_speed_factor": 0.05,
+    "max_speed_factor": 1.0
+  },
+  "planning": {
+    "joint_margin_rad": 0.0,
+    "duration_s": 20,
+    "sample_count": 101,
+    "collision_margin_m": 0.0,
+    "environment_geometry_reviewed": false,
+    "obstacles": []
+  },
+  "wrist_backend": "orbbec_gemini305",
+  "wrist_calibration_sha256": "9eb766e3a613a83d02df2c28ed14ea19374395a140041dbedcfc5db35fea08a5",
+  "reference_only": true
+}

@@ -1,8 +1,8 @@
 """Single-arm compositions over Runtime; no device connections or controllers."""
 from dataclasses import replace
 import numpy as np
-from .contracts import Trajectory, RobotAction, StepResult, ExecutionResult
-from .errors import ApiError, ErrorCode
+from robol2l_deploy.common.contracts import Trajectory, RobotAction, StepResult, ExecutionResult
+from robol2l_deploy.common.errors import ApiError, ErrorCode
 
 
 def execute_with_gripper(runtime, trajectory):
@@ -26,14 +26,14 @@ def execute_with_gripper(runtime, trajectory):
     for index in changes:
         if index>cursor:
             segment=replace(trajectory,joint_positions=trajectory.joint_positions[cursor:index+1],gripper_positions=None)
-            result=runtime._execute_arm(segment)
+            result=runtime._execute_arm(segment, segment=True)
             if not record(result):return finish(result)
         result=runtime.set_gripper(float(values[index]),arm=trajectory.arm)
         if not record(result):return finish(result)
         cursor=int(index)
     if cursor<len(values)-1 or len(values)==1:
         segment=replace(trajectory,joint_positions=trajectory.joint_positions[cursor:],gripper_positions=None)
-        result=runtime._execute_arm(segment)
+        result=runtime._execute_arm(segment, segment=True)
         record(result)
     return finish(result)
 
@@ -55,7 +55,7 @@ def step(runtime,action):
             gripper_positions=None if command.gripper_position is None else np.full(2,command.gripper_position))
         try:execution=runtime.execute_trajectory(trajectory)
         except Exception as error:
-            from .runtime import OutcomeUnknown
+            from robol2l_deploy.runtime import OutcomeUnknown
             if not isinstance(error,OutcomeUnknown):raise
             return StepResult(False,error=ApiError(ErrorCode.OUTCOME_UNKNOWN,str(error),recoverable=False,details=error.diagnostics))
         diagnostics=dict(execution.diagnostics,control_period_s=runtime.control_period_s,

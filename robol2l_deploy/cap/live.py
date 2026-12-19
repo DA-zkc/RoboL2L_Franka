@@ -3,28 +3,28 @@ import argparse
 from pathlib import Path
 import threading
 from uuid import uuid4
-from franka_cap.sdk import CapSDK
-from franka_player.core import Console
-from franka_player.server import Server,handler
-from ..adapters.fr3 import FR3Adapter
-from ..runtime import StationRuntime
-from ..web import hardware_handler
-from ..physical import authorize,revoke
-from .official_agent import CodexPlanAgent
-from .session import CapController
-from .physical_task import PhysicalPickPlaceTask,PhysicalProbeTask
+from robol2l_deploy.platforms.franka.cap.sdk import CapSDK
+from experiment_player.core import Console
+from experiment_player.server import Server,handler
+from robol2l_deploy.platforms.franka.adapters.fr3 import FR3Adapter
+from robol2l_deploy.runtime import StationRuntime
+from robol2l_deploy.web import hardware_handler
+from robol2l_deploy.physical import authorize, revoke
+from robol2l_deploy.cap.official_agent import CodexPlanAgent
+from robol2l_deploy.cap.session import CapController
+from robol2l_deploy.cap.physical_task import PhysicalPickPlaceTask, PhysicalProbeTask
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--authorize-physical-task',action='store_true',required=True)
     parser.add_argument('--authorization',required=True)
-    parser.add_argument('--station',default='config/station.json')
+    parser.add_argument('--station',required=True)
     parser.add_argument('--robot-backend',choices=('panda_py','franky'),default='panda_py')
     parser.add_argument('--codex-model',required=True)
     parser.add_argument('--codex-bin',default='codex')
     parser.add_argument('--port',type=int,default=8765)
-    parser.add_argument('--output',default='.franka-player/physical-cap')
+    parser.add_argument('--output',default='.robol2l/physical-cap')
     parser.add_argument('--task',choices=('pick-place','probe'),default='pick-place')
     parser.add_argument('--probe-distance-m',type=float,choices=(.004,.02),default=.004)
     args=parser.parse_args()

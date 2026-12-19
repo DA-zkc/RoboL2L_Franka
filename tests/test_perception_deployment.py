@@ -1,5 +1,9 @@
 """Software regression checks; fixtures here are never autonomous evidence."""
 import hashlib
+import importlib.util
+import os
+import subprocess
+import sys
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -13,11 +17,11 @@ import requests
 from cap_harness.providers.graspnet.client import ContactGraspNetProvider
 from cap_harness.providers.sam3.client import Sam3Provider
 from robol2l_deploy.adapters.mock import MockAdapter
-from robol2l_deploy.adapters.panda import PandaDriver
+from robol2l_deploy.platforms.franka.adapters.panda import PandaDriver
 from robol2l_deploy.cap.api import PublicAPI
 from robol2l_deploy.cap.model import messages
 from robol2l_deploy.cap.tasks import MockReachTask
-from robol2l_deploy.contracts import Pose, Segmentation, PointCloud, GraspCandidate, GraspSet
+from robol2l_deploy.common.contracts import Pose, Segmentation, PointCloud, GraspCandidate, GraspSet
 from robol2l_deploy.providers.perception import GraspEvidence
 from robol2l_deploy.runtime import StationRuntime
 
@@ -55,19 +59,21 @@ class PerceptionTests(unittest.TestCase):
             self.assertIs(self.api.environment.get_observation(),self.obs)
 
     def test_depth_filter_removes_boundary_and_invalid_samples(self):
+        self.adapter._cfg = dict(getattr(self.adapter, '_cfg', {}), projection_filter='surface')
         camera=self.obs.cameras['survey'];depth=camera.depth_m.copy();depth[50,70]=2.;depth[51,71]=0.
         obs=replace(self.obs,cameras={'survey':replace(camera,depth_m=depth)})
-        with patch.object(self.adapter,'synthetic',False):
+        with patch.object(self.adapter,'synthetic',False), patch.object(self.adapter, '_cfg', {'projection_filter':'surface'}, create=True):
             filtered=self.api.environment.prepare_projection(self.mask,obs)
         self.assertFalse(filtered.mask[0,0]);self.assertFalse(filtered.mask[50,70]);self.assertFalse(filtered.mask[51,71])
         self.assertTrue(filtered.mask[60,80]);self.assertTrue(self.mask.mask[0,0])
 
     def test_projection_removes_small_islands_without_selecting_largest_object(self):
+        self.adapter._cfg = dict(getattr(self.adapter, '_cfg', {}), projection_filter='surface')
         mask=np.zeros((120,160),bool)
         mask[10:16,10:16]=True  # Four pixels after erosion: insufficient support.
         mask[30:50,30:50]=True;mask[70:90,100:120]=True
         segmentation=replace(self.mask,mask=mask)
-        with patch.object(self.adapter,'synthetic',False):
+        with patch.object(self.adapter,'synthetic',False), patch.object(self.adapter, '_cfg', {'projection_filter':'surface'}, create=True):
             filtered=self.api.environment.prepare_projection(segmentation,self.obs)
         self.assertFalse(filtered.mask[12,12])
         self.assertTrue(filtered.mask[40,40]);self.assertTrue(filtered.mask[80,110])
@@ -91,14 +97,14 @@ class PerceptionTests(unittest.TestCase):
         self.assertFalse(result.segmentations)
 
     def test_legacy_replay_requires_matching_raw_calibration_and_pixels(self):
-        from robol2l_deploy.adapters.replay import match_raw_calibrations
+        from robol2l_deploy.platforms.franka.adapters.replay import match_raw_calibrations
         from robol2l_deploy.cameras import rectify,Frame
         camera=self.obs.cameras['survey'];stamp=int(camera.timestamp_s*1e9)
         folder=Path(self.tmp.name)/'archives'/f'raw-survey-{stamp}';folder.mkdir(parents=True)
         metadata={'calibration_sha256':'verified','fx':100,'fy':100,'ppx':80,'ppy':60,'model':'distortion.none','coeffs':[0]*5}
         (folder/'metadata.json').write_text(json.dumps(metadata))
         np.savez_compressed(folder/'frame.npz',rgb=camera.rgb,depth_m=camera.depth_m)
-        with patch('franka_cap.devices.calibration',return_value=({},camera.camera_pose.as_matrix(),'verified')):
+        with patch('robol2l_deploy.platforms.franka.cap.devices.calibration',return_value=({},camera.camera_pose.as_matrix(),'verified')):
             evidence=match_raw_calibrations(self.obs,{}, {},Path(self.tmp.name))
             self.assertEqual(evidence['kind'],'matched_archived_raw_frames')
             metadata['calibration_sha256']='different';(folder/'metadata.json').write_text(json.dumps(metadata))
@@ -152,7 +158,8 @@ class PerceptionTests(unittest.TestCase):
         self.assertEqual(result.diagnostics['frame'],'base')
 
 class PandaLibraryTests(unittest.TestCase):
-    def test_binding_exception_preserves_device_diagnostics(self):
+    @patch('robol2l_deploy.platforms.franka.adapters.panda.library_thread_policy')
+    def test_binding_exception_preserves_device_diagnostics(self, scheduler):
         from robol2l_deploy.runtime import OutcomeUnknown
         driver=PandaDriver('never-connect',allow_motion=True,library=SimpleNamespace())
         driver.robot=SimpleNamespace(execute_joint_trajectory=Mock(side_effect=RuntimeError('holder mismatch')))
@@ -164,8 +171,20 @@ class PandaLibraryTests(unittest.TestCase):
         finally:driver.close()
 
     def test_actual_library_curve_is_previewed_without_connecting(self):
-        try:import panda_py
-        except ImportError:self.skipTest('optional compiled panda_py library not installed')
+        if importlib.util.find_spec('panda_py') is None:
+            self.skipTest('optional compiled panda_py library not installed')
+        # The two libfranka bindings register overlapping pybind11 types.
+        # Production selects one backend per process; exercise the real Panda
+        # library under that same process boundary, even during full discovery.
+        result = subprocess.run(
+            [sys.executable, '-B', '-c',
+             'from test_perception_deployment import PandaLibraryTests; '
+             'PandaLibraryTests().verify_actual_library_curve()'],
+            cwd=ROOT, env=dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, (ROOT, ROOT/'tests')))),
+            capture_output=True, text=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def verify_actual_library_curve(self):
         driver=PandaDriver('never-connect')
         try:
             q=np.array([0.,0.,0.,-1.5,0.,1.5,0.]);goal=q.copy();goal[0]+=.01
@@ -177,12 +196,13 @@ class PandaLibraryTests(unittest.TestCase):
             self.assertIsNone(driver.robot)
         finally:driver.close()
 
-    def test_connection_failure_releases_owner_lock(self):
+    @patch('robol2l_deploy.platforms.franka.adapters.panda.library_thread_policy')
+    def test_connection_failure_releases_owner_lock(self, scheduler):
         library=SimpleNamespace(Panda=Mock(side_effect=RuntimeError('unreachable')),
                                 libfranka=SimpleNamespace(RealtimeConfig=SimpleNamespace(kEnforce=1)))
         owner=Mock();owner.__enter__=Mock();owner.__exit__=Mock()
         driver=PandaDriver('test',library=library)
-        with patch('franka_cap.common.hardware_lock',return_value=owner):
+        with patch('robol2l_deploy.common.files.hardware_lock',return_value=owner):
             with self.assertRaisesRegex(RuntimeError,'unreachable'):driver.connect()
         owner.__exit__.assert_called_once();self.assertIsNone(driver.robot)
 

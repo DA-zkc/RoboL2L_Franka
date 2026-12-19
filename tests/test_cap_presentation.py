@@ -8,7 +8,7 @@ from robol2l_deploy.cap.presentation import summary, failure, turns, turn_detail
 from robol2l_deploy.execution_feedback import motion_not_started
 from robol2l_deploy.runtime import StationRuntime, OutcomeUnknown
 from robol2l_deploy.adapters.mock import MockAdapter
-from robol2l_deploy.errors import ErrorCode
+from robol2l_deploy.common.errors import ErrorCode
 
 REJECTED = dict(driver='franky', cause_type='RuntimeError',
                 cause_message='franky_trajectory_start_state_changed', control_trace={'samples':0})

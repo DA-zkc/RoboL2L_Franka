@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 import requests
-from franka_player.server import Server, handler
-from franka_player.core import Console
-from robol2l_deploy.panel_presence import PanelPresence
+from experiment_player.server import Server, handler
+from experiment_player.core import Console
+from robol2l_deploy.platforms.franka.panel_presence import PanelPresence
 from robol2l_deploy.runtime import StationRuntime
 from robol2l_deploy.adapters.mock import MockAdapter
 from robol2l_deploy.web import hardware_handler
@@ -129,7 +129,7 @@ class PresenceTests(unittest.TestCase):
             console = Console(Path(tmp)/'console')
             experiment = ExperimentController(rt, lambda: None, Path(tmp)/'experiments')
             experiment.busy = Mock(return_value=True)
-            with patch('robol2l_deploy.panel_presence.PanelPresence', return_value=presence), \
+            with patch('robol2l_deploy.platforms.franka.panel_presence.PanelPresence', return_value=presence), \
                  patch('robol2l_deploy.cap.experiment.ExperimentController', return_value=experiment):
                 srv = Server(('127.0.0.1',0), hardware_handler(handler(console),rt))
             threading.Thread(target=srv.serve_forever,daemon=True).start()
@@ -193,7 +193,7 @@ class PresenceTests(unittest.TestCase):
 
     def test_closing_requesting_tab_during_grant_does_not_borrow_second_tab(self):
         from concurrent.futures import ThreadPoolExecutor
-        from robol2l_deploy.adapters.desk import DeskControl
+        from robol2l_deploy.platforms.franka.adapters.desk import DeskControl
         grant,done=threading.Event(),threading.Event()
         device=Mock(has_control=False)
         device.operating_mode.value='Execution'
