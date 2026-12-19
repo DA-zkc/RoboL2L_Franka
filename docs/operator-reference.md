@@ -1,6 +1,6 @@
 # FR3 operator reference
 
-For a first run, use [the reproduction guide](reproduce.md) on a commissioned station. These notes cover the decisions that affect the run or its record.
+For a first run, use [the reproduction guide](../TUTORIAL.md) on a commissioned station. These notes cover the decisions that affect the run or its record.
 
 ## 0. Try Studio offline
 
