@@ -18,23 +18,15 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     commands=parser.add_subparsers(dest='command',required=True)
     mock=commands.add_parser('mock')
-    visual=commands.add_parser('visual',help='Real-model read-only preparation from RGB-D; no motion')
-    for command in (mock,visual):
-        command.add_argument('--output',default='.robol2l/cap-mock')
-        command.add_argument('--max-turns',type=int,default=6)
-        modes=command.add_mutually_exclusive_group()
-        modes.add_argument('--model-config',help='JSON containing base_url/model/reasoning/api_key_env; no secret')
-        modes.add_argument('--openai-model',help='Use this model through https://api.openai.com/v1 only')
-        modes.add_argument('--codex-model',help='Use installed Codex CLI with its existing ChatGPT login; no API key')
-        command.add_argument('--codex-bin',help='Official Codex CLI executable; defaults to the workspace installation, then PATH')
-        command.add_argument('--validate',action='store_true',help='Run independent model-generation and seeded-repair cases')
-        command.add_argument('--prompt-key',action='store_true',help='Hidden terminal input into process environment only; for --openai-model')
-        command.add_argument('--reasoning',default='medium',choices=['none','low','medium','high','xhigh'])
-    visual.set_defaults(output='.robol2l/cap-visual')
-    visual.add_argument('--observation')
-    visual.add_argument('--station',default='config/reference/station.json')
-    visual.add_argument('--live-url')
-    visual.add_argument('--station-directory')
+    mock.add_argument('--output',default='.robol2l/cap-mock')
+    mock.add_argument('--max-turns',type=int,default=6)
+    modes=mock.add_mutually_exclusive_group()
+    modes.add_argument('--model-config',help='JSON containing base_url/model/reasoning/api_key_env; no secret')
+    modes.add_argument('--openai-model',help='Use this model through https://api.openai.com/v1 only')
+    modes.add_argument('--codex-model',help='Use installed Codex CLI with its existing ChatGPT login; no API key')
+    mock.add_argument('--codex-bin',help='Official Codex CLI executable; defaults to the workspace installation, then PATH')
+    mock.add_argument('--prompt-key',action='store_true',help='Hidden terminal input into process environment only; for --openai-model')
+    mock.add_argument('--reasoning',default='medium',choices=['none','low','medium','high','xhigh'])
     prep=commands.add_parser('prepare-pick-place');prep.add_argument('--output',default='.robol2l/prepared-pick-place.json')
     args=parser.parse_args(argv)
     if args.command=='prepare-pick-place':
@@ -56,26 +48,9 @@ def main(argv=None):
         if set(config)!={'base_url','model','reasoning','api_key_env'}:parser.error('model config must contain only the four nonsecret fields')
         model=ConfiguredModel(config)
     else:
-        if args.command=='visual':parser.error('visual requires an explicit real model; fixtures are not accepted')
         model=FeedbackFixture()
     if isinstance(model,ConfiguredModel) and not os.environ.get(model.config['api_key_env']):parser.error('model API key environment variable is missing')
     folder=Path(args.output)/uuid4().hex
-    if args.command=='visual':
-        from robol2l_deploy.cap.visual import run_visual
-        report=run_visual(model,folder,observation_directory=args.observation,station_config=args.station,
-            live_url=args.live_url,station_directory=args.station_directory,max_turns=args.max_turns)
-        print(json.dumps(dict(report,evidence=str(folder.resolve())),ensure_ascii=False,indent=2))
-        return 0 if report['status']=='completed' else 1
-    if args.validate:
-        if not (args.codex_model or args.openai_model or args.model_config):
-            parser.error('--validate requires an explicit real-model provider')
-        from robol2l_deploy.cap.validation import run_validation
-        try:
-            report=run_validation(model,folder,max_turns=args.max_turns)
-            print(json.dumps(dict(report,evidence=str(folder.resolve())),ensure_ascii=False,indent=2))
-            return 0 if report['passed'] else 1
-        finally:
-            if args.prompt_key:os.environ.pop('OPENAI_API_KEY',None)
     runtime=StationRuntime(MockAdapter(),folder/'runtime',allow_motion=True)
     try:
         session=CapSession(runtime,MockReachTask(),model,folder/'session',max_turns=args.max_turns)

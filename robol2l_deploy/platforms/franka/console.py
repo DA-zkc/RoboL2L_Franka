@@ -15,7 +15,7 @@ def main():
     parser.add_argument("--cap-station", help="Project-owned CAP station configuration (observation/planning only)")
     parser.add_argument("--motion-profile", help="Explicit local authorization and guarded scene for a single physical task")
     parser.add_argument('--hardware-station', help='Opt-in FR3 station for the modular hardware workbench')
-    parser.add_argument('--robot-backend', choices=('panda_py','franky'), default='panda_py', help='Select one library before the physical experiment')
+    parser.add_argument('--robot-backend', choices=('franky',), default='franky', help='Physical backend for the FR3 deployment')
     parser.add_argument('--hardware-mock', action='store_true', help='Synthetic hardware workbench; no device access')
     parser.add_argument('--hardware-motion', action='store_true', help='Explicitly enable the installed hardware Runtime motion gate')
     args = parser.parse_args()

@@ -10,7 +10,7 @@ from robol2l_deploy.cameras import rectify
 
 class FR3Adapter:
     synthetic=False
-    def __init__(self,sdk,cameras=None,*,driver=None,backend='panda_py'):
+    def __init__(self,sdk,cameras=None,*,driver=None,backend='franky'):
         from robol2l_deploy.platforms.franka.adapters.drivers import make_driver
         self.sdk=sdk;self.raw=None
         self.manipulation = None

@@ -22,8 +22,6 @@ The reference workcell uses a Franka Research 3 with a Franka Hand, a fixed Orbb
    The installer builds the deployment and calibration helpers, and the pinned franky and Ruckig sources with the repository patch and native bridge. Keep Franky fixed for the reference experiment series.
 5. Set up the [coding agent and perception service](model-and-perception.md). Record the provider/model ID and access mode. Configure credentials in the service environment and check model authorization and perception readiness separately.
 
-For the [optional Panda backend](maintenance.md#optional-panda-backend), use the separate installation and validation steps.
-
 ## Commission the workcell
 
 1. Treat [`config/reference/station.json`](../config/reference/station.json) as an offline schema example only. Generate a fresh local station as described in [calibration](calibration.md#select-the-checked-result). Bind the actual robot network address, the global and wrist camera identities, and the calibration files they use. Keep motion disabled during software and read-only checks. A changed mount, camera, tool or arm setup requires commissioning for the new configuration.

@@ -49,11 +49,11 @@ class HarnessLauncher:
             state = self.probe()
             running = bool(state or (self.process and self.process.poll() is None))
             return dict(running=running, session=self.record, runtime=state,
-                modes=['mock', 'panda_py', 'franky'], resumes_automatically=False, desk_credentials_supported=True)
+                modes=['mock', 'franky'], resumes_automatically=False, desk_credentials_supported=True)
 
     def connect(self, backend, desk_credentials=None):
         """Select an idle backend in one user action; repeated connects are idempotent."""
-        if backend not in ('mock','panda_py','franky'):raise ValueError('unknown_backend')
+        if backend not in ('mock','franky'):raise ValueError('unknown_backend')
         if desk_credentials is not None:
             from robol2l_deploy.platforms.franka.adapters.desk import validate_credentials
             desk_credentials = validate_credentials(desk_credentials)
@@ -93,7 +93,7 @@ class HarnessLauncher:
             return result
 
     def start(self, backend, *, history_directory=None, desk_credentials=None):
-        if backend not in ('mock', 'panda_py', 'franky'):raise ValueError('unknown_backend')
+        if backend not in ('mock', 'franky'):raise ValueError('unknown_backend')
         if desk_credentials is not None:
             from robol2l_deploy.platforms.franka.adapters.desk import validate_credentials
             desk_credentials = validate_credentials(desk_credentials)

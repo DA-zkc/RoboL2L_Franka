@@ -7,14 +7,12 @@ import os
 from pathlib import Path
 import platform
 import re
-import runpy
 import shutil
 import subprocess
 import sys
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-ARX = False
 BRANCH = 'Deployment_Franka'
 failed = []
 
@@ -51,7 +49,7 @@ def source():
         raise ValueError('Python ABI declaration')
     for p in (ROOT/'config').rglob('*.json'):
         json.loads(p.read_bytes())
-    for p in [ROOT/'config/dependencies/perception-lock.json'] + ([ROOT/'config/dependencies/arx-sdk-lock.json'] if ARX else []):
+    for p in [ROOT/'config/dependencies/perception-lock.json']:
         lock = json.loads(p.read_bytes())
         for spec in [lock, *lock.values()]:
             if not isinstance(spec,dict):
@@ -59,33 +57,24 @@ def source():
             for key, size in [('commit',40), ('weights_sha256',64)]:
                 if key in spec and not re.fullmatch('[0-9a-f]{'+str(size)+'}',spec[key]):
                     raise ValueError(str(p)+' '+key)
-    for name in ('scripts','robol2l_deploy','cap_harness','experiment_player','examples','tests','studio','tools'):
+    for name in ('scripts','robol2l_deploy','cap_harness','experiment_player','examples','studio','tools'):
         for p in (ROOT/name).rglob('*.py'):
             if 'build' not in p.parts:
                 compile(p.read_bytes(),str(p),'exec')
-    if ARX:
-        compile((ROOT/'scripts/arx-codex').read_bytes(),'scripts/arx-codex','exec')
     upstream = json.loads((ROOT/'cap_harness/UPSTREAM.json').read_bytes())
     for name, expected in {**upstream['original_sha256'], **upstream['patched_sha256']}.items():
         if hashlib.sha256((ROOT/'cap_harness'/name).read_bytes()).hexdigest() != expected:
             raise ValueError('Shared API digest mismatch: '+name)
-    bundle = runpy.run_path(str(ROOT/'scripts/build-green-bundle.py'))['build']
-    if bundle() != bundle():
-        raise ValueError('non-deterministic example')
     return BRANCH
 
 
 def run(*cmd):
     subprocess.run(cmd, cwd=ROOT, env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',
-                   PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT), str(ROOT/'tests'), os.environ.get('ARX5_SDK_DIR') if ARX else None, os.environ.get('PYTHONPATH')]))), check=True, timeout=300)
+                   PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT), os.environ.get('PYTHONPATH')]))), check=True, timeout=300)
 
 
 def shell():
     paths = sorted((ROOT/'scripts').glob('*.sh'))
-    if ARX:
-        entry = ROOT/'scripts/arx-codex'
-        if not os.access(entry, os.X_OK):
-            raise ValueError('Restore execute permission with chmod u+x scripts/arx-codex')
     for p in paths:
         if b'\r' in p.read_bytes():
             raise ValueError('CRLF: '+str(p))
@@ -116,35 +105,24 @@ def main():
         check('SHA256',lambda: manifest(args.manifest))
     else:
         print('SKIP hashes (no --manifest)')
-    check('source, locks and example import',source)
+    check('source and locked public API',source)
     if sys.platform=='linux':
         check('bash syntax',shell)
     else:
         print('SKIP Bash syntax (requires Linux Bash)')
     if args.host:
         check('Ubuntu 24.04 x86_64 non-root user',host)
-        for tool in ['git','g++','make','bash'] + (['curl'] if ARX else ['cmake']):
+        for tool in ['git','g++','make','bash','cmake']:
             check(tool,lambda: bool(shutil.which(tool)))
         check('venv bootstrap',lambda:run(sys.executable,'-m','ensurepip','--version'))
         check('worker isolation library',lambda:ctypes.CDLL('libseccomp.so.2'))
-        if not ARX:
-            check('Orbbec include and runtime library',orbbec)
-            print('SKIP native link check until CMake configuration')
-        elif 'ARX5_SDK_DIR' in os.environ:
-            check('absolute SDK location',lambda: Path(os.environ['ARX5_SDK_DIR']).is_absolute())
+        check('Orbbec include and runtime library',orbbec)
+        print('SKIP native link check until CMake configuration')
     else:
         print('SKIP Ubuntu prerequisites (use --host)')
     if args.software:
         check('pip dependencies',lambda: run(sys.executable,'-m','pip','check'))
-        modules = ['test_architecture','test_release_contract','test_workcell','test_physical_session',
-                   'test_deployment.DeploymentTests.test_plan_start_binding_mutation_and_single_use',
-                   'test_numeric_policy_removal.NumericPolicyRemovalTests.test_old_plan_changed_start_and_explicit_repeat_rejected',
-                   'test_numeric_policy_removal.NumericPolicyRemovalTests.test_program_source_has_no_project_size_cap']
-        modules += (['test_arx_station_setup','test_arx_calibration','test_emergency_stop',
-                     'test_arx_dual.DualARXTests.test_bad_peer_and_stale_idle_arm_block_before_dispatch']
-                    if ARX else ['test_launcher_credentials','test_gripper_release','test_perception_deployment.PerceptionTests'])
-        check('fixture tests',lambda:run(sys.executable,'-m','unittest','-v',*modules))
-        check('studio tests',lambda:run('node','--test',*map(str,sorted((ROOT/'studio/tests').glob('*.test.mjs')))))
+        check('release smoke',lambda:run(sys.executable,'-B','scripts/smoke.py'))
     else:
         print('SKIP offline fixture tests (use --software after installing dependencies)')
     print('SKIP GPU, SDK hardware, cameras, network, motion and stop validation (separate commissioning)')

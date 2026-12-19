@@ -16,55 +16,17 @@ Starting the preview without `--demo` provides read-only inspection of a local R
 
 ## Run software acceptance
 
-Follow the [Ubuntu checklist](ubuntu-preflight.md) for host packages (including libseccomp2), Node.js 22, archive integrity and isolation. Install the Ubuntu package FFmpeg before disconnecting. Create a separate test environment from the repository root:
+On Ubuntu 24.04, with hardware disconnected, install the software-only environment and run:
 
 ```bash
 python3.12 -m venv .venv-dev
 .venv-dev/bin/python -m pip install -r docs/offline-fixtures.txt -e .
-npm install --prefix /tmp/franka-studio-browser playwright@1.62.1
-/tmp/franka-studio-browser/node_modules/.bin/playwright install --with-deps chromium
-```
-
-Disconnect external networking and devices for the software tests:
-
-```bash
 .venv-dev/bin/python -B scripts/preflight.py --software
-STUDIO_PYTHON="$PWD/.venv-dev/bin/python" \
-  NODE_PATH=/tmp/franka-studio-browser/node_modules bash scripts/check-studio-software.sh
 ```
 
-For native-library regressions, follow the [installation guide](installation.md). With the pinned Franky backend installed in `.venv`, use `STUDIO_PYTHON="$PWD/.venv/bin/python"` and pass `--with-franky` to the same script. The optional patched Panda installation and its separate native checks are documented there. The browser and mock Desk tests use local fixtures. Inspect every failure or skip. Software success does not establish physical safety, camera accuracy or real task success.
+The release smoke opens the launcher and Mock Studio, exercises a fixture task and validates the demo evidence ZIP. No SDK, robot, model login or paid API is used. This check does not validate physical operation. See [commissioning](installation.md) before using hardware.
 
-## Optional Panda backend
-
-The default installer builds franky. To install the alternative `panda_py` 1.1.1
-backend against the same libfranka 0.19.0, start from the deployment root after
-the software setup. The following commands require network access for the
-pinned external source and build dependencies.
-
-```bash
-git clone https://github.com/JeanElsner/panda-py.git vendor/panda-py
-git -C vendor/panda-py checkout --detach 4da8a6adffb49a8481739304b2fdff0bb46750fc
-git -C vendor/panda-py apply --check "$PWD/patches/panda_py_deployment.patch"
-git -C vendor/panda-py apply "$PWD/patches/panda_py_deployment.patch"
-.venv/bin/python -m pip install pybind11==3.1.0 scikit-build-core==1.2.0 packaging==26.4 pathspec==1.1.1
-CMAKE_BUILD_PARALLEL_LEVEL=1 .venv/bin/python -m pip install --no-build-isolation --no-deps vendor/panda-py
-.venv/bin/python -m pip check
-```
-
-Select one backend per Runtime process. The native bindings register some of
-the same pybind11 types and cannot be imported together. With devices and the
-external network disconnected, run the isolated software preview and native
-binding checks. These commands do not construct or connect a robot.
-
-```bash
-export PYTHONPATH=.:tests
-.venv/bin/python -B -m unittest -v test_perception_deployment.PandaLibraryTests
-.venv/bin/python -B tests/check_native_samples.py panda_py
-.venv/bin/python -B tests/check_panda_binding.py --pybind-include "$(.venv/bin/python -c 'import pybind11; print(pybind11.get_include())')"
-.venv/bin/python -B tests/check_panda_controller.py --pybind-include "$(.venv/bin/python -c 'import pybind11; print(pybind11.get_include())')"
-```
-
+For the earlier development-only regression suite, diagnostic tools and Panda backend, use the prior source revision `611c21b`; these are not installed with this deployment.
 
 ## Internals
 
