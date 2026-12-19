@@ -1,6 +1,6 @@
 # Franka Studio feature map
 
-The [operator tutorial](../TUTORIAL.md) describes the steps in every workspace. The experiment desk includes run setup, execution and review, evidence, playback, station maintenance and calibration. Native Franka control belongs to the installed Runtime. The offline demo reads a software fixture.
+The [operator tutorial](operator-reference.md) describes the steps in every workspace. The experiment desk includes run setup, execution and review, evidence, playback, station maintenance and calibration. Native Franka control belongs to the installed Runtime. The offline demo reads a software fixture.
 
 | Existing capability | Studio entry | Interface | Software verification |
 | --- | --- | --- | --- |

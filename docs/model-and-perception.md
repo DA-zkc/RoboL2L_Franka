@@ -12,7 +12,7 @@ In **Tasks & models → Model profiles**, choose the access mode and enter the m
 
 The reference deployment supplies text segmentation through SAM3 and grasp proposals through Contact-GraspNet. The [dependency manifest](../config/dependencies/perception-lock.json) records source revisions and weight digests. Keep the perception packages separate from the control environment. The reference perception environment uses Python 3.12, PyTorch 2.9.1 with CUDA 12.8 and torchvision 0.24.1.
 
-Use [`config/perception.json`](../config/perception.json) for provider settings. The launcher reads the selected weights from `.robol2l/perception/weights.json`. Use provider-supported weights, verify the digests, and confirm perception readiness from a known RGB-D observation before a physical run. The [operator tutorial](../TUTORIAL.md) describes how to preserve the model inputs, revisions and feedback when exporting a run.
+Use [`config/perception.json`](../config/perception.json) for provider settings. The launcher reads the selected weights from `.robol2l/perception/weights.json`. Use provider-supported weights, verify the digests, and confirm perception readiness from a known RGB-D observation before a physical run. The [operator tutorial](operator-reference.md) describes how to preserve the model inputs, revisions and feedback when exporting a run.
 
 ## Install the reference providers
 
@@ -34,4 +34,3 @@ Use a previously recorded aligned RGB-D file from a Runtime observation director
 ```
 
 This starts missing local providers and leaves them running for Studio. Check the service identities on 8114 and 8115, loaded weights, positive mask_pixels and candidates, frame digest and motion_sent=false. Inspect .robol2l/perception/sam3.log and contact_graspnet.log on failure. Stop any stale providers using the local maintenance procedure before changing versions. A correct API title alone cannot establish the running checkpoint digest. A frame with no candidates fails this particular positive check and may simply be a poor choice of scene. No real-world grasp or collision clearance is established.
-
