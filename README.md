@@ -4,9 +4,9 @@
 
 RoboL2L Studio provides a code-as-policy experiment environment for a Franka Research 3 arm and Franka Hand. A coding agent receives the task, a captured observation and optional Meta guidance, generates a complete robot program, and reviews measured execution feedback. Researchers can inspect every program revision and tool receipt, intervene between attempts, and export the evidence for subsequent analysis.
 
-![A Franka Research 3 arm drawing a circle on a whiteboard in a real-robot experiment](docs/images/real-experiment.jpg)
+![Franka Studio Experiment desk in read-only mode](docs/images/experiment-desk.png)
 
-*Real-robot experiment: a Franka Research 3 draws a circle on a whiteboard.*
+*Read-only Studio preview. The workcell image and status use software fixtures; no robot is connected.*
 
 ## Overview
 

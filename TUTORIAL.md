@@ -20,11 +20,7 @@ Learn the complete RoboL2L experiment workflow, then use the reference sections 
 1. Run the [demo command](README.md#try-it-without-hardware), then open [the demo](http://127.0.0.1:8784/). The badge identifies a Software fixture. No robot, inference service or model login is required.
 2. On **Experiment desk**, change the draft goal and criterion, switch Global/Wrist and Color/Depth, and open **Review setup**. Inspect the starting target, model, Meta, recommended experiment speed and return settings. The draft stays in your tab. The software example cannot Start a live experiment.
 
-![Review setup on the read-only example](docs/images/franka-review-fixture.png)
-
 3. Choose **Run history**, select the saved software example and open **Versions & code**. Choose the recorded version/revision and **View execution trace** for its synthetic robot-state receipt. Open **Agent input → Browse recorded requests** and inspect the example prompt. In **Outcome & export**, choose **Export evidence ZIP**. The fixture ZIP includes `demo-001/experiment.json` and a sample model request, both synthetic.
-
-![Recorded example in the Franka demo](docs/images/franka-history-fixture.png)
 
 4. Explore **Hardware**, **Calibration**, **Manual control**, **Safety & recovery**, **Tasks & models** and **Advanced tools**. The preview shows available read-only evidence or an unavailable state; it cannot acquire Desk control or operate the robot. Stop the demo process with Ctrl+C when finished.
 
