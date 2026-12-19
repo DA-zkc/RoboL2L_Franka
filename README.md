@@ -14,27 +14,16 @@ RoboL2L Studio provides a code-as-policy experiment environment for a Franka Res
 - **Operator control.** Manage Desk ownership, joint brakes and FCI; confirm the initial return and every further counted attempt; perform manual corrections and recovery using the installed Runtime.
 - **Reproducible evidence.** Inspect a stored observation, source program and individual call receipts, compare recorded outcomes, and export the original evidence ZIP. Archived replay is a separate, explicitly authorized operation.
 
-```mermaid
-flowchart LR
-    A[Studio: task, Meta, review] --> B[Experiment controller and public tools]
-    B --> C[Runtime: validation and authorization]
-    C --> D[Selected FR3 backend]
-    D --> E[Franka arm and Hand]
-    C --> F[RGB-D, SAM3 and grasp proposals]
-    C --> H[Desk and FCI control state]
-    E --> G[Measured states and receipts]
-    F --> G
-    G --> A
-```
+![Franka architecture: Studio and the experiment controller send validated requests to the FR3 backend, perception services and Desk/FCI. Measurements and tool receipts return to Studio.](docs/images/architecture.svg)
 
 `cap_harness/` contains the adapted ASPIRE public API. The experiment controller, evidence components and common utilities provide the shared protocol. The Franka platform package owns FR3-specific adapters, Desk handover, calibration, kinematics and native control integrations. A Runtime selects one robot backend for an experiment series.
 
 ## Get the source
 
-For the combined ZIP, verify the accompanying SHA-256, extract it, and enter `Deployment_Franka`. If you have access to the platform branch, you can also clone it:
+For the combined ZIP, verify the accompanying SHA-256, extract it, and enter `Deployment_Franka`. Or clone this repository:
 
 ```bash
-git clone --branch Deployment_Franka --single-branch https://github.com/Wzz-D/RoboL2L.git "$HOME/RoboL2L_Franka"
+git clone https://github.com/DA-zkc/RoboL2L_Franka.git "$HOME/RoboL2L_Franka"
 cd "$HOME/RoboL2L_Franka"
 git rev-parse HEAD
 ```
