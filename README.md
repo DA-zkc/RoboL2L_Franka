@@ -14,7 +14,13 @@ RoboL2L Studio provides a code-as-policy experiment environment for a Franka Res
 - **Operator control.** Manage Desk ownership, joint brakes and FCI; confirm the initial return and every further counted attempt; perform manual corrections and recovery using the installed Runtime.
 - **Reproducible evidence.** Inspect a stored observation, source program and individual call receipts, compare recorded outcomes, and export the original evidence ZIP. Archived replay is a separate, explicitly authorized operation.
 
-![Franka architecture: Studio and the experiment controller send validated requests to the FR3 backend, perception services and Desk/FCI. Measurements and tool receipts return to Studio.](docs/images/architecture.svg)
+### How an experiment runs
+
+Use this diagram to follow a Studio run from task setup to archived evidence. Solid arrows show the normal sequence; dashed arrows show when the workflow returns to an earlier step. The labels distinguish operator decisions from work done by Studio's Runtime and the coding agent.
+
+![Experiment workflow from task setup to archived evidence. Dashed arrows show code validation retries, same-version repair without motion, and operator-authorized return for the next counted attempt.](docs/images/experiment-workflow.svg)
+
+A rejected program returns to code revision before dispatch. If no motion occurred and the run is eligible for repair, the agent can revise the same version using the original observation. A new counted attempt requires the operator to prepare the scene and authorize return; Studio then reads a fresh observation before the agent writes the next version. See the [operator tutorial](TUTORIAL.md#2-start-observe-and-review) for the controls and version-counting rules.
 
 `cap_harness/` contains the adapted ASPIRE public API. The experiment controller, evidence components and common utilities provide the shared protocol. The Franka platform package owns FR3-specific adapters, Desk handover, calibration, kinematics and native control integrations. A Runtime selects one robot backend for an experiment series.
 
